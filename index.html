@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffe3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#241419" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="電子衣櫃">
@@ -173,31 +173,151 @@ a{color:var(--accent);text-decoration:none}
 .grouptitle:first-child{margin-top:2px}
 .statusline{font-size:13.5px;line-height:1.6;color:var(--muted);word-break:break-all}
 .statusline b{color:var(--text)}
+
+/* ===== 粉色衣帽間大改版 ===== */
+:root{--bg:#fff7f3;--card:#ffffff;--card2:#fff0f4;--text:#4a2c33;--muted:rgba(122,74,86,.72);
+--accent:#e75480;--accent2:rgba(231,84,128,.13);--border:rgba(231,84,128,.18);
+--glass:rgba(255,250,247,.72);--glass-border:rgba(255,255,255,.8);--tabbar:rgba(255,247,243,.86);
+--seg-active:#e75480;--shadow:0 2px 6px rgba(190,90,120,.08),0 12px 30px rgba(190,90,120,.12);--pink:#e75480;--pinksoft:#ffe3ec;--cream:#fff7f0;--brown:#5b3a34}
+@media(prefers-color-scheme:dark){:root{--bg:#241419;--card:#33202a;--card2:#3f2733;--text:#ffeef3;
+--muted:rgba(255,214,226,.68);--accent:#ff7aa5;--accent2:rgba(255,122,165,.18);--border:rgba(255,150,180,.22);
+--glass:rgba(51,32,42,.66);--glass-border:rgba(255,190,210,.25);--tabbar:rgba(36,20,25,.86);--seg-active:#e75480;
+--pinksoft:#4a2a38;--cream:#2c1b22;--brown:#e8c4b8}}
+body{padding-bottom:env(safe-area-inset-bottom);background:var(--bg)}
+button{border-radius:999px;background:var(--pink)}
+button.secondary{background:var(--pinksoft);color:var(--pink)}
+.segmented{background:rgba(255,255,255,.75);border-radius:999px;padding:3px;box-shadow:0 4px 16px rgba(190,90,120,.18);backdrop-filter:blur(16px)}
+@media(prefers-color-scheme:dark){.segmented{background:rgba(51,32,42,.8)}}
+.segmented button{border-radius:999px;color:var(--brown)}
+.segmented button.active{background:var(--pink);color:#fff;box-shadow:0 3px 10px rgba(231,84,128,.4)}
+header{flex-direction:column;align-items:stretch;gap:8px;background:var(--tabbar);border-bottom:0;padding-bottom:10px}
+.toprow{display:flex;align-items:center;justify-content:space-between}
+.roundbtn{width:42px;height:42px;border-radius:50%;background:var(--glass);color:var(--brown);font-size:19px;padding:0;
+box-shadow:0 4px 14px rgba(190,90,120,.22);backdrop-filter:blur(14px);border:1px solid var(--glass-border)}
+.avatarbtn{width:46px;height:46px;border-radius:50%;padding:0;background:linear-gradient(145deg,#ffd6e3,#ff9ebb);color:#fff;
+font-size:20px;font-weight:700;box-shadow:0 4px 14px rgba(231,84,128,.4);border:2.5px solid #fff}
+#modeSeg{max-width:420px;width:100%;margin:0 auto}
+#modeSeg button{font-size:15.5px;padding:8px 2px;font-weight:600}
+body[data-view="doll"] header{position:absolute;left:0;right:0;top:0;background:transparent;backdrop-filter:none;z-index:45}
+body[data-view="doll"] main{padding:0;max-width:none}
+body[data-view="today"] header{position:sticky;background:var(--tabbar);color:var(--text);text-shadow:none}
+.scene .bg{background-position:center 38%}
+.scene .vignette{background:linear-gradient(180deg,rgba(255,214,227,.25),transparent 30%,transparent 60%,rgba(255,227,236,.35))}
+.roomScene{position:relative;height:100dvh;min-height:560px;overflow:hidden;background:#f7e3da;touch-action:pan-y}
+.roomScene .bg{position:absolute;inset:-2% -18%;background:url("wardrobe-bg.jpg") center 40%/cover no-repeat;transition:background-position .25s}
+.roomScene .pinkwash{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,205,222,.28),rgba(255,240,243,.05) 40%,rgba(255,214,227,.32));pointer-events:none}
+.roomScene .stage{position:absolute;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);
+width:min(62vw,300px);z-index:3;transition:all .45s cubic-bezier(.32,.72,0,1)}
+.roomScene.drawer-open .stage{bottom:calc(46dvh + 6px);width:min(38vw,180px)}
+.roomScene .groundshadow{position:absolute;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);
+width:min(50vw,230px);height:28px;background:radial-gradient(ellipse at center,rgba(120,60,80,.4),transparent 68%);z-index:2;transition:all .45s}
+.roomScene.drawer-open .groundshadow{bottom:calc(46dvh - 2px);width:150px}
+.roomScene .dollStage{width:100%;filter:drop-shadow(0 12px 24px rgba(150,70,100,.35))}
+.sidebtns{position:absolute;right:12px;top:calc(150px + env(safe-area-inset-top));z-index:6;display:flex;flex-direction:column;gap:9px;align-items:flex-end}
+.pillbtn{background:rgba(255,252,250,.92);color:var(--brown);font-size:14px;font-weight:600;padding:9px 17px;border-radius:999px;
+box-shadow:0 4px 14px rgba(160,80,105,.25);border:1px solid rgba(255,255,255,.9)}
+.pillbtn.brown{background:#5b3a34;color:#fff}
+.pillbtn.pink{background:var(--pink);color:#fff}
+.leftbtn{position:absolute;left:12px;top:calc(150px + env(safe-area-inset-top));z-index:6}
+.roomBottom{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));z-index:6;
+display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+.roomBottom .rowbtns{display:flex;gap:14px;pointer-events:auto}
+.circbtn{width:54px;height:54px;border-radius:50%;font-size:22px;padding:0;box-shadow:0 6px 18px rgba(190,90,120,.35)}
+.circbtn.white{background:#fff;color:var(--brown)}
+.panhint{font-size:12.5px;color:#fff;text-shadow:0 1px 8px rgba(120,50,75,.65);font-weight:600}
+.weatherchip{position:absolute;left:12px;top:calc(196px + env(safe-area-inset-top));z-index:5;padding:6px 12px;border-radius:999px;
+background:var(--glass);backdrop-filter:blur(14px);font-size:12.5px;font-weight:600;color:var(--brown);box-shadow:0 4px 12px rgba(160,80,105,.2)}
+.drawer{position:absolute;left:0;right:0;bottom:0;z-index:8;height:46dvh;background:linear-gradient(180deg,#fffaf6,#fff0f4);
+border-radius:26px 26px 0 0;box-shadow:0 -10px 34px rgba(170,80,110,.3);padding:10px 14px calc(12px + env(safe-area-inset-bottom));
+transform:translateY(105%);transition:transform .45s cubic-bezier(.32,.72,0,1);display:flex;flex-direction:column}
+@media(prefers-color-scheme:dark){.drawer{background:linear-gradient(180deg,#3a2430,#2c1b24)}}
+.roomScene.drawer-open .drawer{transform:none}
+.drawer .grab{width:40px;height:5px;border-radius:999px;background:rgba(200,120,150,.45);margin:0 auto 8px;flex:none}
+.drawertabs{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:2px 34px 8px 0;flex:none}
+.drawertabs::-webkit-scrollbar{display:none}
+.drawertabs button{flex:none;background:#fff;color:var(--brown);font-size:14px;font-weight:600;padding:7px 16px;box-shadow:0 2px 8px rgba(190,90,120,.15)}
+@media(prefers-color-scheme:dark){.drawertabs button{background:#4a2f3c}}
+.drawertabs button.active{background:var(--pink);color:#fff}
+.drawergrid{overflow-y:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:2px 2px 8px;-webkit-overflow-scrolling:touch}
+.ditem{background:none;padding:0;color:var(--text);text-align:center;border-radius:16px}
+.ditem .tile{background:linear-gradient(160deg,#ffe9f0,#ffd9e5);border-radius:16px;padding:5px;border:2.5px solid transparent;transition:border-color .15s}
+@media(prefers-color-scheme:dark){.ditem .tile{background:linear-gradient(160deg,#4a2f3c,#3a2430)}}
+.ditem img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block}
+.ditem.sel .tile{border-color:var(--pink)}
+.ditem span{display:block;font-size:11.5px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-weight:500}
+.drawerclose{position:absolute;right:12px;top:14px;width:38px;height:38px;border-radius:50%;background:linear-gradient(145deg,#ffd6e3,#ff9ebb);
+color:#fff;font-weight:700;font-size:16px;padding:0;box-shadow:0 4px 12px rgba(231,84,128,.4);border:2px solid #fff;z-index:2}
+.wardrobeLayout{display:flex;gap:12px;align-items:flex-start}
+.catrail{flex:none;width:82px;display:flex;flex-direction:column;gap:7px;position:sticky;top:calc(118px + env(safe-area-inset-top))}
+.catrail button{background:var(--card);color:var(--brown);font-size:13.5px;font-weight:600;padding:10px 4px;border-radius:999px;box-shadow:var(--shadow);line-height:1.35}
+.catrail button small{display:block;font-size:11px;opacity:.75;font-weight:500}
+.catrail button.active{background:var(--pink);color:#fff}
+.wardrobeMain{flex:1;min-width:0}
+.wardrobeHead{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+.wardrobeHead .count{font-size:17px;font-weight:700;margin-right:auto}
+.wardrobeHead select{width:auto;margin:0;padding:7px 26px 7px 12px;border-radius:999px;font-size:13.5px;font-weight:600;background:var(--card);box-shadow:var(--shadow)}
+.addbtn{padding:9px 16px;font-size:14.5px;box-shadow:0 5px 14px rgba(231,84,128,.4)}
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wcard{background:var(--card);border-radius:20px;padding:9px;box-shadow:var(--shadow);cursor:pointer}
+.wcard .tile{background:linear-gradient(160deg,#ffe9f0,#ffd9e5);border-radius:15px;padding:5px}
+@media(prefers-color-scheme:dark){.wcard .tile{background:linear-gradient(160deg,#4a2f3c,#3a2430)}}
+.wcard img{width:100%;aspect-ratio:1.05;object-fit:cover;border-radius:11px;display:block}
+.wcard b{display:block;font-size:14.5px;margin:8px 2px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wcard .sub{font-size:12px;color:var(--muted);margin:0 2px 8px}
+.wcard .try{width:100%;padding:8px;font-size:13.5px}
+.wcard.worn{outline:2.5px solid var(--pink);outline-offset:-2.5px}
+.calcard{background:var(--card);border-radius:24px;padding:16px 12px;box-shadow:var(--shadow)}
+.calhead{display:flex;align-items:center;justify-content:space-between;padding:0 6px 10px}
+.calhead b{font-size:19px}
+.calhead button{width:38px;height:38px;border-radius:50%;background:var(--pinksoft);color:var(--pink);font-size:19px;padding:0}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.calgrid .wd{text-align:center;font-size:12.5px;color:var(--muted);font-weight:600;padding:4px 0}
+.calcell{aspect-ratio:.72;border-radius:14px;background:var(--card2);border:2px solid transparent;padding:4px 2px;
+display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--text);font-size:13px;font-weight:600;overflow:hidden}
+.calcell.blank{background:transparent}
+.calcell.today{border-color:var(--pink)}
+.calcell.sel{background:var(--pink);color:#fff}
+.calcell img{width:88%;flex:1;min-height:0;object-fit:cover;border-radius:9px}
+.calcell .dotmark{width:6px;height:6px;border-radius:50%;background:var(--pink)}
+.calcell.sel .dotmark{background:#fff}
+.menulist{display:flex;flex-direction:column;gap:9px}
+.menulist button{background:var(--card2);color:var(--text);text-align:left;padding:15px 18px;border-radius:18px;font-size:16px;box-shadow:none}
+.menulist button b{color:var(--pink)}
+.sheet{border-radius:28px 28px 0 0;background:linear-gradient(180deg,#fffaf6,var(--card))}
+@media(prefers-color-scheme:dark){.sheet{background:linear-gradient(180deg,#3a2430,var(--card))}}
+.card{border-radius:24px}
+.chip{background:var(--pinksoft);color:var(--pink)}
+.item.worn{outline-color:var(--pink)}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--pink)}
+input[type=range]{accent-color:var(--pink)}
+.switch input:checked + .track{background:var(--pink)}
+#toast{bottom:calc(26px + env(safe-area-inset-bottom));background:rgba(74,44,51,.94)}
 </style>
 </head>
-<body data-view="today">
+<body data-view="doll">
 <header>
-  <h1>電子衣櫃</h1>
-  <div class="spacer"></div>
-  <select id="wardrobeSel" aria-label="選擇衣櫃"></select>
-  <button id="wardrobeManageBtn">管理</button>
+  <div class="toprow">
+    <button class="roundbtn" id="menuBtn" aria-label="選單">☰</button>
+    <button class="avatarbtn" id="avatarBtn" aria-label="人偶">衣</button>
+    <button class="roundbtn" id="dotsBtn" aria-label="更多">⋯</button>
+  </div>
+  <div class="segmented" id="modeSeg">
+    <button data-view="items">衣櫃</button>
+    <button data-view="doll" class="active">換裝</button>
+    <button data-view="calendar">日曆</button>
+  </div>
+  <select id="wardrobeSel" aria-label="選擇衣櫃" hidden></select>
+  <button id="wardrobeManageBtn" hidden>管理</button>
 </header>
 <main>
-  <section id="view-today" class="view active"></section>
-  <section id="view-doll" class="view"></section>
+  <section id="view-today" class="view"></section>
+  <section id="view-doll" class="view active"></section>
   <section id="view-items" class="view"></section>
+  <section id="view-calendar" class="view"></section>
   <section id="view-outfits" class="view"></section>
   <section id="view-stats" class="view"></section>
   <section id="view-settings" class="view"></section>
 </main>
-<nav id="tabbar">
-  <button data-view="today" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg>今日</button>
-  <button data-view="doll"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.6"/><path d="M12 8.4v5.2M6.5 10.6c1.8 1 3.6 1.5 5.5 1.5s3.7-.5 5.5-1.5M9.4 21.2l1.1-7.2M14.6 21.2l-1.1-7.2"/></svg>試衣間</button>
-  <button data-view="items"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 4.2 3.8 7.4l1.9 3 2-.9v10.3h8.6V9.5l2 .9 1.9-3-4.8-3.2a3.6 3.6 0 0 1-6.8 0Z"/></svg>衣櫃</button>
-  <button data-view="outfits"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l1.7 4.6 4.9.4-3.7 3.2 1.1 4.8L12 13.8l-4 2.6 1.1-4.8-3.7-3.2 4.9-.4Z"/><path d="M18.6 16.8l.7 1.9 1.9.2-1.5 1.2.5 1.9-1.6-1-1.6 1 .5-1.9-1.5-1.2 1.9-.2Z"/></svg>穿搭</button>
-  <button data-view="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.4h16.4"/><path d="M7.4 20.4v-6.2M12 20.4V6.6M16.6 20.4v-9.6"/></svg>分析</button>
-  <button data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.9v3M12 18.1v3M2.9 12h3M18.1 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>設定</button>
-</nav>
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toast"></div>
 <script>
@@ -235,7 +355,7 @@ let items=[],outfits=[],wardrobes=[],currentWardrobeId=null;
 let doll={name:"小衣",expression:"開心",eyes:"圓眼",brows:"自然",mouth:"微笑",hairStyle:"短髮",hairColor:"#3a2a20",skin:"#f3cfae",height:165,body:45};
 let settings={city:"台北市",lat:25.033,lon:121.565,apiKey:"",apiBase:"https://api.openai.com/v1",model:"gpt-4o-mini",fbConfig:"",fbAuto:false,fbLastBackup:"",fbEmail:""};
 let wornIds=[],weather=null,suggestion=null,occasion="日常";
-let filters={q:"",cat:"全部",color:"全部"};
+let filters={q:"",cat:"全部",color:"全部",season:"全部季節"};
 async function loadAll(){
   items=await dbAll("items"); outfits=await dbAll("outfits");
   wardrobes=await kvGet("wardrobes")||[];
@@ -521,6 +641,7 @@ async function wearIds(ids){wornIds=[...ids];await saveWorn();renderAll();toast(
 function renderToday(){
   const el=document.getElementById("view-today");
   const scheduled=outfits.find(o=>o.scheduledDate===todayStr()&&o.wardrobeId===currentWardrobeId);
+  const cover=outfits.find(o=>o.isCover&&o.wardrobeId===currentWardrobeId);
   const pool=myItems();
   const weatherChip=weather
     ?`🌤️ ${esc(settings.city)} ${weather.temp}°C ${esc(weather.desc)}`
@@ -555,6 +676,10 @@ function renderToday(){
     </div>
   </div>
   <div class="belowScene">`;
+  if(cover){
+    html+=`<div class="card"><h2>🌸 封面穿搭：${esc(cover.name)}</h2>${thumbs(cover.itemIds)}
+    <div class="row"><button id="wearCover">穿上封面這套</button></div></div>`;
+  }
   if(scheduled){
     html+=`<div class="card"><h2>📌 今日排定穿搭：${esc(scheduled.name)}</h2>${thumbs(scheduled.itemIds)}
     <div class="row"><button id="wearScheduled">穿上這套</button>
@@ -591,6 +716,7 @@ function renderToday(){
   on("wearSuggestion",()=>{wearIds(suggestion.ids);window.scrollTo(0,0)});
   on("saveSuggestion",()=>saveOutfitPrompt(suggestion.ids));
   on("wearScheduled",()=>wearIds(scheduled.itemIds));
+  on("wearCover",()=>{if(cover){wearIds(cover.itemIds);switchView("doll")}});
   on("markScheduled",()=>markWorn(scheduled.itemIds));
   on("markCurrent",()=>markWorn(wornIds));
   on("saveCurrent",()=>saveOutfitPrompt(wornIds));
@@ -620,62 +746,250 @@ function bindEmpty(){
 function sel(id,label,options,val){
   return `<label>${label}</label><select id="${id}">${options.map(o=>`<option ${o===val?"selected":""}>${o}</option>`).join("")}</select>`;
 }
+/* ===== 粉色衣帽間：換裝場景／抽屜／日曆／選單 ===== */
+const CATMAP=[["上裝",["上衣","運動裝備"]],["下裝",["下著"]],["連衣裙",["洋裝/連身"]],["外搭",["外套"]],["鞋靴",["鞋子"]],["配飾",["配件"]],["內衣褲",["內衣褲"]],["其他",["其他"]]];
+const SEASONS=["春夏","秋冬","四季"];
+const catLabelOf=i=>(CATMAP.find(([,cs])=>cs.includes(i.category))||["其他"])[0];
+const seasonOf=i=>i.season||"四季";
+const colorHex=n=>(COLORS.find(c=>c[0]===n)||["","#cbb"])[1];
+let drawerOpen=false,drawerCat="上裝",panX=50;
+let calCursor=null,calSelected=todayStr();
 function renderDoll(){
   const el=document.getElementById("view-doll");
-  const skins=["#ffe3c9","#f3cfae","#e0ac82","#b97a52","#7c4a2d"];
-  const hairs=["#1c1c1c","#3a2a20","#6b4423","#b07d4f","#d9b26a","#b03a3a","#5b7fd6","#c86bb0","#9a9a9a"];
-  el.innerHTML=`<div class="card"><h2>🧍 試衣間</h2>${dollHTML()}
-    <p class="muted" style="text-align:center">點下方單品即可穿上／脫下；照片位置與大小可在單品編輯裡調整。</p>
-    <div class="row" style="justify-content:center">
-      <button class="secondary small" id="clearWorn">全部脫下</button>
-      ${wornIds.length?`<button class="small" id="saveWornOutfit">儲存目前穿搭</button>
-      <button class="secondary small" id="markWornNow">今天就穿它（記錄）</button>`:""}
-    </div></div>
-  <div class="card"><h2>👕 快速換裝</h2>
-    ${myItems().length?`<div class="grid">${myItems().map(itemCard).join("")}</div>`:emptyState()}
-  </div>
-  <div class="card"><h2>🎨 自訂人偶</h2>
-    <label>人偶名字</label><input id="dollName" value="${esc(doll.name)}" maxlength="12">
-    ${sel("dollExpr","表情",["開心","害羞","平靜","俏皮"],doll.expression)}
-    ${sel("dollEyes","眼睛",["圓眼","笑眼","眨眼","星星眼"],doll.eyes)}
-    ${sel("dollBrows","眉毛",["自然","彎眉","粗眉"],doll.brows)}
-    ${sel("dollMouth","嘴巴",["微笑","大笑","平嘴","嘟嘴"],doll.mouth)}
-    ${sel("dollHair","髮型",["短髮","長髮","丸子頭","捲髮","馬尾","光頭"],doll.hairStyle)}
-    <label>髮色</label><div class="row" id="hairColors">${hairs.map(c=>`<button class="swatch ${c===doll.hairColor?"sel":""}" data-c="${c}" style="background:${c}" aria-label="髮色"></button>`).join("")}
-      <input type="color" id="hairCustom" value="${doll.hairColor}" style="width:44px;padding:2px;margin:0"></div>
-    <label style="margin-top:10px">膚色</label><div class="row" id="skinColors">${skins.map(c=>`<button class="swatch ${c===doll.skin?"sel":""}" data-c="${c}" style="background:${c}" aria-label="膚色"></button>`).join("")}
-      <input type="color" id="skinCustom" value="${doll.skin}" style="width:44px;padding:2px;margin:0"></div>
-    <label style="margin-top:12px">身高：<span id="hVal">${doll.height}</span> cm</label>
-    <input type="range" id="dollHeight" min="140" max="200" value="${doll.height}">
-    <label>身形（纖細 ←→ 豐腴）</label>
-    <input type="range" id="dollBody" min="0" max="100" value="${doll.body}">
+  const pool=myItems();
+  const drawerItems=pool.filter(i=>catLabelOf(i)===drawerCat);
+  el.innerHTML=`<div class="roomScene ${drawerOpen?"drawer-open":""}" id="roomScene">
+    <div class="bg" id="roomBg" style="background-position:${panX}% 40%"></div>
+    <div class="pinkwash"></div>
+    ${weather?`<span class="weatherchip">🌤️ ${esc(settings.city)} ${weather.temp}°C ${esc(weather.desc)}</span>`:""}
+    <button class="pillbtn leftbtn" id="adjustBtn">調整</button>
+    <div class="sidebtns">
+      <button class="pillbtn" id="randomBtn2">隨機搭</button>
+      <button class="pillbtn" id="undressBtn">脫下</button>
+      <button class="pillbtn" id="bodyBtn">身材</button>
+      <button class="pillbtn" id="skinBtn">膚色</button>
+      <button class="pillbtn brown" id="hairBtn">頭髮</button>
+      <button class="pillbtn" id="saveSetBtn">存一套</button>
+      <button class="pillbtn pink" id="saveCoverBtn">存封面</button>
+    </div>
+    <div class="groundshadow"></div>
+    <div class="stage">${dollStageHTML()}</div>
+    <div class="roomBottom">
+      <div class="rowbtns">
+        <button class="circbtn" id="panBtn" aria-label="左右看衣帽間">↔</button>
+        <button class="circbtn white" id="drawerBtn" aria-label="打開衣物抽屜">${drawerOpen?"▲":"▼"}</button>
+      </div>
+      <span class="panhint">左右滑看衣帽間・${esc(doll.name)} ${doll.height}cm${wornIds.length?`・已穿 ${wornIds.length} 件`:""}</span>
+    </div>
+    <div class="drawer" id="clothDrawer">
+      <div class="grab"></div>
+      <button class="drawerclose" id="drawerClose" aria-label="收起抽屜">${esc((doll.name||"衣").slice(0,1))}</button>
+      <div class="drawertabs">${CATMAP.map(([label])=>`<button data-dcat="${label}" class="${label===drawerCat?"active":""}">${label}</button>`).join("")}</div>
+      ${drawerItems.length?`<div class="drawergrid">${drawerItems.map(i=>`
+        <button class="ditem ${wornIds.includes(i.id)?"sel":""}" data-drawer="${i.id}">
+          <span class="tile" style="display:block"><img src="${i.image}" alt="${esc(i.name)}" style="filter:hue-rotate(${i.hue||0}deg)"></span>
+          <span>${esc(i.name)}</span></button>`).join("")}</div>`
+      :`<div class="empty"><p class="muted">${pool.length?`「${drawerCat}」還沒有單品，去衣櫃加一件吧。`:"衣櫃還是空的，上傳第一件衣服就能開始換裝。"}</p>
+        <div class="row" style="justify-content:center"><button class="small" id="drawerAdd">+ 加衣服</button>
+        ${pool.length?"":`<button class="secondary small" id="drawerDemo">載入示範單品</button>`}</div></div>`}
+    </div>
   </div>`;
-  bindEmpty();
-  el.querySelectorAll("[data-item]").forEach(n=>n.onclick=async()=>{
-    const id=n.dataset.item;
+  const on=(id,fn)=>{const n=document.getElementById(id);if(n)n.onclick=fn};
+  on("drawerBtn",()=>{drawerOpen=!drawerOpen;renderDoll()});
+  on("drawerClose",()=>{drawerOpen=false;renderDoll()});
+  on("drawerAdd",()=>{drawerOpen=false;switchView("items")});
+  on("drawerDemo",loadDemo);
+  on("panBtn",()=>{panX=panX>=65?35:panX+15;const bg=document.getElementById("roomBg");if(bg)bg.style.backgroundPosition=panX+"% 40%"});
+  on("randomBtn2",()=>{if(!pool.length)return toast("衣櫃是空的，先加衣服或載入示範單品");const r=randomOutfit();if(r)wearIds(r.ids)});
+  on("undressBtn",async()=>{wornIds=[];await saveWorn();renderAll();toast("已全部脫下")});
+  on("bodyBtn",()=>openDollSheet("body"));
+  on("skinBtn",()=>openDollSheet("skin"));
+  on("hairBtn",()=>openDollSheet("hair"));
+  on("adjustBtn",openAdjustSheet);
+  on("saveSetBtn",()=>saveOutfitPrompt(wornIds));
+  on("saveCoverBtn",saveCover);
+  el.querySelectorAll("[data-dcat]").forEach(b=>b.onclick=()=>{drawerCat=b.dataset.dcat;renderDoll()});
+  el.querySelectorAll("[data-drawer]").forEach(n=>n.onclick=async()=>{
+    const id=n.dataset.drawer;
     wornIds=wornIds.includes(id)?wornIds.filter(x=>x!==id):[...wornIds,id];
     await saveWorn();renderAll();
   });
-  const on=(id,fn)=>{const n=document.getElementById(id);if(n)n.onclick=fn};
-  on("clearWorn",async()=>{wornIds=[];await saveWorn();renderAll()});
-  on("saveWornOutfit",()=>saveOutfitPrompt(wornIds));
-  on("markWornNow",()=>markWorn(wornIds));
-  const upd=async()=>{await saveDoll();renderDoll();renderToday()};
-  document.getElementById("dollName").onchange=e=>{doll.name=e.target.value.trim()||"小衣";upd()};
+  // 左右拖曳平移衣帽間背景
+  const scene=document.getElementById("roomScene"),bg=document.getElementById("roomBg");
+  let dragX=null,dragPan=panX;
+  scene.addEventListener("pointerdown",e=>{
+    if(e.target.closest("button")||e.target.closest(".drawer"))return;
+    dragX=e.clientX;dragPan=panX;
+  });
+  scene.addEventListener("pointermove",e=>{
+    if(dragX===null)return;
+    panX=Math.max(15,Math.min(85,dragPan-(e.clientX-dragX)/4));
+    bg.style.backgroundPosition=panX+"% 40%";
+  });
+  const endDrag=()=>{dragX=null};
+  scene.addEventListener("pointerup",endDrag);
+  scene.addEventListener("pointercancel",endDrag);
+}
+async function saveCover(){
+  if(!wornIds.length)return toast("先穿上一套，再存封面");
+  for(const o of outfits)if(o.isCover){o.isCover=false;await dbPut("outfits",o)}
+  const o={id:uid(),name:"封面穿搭",itemIds:[...wornIds],scheduledDate:todayStr(),
+    wardrobeId:currentWardrobeId,createdAt:todayStr(),isCover:true};
+  outfits.push(o);await dbPut("outfits",o);
+  renderAll();toast("已存為封面，並排定為今日穿搭");
+}
+function openDollSheet(kind){
+  const skins=["#ffe3c9","#f3cfae","#e0ac82","#b97a52","#7c4a2d"];
+  const hairs=["#1c1c1c","#3a2a20","#6b4423","#b07d4f","#d9b26a","#b03a3a","#5b7fd6","#c86bb0","#9a9a9a"];
+  let body="";
+  if(kind==="body")body=`<h2>身材與表情</h2>
+    <label>人偶名字</label><input id="dollName" value="${esc(doll.name)}" maxlength="12">
+    <label>身高：<span id="hVal">${doll.height}</span> cm</label>
+    <input type="range" id="dollHeight" min="140" max="200" value="${doll.height}">
+    <label>身形（纖細 ←→ 豐腴）</label>
+    <input type="range" id="dollBody" min="0" max="100" value="${doll.body}">
+    ${sel("dollExpr","表情",["開心","害羞","平靜","俏皮"],doll.expression)}`;
+  else if(kind==="skin")body=`<h2>膚色與五官</h2>
+    <label>膚色</label><div class="row" id="skinColors">${skins.map(c=>`<button class="swatch ${c===doll.skin?"sel":""}" data-c="${c}" style="background:${c}" aria-label="膚色"></button>`).join("")}
+      <input type="color" id="skinCustom" value="${doll.skin}" style="width:44px;padding:2px;margin:0"></div>
+    ${sel("dollEyes","眼睛",["圓眼","笑眼","眨眼","星星眼"],doll.eyes)}
+    ${sel("dollBrows","眉毛",["自然","彎眉","粗眉"],doll.brows)}
+    ${sel("dollMouth","嘴巴",["微笑","大笑","平嘴","嘟嘴"],doll.mouth)}`;
+  else body=`<h2>頭髮</h2>
+    ${sel("dollHair","髮型",["短髮","長髮","丸子頭","捲髮","馬尾","光頭"],doll.hairStyle)}
+    <label>髮色</label><div class="row" id="hairColors">${hairs.map(c=>`<button class="swatch ${c===doll.hairColor?"sel":""}" data-c="${c}" style="background:${c}" aria-label="髮色"></button>`).join("")}
+      <input type="color" id="hairCustom" value="${doll.hairColor}" style="width:44px;padding:2px;margin:0"></div>`;
+  openModal(body+`<div class="row" style="margin-top:14px"><button class="grow" onclick="closeModal()">完成</button></div>`);
+  const upd=async()=>{await saveDoll();renderAll();openDollSheet(kind)};
+  const g=id=>document.getElementById(id);
+  if(g("dollName"))g("dollName").onchange=e=>{doll.name=e.target.value.trim()||"小衣";upd()};
+  if(g("dollHeight")){g("dollHeight").oninput=e=>{doll.height=+e.target.value;g("hVal").textContent=doll.height;refreshDollOnly()};
+    g("dollHeight").onchange=async()=>{await saveDoll();renderAll()}}
+  if(g("dollBody")){g("dollBody").oninput=e=>{doll.body=+e.target.value;refreshDollOnly()};
+    g("dollBody").onchange=async()=>{await saveDoll();renderAll()}}
   const exprMap={"開心":{eyes:"笑眼",mouth:"大笑",brows:"自然"},"害羞":{eyes:"圓眼",mouth:"嘟嘴",brows:"彎眉"},"平靜":{eyes:"圓眼",mouth:"平嘴",brows:"自然"},"俏皮":{eyes:"眨眼",mouth:"微笑",brows:"彎眉"}};
-  document.getElementById("dollExpr").onchange=e=>{doll.expression=e.target.value;Object.assign(doll,exprMap[doll.expression]||{});upd()};
-  document.getElementById("dollEyes").onchange=e=>{doll.eyes=e.target.value;upd()};
-  document.getElementById("dollBrows").onchange=e=>{doll.brows=e.target.value;upd()};
-  document.getElementById("dollMouth").onchange=e=>{doll.mouth=e.target.value;upd()};
-  document.getElementById("dollHair").onchange=e=>{doll.hairStyle=e.target.value;upd()};
-  el.querySelectorAll("#hairColors .swatch").forEach(b=>b.onclick=()=>{doll.hairColor=b.dataset.c;upd()});
-  el.querySelectorAll("#skinColors .swatch").forEach(b=>b.onclick=()=>{doll.skin=b.dataset.c;upd()});
-  document.getElementById("hairCustom").onchange=e=>{doll.hairColor=e.target.value;upd()};
-  document.getElementById("skinCustom").onchange=e=>{doll.skin=e.target.value;upd()};
-  document.getElementById("dollHeight").oninput=e=>{doll.height=+e.target.value;document.getElementById("hVal").textContent=doll.height;refreshDollOnly()};
-  document.getElementById("dollHeight").onchange=upd;
-  document.getElementById("dollBody").oninput=e=>{doll.body=+e.target.value;refreshDollOnly()};
-  document.getElementById("dollBody").onchange=upd;
+  if(g("dollExpr"))g("dollExpr").onchange=e=>{doll.expression=e.target.value;Object.assign(doll,exprMap[doll.expression]||{});upd()};
+  if(g("dollEyes"))g("dollEyes").onchange=e=>{doll.eyes=e.target.value;upd()};
+  if(g("dollBrows"))g("dollBrows").onchange=e=>{doll.brows=e.target.value;upd()};
+  if(g("dollMouth"))g("dollMouth").onchange=e=>{doll.mouth=e.target.value;upd()};
+  if(g("dollHair"))g("dollHair").onchange=e=>{doll.hairStyle=e.target.value;upd()};
+  document.querySelectorAll("#hairColors .swatch").forEach(b=>b.onclick=()=>{doll.hairColor=b.dataset.c;upd()});
+  document.querySelectorAll("#skinColors .swatch").forEach(b=>b.onclick=()=>{doll.skin=b.dataset.c;upd()});
+  if(g("hairCustom"))g("hairCustom").onchange=e=>{doll.hairColor=e.target.value;upd()};
+  if(g("skinCustom"))g("skinCustom").onchange=e=>{doll.skin=e.target.value;upd()};
+}
+function openAdjustSheet(){
+  const worn=wornIds.map(itemById).filter(Boolean);
+  if(!worn.length)return toast("先穿上單品，再來調整位置");
+  openModal(`<h2>調整單品位置</h2><p class="muted">拖滑桿即時看人偶身上的位置，調好按完成。</p>
+  ${worn.map(i=>`<h3>${esc(i.name)}</h3>
+    <label>大小</label><input type="range" min="0.5" max="1.8" step="0.05" value="${i.scale||1}" data-adj="scale" data-id="${i.id}">
+    <label>左右</label><input type="range" min="-25" max="25" step="1" value="${i.offsetX||0}" data-adj="offsetX" data-id="${i.id}">
+    <label>上下</label><input type="range" min="-25" max="25" step="1" value="${i.offsetY||0}" data-adj="offsetY" data-id="${i.id}">`).join("")}
+  <div class="row" style="margin-top:14px"><button class="grow" onclick="closeModal()">完成</button></div>`);
+  document.querySelectorAll("[data-adj]").forEach(r=>{
+    r.oninput=()=>{const i=itemById(r.dataset.id);if(i){i[r.dataset.adj]=+r.value;refreshDollOnly()}};
+    r.onchange=async()=>{const i=itemById(r.dataset.id);if(i)await dbPut("items",i)};
+  });
+}
+function openMenu(){
+  openModal(`<h2>選單</h2>
+  <label>目前衣櫃</label>
+  <div class="menulist" style="margin-bottom:14px">
+    ${wardrobes.map(w=>`<button data-menuwardrobe="${w.id}">${w.id===currentWardrobeId?"<b>●</b> ":""}${esc(w.name)}（${items.filter(i=>i.wardrobeId===w.id).length} 件）</button>`).join("")}
+    <button id="menuManageWardrobe">管理衣櫃（新增／改名／刪除）</button>
+  </div>
+  <div class="menulist">
+    <button data-goto="today">☀️ 今日建議（天氣智慧搭配）</button>
+    <button data-goto="outfits">✨ 我的穿搭</button>
+    <button data-goto="stats">📊 分析（CPW・色彩比例・冷凍提醒）</button>
+    <button data-goto="settings">⚙️ 設定（Firebase 備份・AI・城市）</button>
+  </div>`);
+  document.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>{closeModal();switchView(b.dataset.goto)});
+  document.querySelectorAll("[data-menuwardrobe]").forEach(b=>b.onclick=async()=>{
+    currentWardrobeId=b.dataset.menuwardrobe;suggestion=null;
+    await kvSet("currentWardrobeId",currentWardrobeId);closeModal();renderAll();
+  });
+  document.getElementById("menuManageWardrobe").onclick=()=>{
+    closeModal();
+    setTimeout(()=>document.getElementById("wardrobeManageBtn").click(),60);
+  };
+}
+function openDots(){
+  openModal(`<h2>更多</h2><div class="menulist">
+    <button id="dotsAdd">＋ 加衣服</button>
+    <button id="dotsRandom">🎲 隨機搭一套</button>
+    <button id="dotsToday">☀️ 今日建議</button>
+    <button id="dotsSettings">⚙️ 設定與 Firebase 備份</button>
+  </div>`);
+  const go=v=>()=>{closeModal();switchView(v)};
+  document.getElementById("dotsAdd").onclick=go("items");
+  document.getElementById("dotsToday").onclick=go("today");
+  document.getElementById("dotsSettings").onclick=go("settings");
+  document.getElementById("dotsRandom").onclick=()=>{closeModal();switchView("doll");
+    const r=randomOutfit();if(r)wearIds(r.ids);else toast("衣櫃是空的，先加衣服")};
+}
+/* ===== 日曆 ===== */
+function renderCalendar(){
+  const el=document.getElementById("view-calendar");if(!el)return;
+  const now=new Date();
+  if(!calCursor)calCursor={y:now.getFullYear(),m:now.getMonth()};
+  const {y,m}=calCursor;
+  const first=new Date(y,m,1),days=new Date(y,m+1,0).getDate();
+  const lead=(first.getDay()+6)%7; // 週一開頭
+  const byDate={};
+  outfits.filter(o=>o.wardrobeId===currentWardrobeId&&o.scheduledDate)
+    .forEach(o=>{byDate[o.scheduledDate]=o});
+  const dstr=d=>`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+  let cells="";
+  for(let i=0;i<lead;i++)cells+=`<span class="calcell blank"></span>`;
+  for(let d=1;d<=days;d++){
+    const ds=dstr(d),o=byDate[ds];
+    const firstItem=o?o.itemIds.map(itemById).filter(Boolean)[0]:null;
+    cells+=`<button class="calcell ${ds===todayStr()?"today":""} ${ds===calSelected?"sel":""}" data-caldate="${ds}">
+      <span>${d}</span>
+      ${firstItem?`<img src="${firstItem.image}" alt="${esc(o.name)}" style="filter:hue-rotate(${firstItem.hue||0}deg)">`
+        :o?`<span class="dotmark"></span>`:""}
+    </button>`;
+  }
+  const selOutfit=byDate[calSelected];
+  const myOutfits=outfits.filter(o=>o.wardrobeId===currentWardrobeId);
+  el.innerHTML=`<div class="calcard">
+    <div class="calhead"><button id="calPrev" aria-label="上個月">‹</button>
+      <b>${y}年${m+1}月</b><button id="calNext" aria-label="下個月">›</button></div>
+    <div class="calgrid">${["一","二","三","四","五","六","日"].map(w=>`<span class="wd">${w}</span>`).join("")}${cells}</div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h2>${calSelected}${calSelected===todayStr()?"（今天）":""}</h2>
+    ${selOutfit?`<p class="muted">排定穿搭：<b>${esc(selOutfit.name)}</b>${selOutfit.isCover?"（封面）":""}</p>${thumbs(selOutfit.itemIds)}
+      <div class="row"><button class="small" id="calWear">穿上看看</button>
+      <button class="secondary small" id="calMark">今天就穿它（記錄）</button>
+      <button class="secondary small" id="calUnschedule">取消排定</button></div>`
+    :`<p class="muted">這天還沒有排定穿搭。</p>`}
+    <h3>排定一套到這天</h3>
+    ${myOutfits.length?`<div class="row"><select id="calOutfitSel" class="grow" style="margin:0">
+      ${myOutfits.map(o=>`<option value="${o.id}">${esc(o.name)}${o.scheduledDate?`（目前排 ${o.scheduledDate}）`:""}</option>`).join("")}</select>
+      <button id="calAssign">排定</button></div>`:`<p class="muted">還沒有儲存的穿搭，先去換裝存一套。</p>`}
+    ${wornIds.length?`<div class="row" style="margin-top:10px"><button class="secondary" id="calSaveCurrent">把目前穿的存到這天</button></div>`:""}
+  </div>`;
+  const on=(id,fn)=>{const n=document.getElementById(id);if(n)n.onclick=fn};
+  on("calPrev",()=>{calCursor=m===0?{y:y-1,m:11}:{y,m:m-1};renderCalendar()});
+  on("calNext",()=>{calCursor=m===11?{y:y+1,m:0}:{y,m:m+1};renderCalendar()});
+  el.querySelectorAll("[data-caldate]").forEach(b=>b.onclick=()=>{calSelected=b.dataset.caldate;renderCalendar()});
+  if(selOutfit){
+    on("calWear",()=>{wearIds(selOutfit.itemIds);switchView("doll")});
+    on("calMark",()=>markWorn(selOutfit.itemIds));
+    on("calUnschedule",async()=>{selOutfit.scheduledDate="";await dbPut("outfits",selOutfit);renderAll();toast("已取消排定")});
+  }
+  on("calAssign",async()=>{
+    const o=outfits.find(x=>x.id===document.getElementById("calOutfitSel").value);if(!o)return;
+    o.scheduledDate=calSelected;await dbPut("outfits",o);renderAll();toast(`已排定「${o.name}」到 ${calSelected}`);
+  });
+  on("calSaveCurrent",async()=>{
+    const o={id:uid(),name:`${calSelected} 穿搭`,itemIds:[...wornIds],scheduledDate:calSelected,
+      wardrobeId:currentWardrobeId,createdAt:todayStr()};
+    outfits.push(o);await dbPut("outfits",o);renderAll();toast("已儲存並排定到這天");
+  });
 }
 function refreshDollOnly(){
   document.querySelectorAll(".dollStage").forEach(el=>{el.innerHTML=stageInner()});
@@ -683,41 +997,63 @@ function refreshDollOnly(){
 /* ============ 衣櫃頁 ============ */
 function renderItems(){
   const el=document.getElementById("view-items");
-  let list=myItems();
-  if(filters.cat!=="全部")list=list.filter(i=>i.category===filters.cat);
+  const pool=myItems();
+  let list=pool;
+  if(filters.cat!=="全部")list=list.filter(i=>catLabelOf(i)===filters.cat);
   if(filters.color!=="全部")list=list.filter(i=>i.color===filters.color);
-  if(filters.q)list=list.filter(i=>(i.name+i.category+i.color).toLowerCase().includes(filters.q.toLowerCase()));
-  el.innerHTML=`<div class="card"><h2>➕ 新增單品</h2>
-    <div class="row">
-      <button id="addPhotoBtn">📷 上傳照片</button>
-      <button class="secondary" id="addShotBtn">🧾 訂單截圖建檔</button>
-      <button class="secondary" id="addUrlBtn">🔗 貼商品網址</button>
+  if(filters.season&&filters.season!=="全部季節")list=list.filter(i=>seasonOf(i)===filters.season||seasonOf(i)==="四季");
+  if(filters.q)list=list.filter(i=>(i.name+i.category+i.color+seasonOf(i)).toLowerCase().includes(filters.q.toLowerCase()));
+  const railCats=[["全部",pool.length],...CATMAP.map(([label])=>[label,pool.filter(i=>catLabelOf(i)===label).length])];
+  el.innerHTML=`<div class="wardrobeLayout">
+    <div class="catrail">${railCats.map(([label,n])=>
+      `<button data-railcat="${label}" class="${filters.cat===label?"active":""}">${label}<small>${n} 件</small></button>`).join("")}
     </div>
-    <p class="muted">可一次選多張照片（衣服、褲子、內衣褲、鞋子、配件都可以），照片會壓縮後存在這台裝置，永久保存、可編輯。</p>
-    <input type="file" id="photoInput" accept="image/*" multiple hidden>
-    <input type="file" id="shotInput" accept="image/*" hidden>
-  </div>
-  <div class="card"><h2>👕 我的衣櫃（${myItems().length} 件）</h2>
-    <input id="searchInput" placeholder="搜尋名稱、分類、顏色…" value="${esc(filters.q)}">
-    <div class="row">
-      <select id="catFilter" class="grow" style="margin:0">${["全部",...CATEGORIES].map(c=>`<option ${c===filters.cat?"selected":""}>${c}</option>`).join("")}</select>
-      <select id="colorFilter" class="grow" style="margin:0">${["全部",...COLORS.map(c=>c[0])].map(c=>`<option ${c===filters.color?"selected":""}>${c}</option>`).join("")}</select>
+    <div class="wardrobeMain">
+      <div class="wardrobeHead">
+        <span class="count">共 ${list.length} 件</span>
+        <select id="seasonFilter" aria-label="季節篩選">${["全部季節",...SEASONS].map(s=>`<option ${s===(filters.season||"全部季節")?"selected":""}>${s}</option>`).join("")}</select>
+        <select id="colorFilter" aria-label="顏色篩選">${["全部",...COLORS.map(c=>c[0])].map(c=>`<option value="${c}" ${c===filters.color?"selected":""}>${c==="全部"?"全部顏色":c}</option>`).join("")}</select>
+        <button class="addbtn" id="addClothesBtn">+ 加衣服</button>
+      </div>
+      <input id="searchInput" placeholder="🔍 搜尋名稱、分類、顏色、季節…" value="${esc(filters.q)}" style="background:var(--card);box-shadow:var(--shadow);border-radius:999px">
+      <input type="file" id="photoInput" accept="image/*" multiple hidden>
+      <input type="file" id="shotInput" accept="image/*" hidden>
+      ${list.length?`<div class="wgrid">${list.map(i=>`
+        <div class="wcard ${wornIds.includes(i.id)?"worn":""}" data-item="${i.id}">
+          <div class="tile"><img src="${i.image}" alt="${esc(i.name)}" style="filter:hue-rotate(${i.hue||0}deg)"></div>
+          <b>${esc(i.name)}</b>
+          <p class="sub"><span class="dot" style="background:${colorHex(i.color)}"></span>${esc(i.color)}・${esc(seasonOf(i))}・穿 ${i.wearCount||0} 次${cpw(i)?`・CPW ${money(cpw(i))}`:""}</p>
+          <button class="try" data-try="${i.id}">${wornIds.includes(i.id)?"脫下":"穿上看看"}</button>
+        </div>`).join("")}</div>`
+      :pool.length?`<div class="card empty"><p class="muted">找不到符合的單品，換個篩選試試。</p></div>`
+      :emptyState()}
     </div>
-    <div style="height:12px"></div>
-    ${list.length?`<div class="grid">${list.map(itemCard).join("")}</div>`
-      :myItems().length?`<p class="muted">找不到符合的單品，換個關鍵字試試。</p>`:emptyState()}
   </div>`;
   bindEmpty();
   const photo=document.getElementById("photoInput"),shot=document.getElementById("shotInput");
-  document.getElementById("addPhotoBtn").onclick=()=>photo.click();
-  document.getElementById("addShotBtn").onclick=()=>shot.click();
-  document.getElementById("addUrlBtn").onclick=urlImportModal;
   photo.onchange=()=>addPhotos(photo.files,false);
   shot.onchange=()=>addPhotos(shot.files,true);
+  document.getElementById("addClothesBtn").onclick=()=>{
+    openModal(`<h2>+ 加衣服</h2><div class="menulist">
+      <button id="addPhotoBtn">📷 上傳照片（可多選）</button>
+      <button id="addShotBtn">🧾 訂單截圖建檔</button>
+      <button id="addUrlBtn">🔗 貼商品網址</button>
+    </div><p class="muted">照片壓縮後存在這台裝置，永久保存、可編輯分類／顏色／季節／價格。</p>`);
+    document.getElementById("addPhotoBtn").onclick=()=>{closeModal();photo.click()};
+    document.getElementById("addShotBtn").onclick=()=>{closeModal();shot.click()};
+    document.getElementById("addUrlBtn").onclick=urlImportModal;
+  };
   document.getElementById("searchInput").oninput=e=>{filters.q=e.target.value;renderItemsKeepFocus()};
-  document.getElementById("catFilter").onchange=e=>{filters.cat=e.target.value;renderItems()};
+  document.getElementById("seasonFilter").onchange=e=>{filters.season=e.target.value;renderItems()};
   document.getElementById("colorFilter").onchange=e=>{filters.color=e.target.value;renderItems()};
+  el.querySelectorAll("[data-railcat]").forEach(b=>b.onclick=()=>{filters.cat=b.dataset.railcat;renderItems()});
   el.querySelectorAll("[data-item]").forEach(n=>n.onclick=()=>itemModal(itemById(n.dataset.item)));
+  el.querySelectorAll("[data-try]").forEach(b=>b.onclick=async e=>{
+    e.stopPropagation();
+    const id=b.dataset.try;
+    if(wornIds.includes(id)){wornIds=wornIds.filter(x=>x!==id);await saveWorn();renderAll()}
+    else{wornIds=[...wornIds,id];await saveWorn();renderAll();switchView("doll")}
+  });
 }
 function renderItemsKeepFocus(){
   renderItems();
@@ -742,7 +1078,7 @@ function compressImage(file){
 function newItem(image,name){
   return {id:uid(),name:name||"新單品",category:"上衣",color:"其他",price:0,
     wardrobeId:currentWardrobeId,occasions:["日常"],warmth:3,image,
-    wearCount:0,lastWorn:"",createdAt:todayStr(),hue:0,scale:1,offsetX:0,offsetY:0};
+    wearCount:0,lastWorn:"",createdAt:todayStr(),hue:0,scale:1,offsetX:0,offsetY:0,season:"四季"};
 }
 async function addPhotos(fileList,isScreenshot){
   const files=[...fileList]; if(!files.length)return;
@@ -775,7 +1111,8 @@ function itemModal(i){
   <div class="row"><div class="grow">${sel("fCat","分類",CATEGORIES,i.category)}</div>
   <div class="grow"><label>顏色</label><select id="fColor">${COLORS.map(([n])=>`<option ${n===i.color?"selected":""}>${n}</option>`).join("")}</select></div></div>
   <div class="row"><div class="grow"><label>購買價格（元，算 CPW 用）</label><input id="fPrice" type="number" min="0" value="${i.price||""}" placeholder="例如 1290"></div>
-  <div class="grow"><label>所屬衣櫃</label><select id="fWardrobe">${wardrobes.map(w=>`<option value="${w.id}" ${w.id===i.wardrobeId?"selected":""}>${esc(w.name)}</option>`).join("")}</select></div></div>
+  <div class="grow">${sel("fSeason","季節",["春夏","秋冬","四季"],i.season||"四季")}</div></div>
+  <div class="row"><div class="grow"><label>所屬衣櫃</label><select id="fWardrobe">${wardrobes.map(w=>`<option value="${w.id}" ${w.id===i.wardrobeId?"selected":""}>${esc(w.name)}</option>`).join("")}</select></div></div>
   <label>適合場合</label><div class="row" style="margin-bottom:10px">${OCCASIONS.map(o=>`<label style="color:var(--text);font-size:14px"><input type="checkbox" class="fOcc" value="${o}" ${(i.occasions||[]).includes(o)?"checked":""}>${o}</label>`).join("")}</div>
   <label>保暖度：<span id="warmVal">${i.warmth||3}</span>/5（1 最涼爽，5 最保暖）</label>
   <input type="range" id="fWarmth" min="1" max="5" step="1" value="${i.warmth||3}">
@@ -805,6 +1142,7 @@ function itemModal(i){
     i.price=+g("fPrice").value||0;i.wardrobeId=g("fWardrobe").value;
     i.occasions=[...document.querySelectorAll(".fOcc:checked")].map(x=>x.value);
     i.warmth=+g("fWarmth").value;i.wearCount=+g("fWear").value||0;i.lastWorn=g("fLast").value;
+    i.season=g("fSeason").value;
     i.hue=+g("fHue").value;i.scale=+g("fScale").value;i.offsetX=+g("fOX").value;i.offsetY=+g("fOY").value;
     await dbPut("items",i);closeModal();renderAll();toast("已儲存");
   };
@@ -1408,6 +1746,7 @@ async function loadDemo(){
   ];
   for(const [name,cat,color,hex,emoji,price,warmth,occ,wear,last] of demos){
     const it={...newItem(demoImage(hex,name,emoji),name),category:cat,color,price,warmth,occasions:occ,wearCount:wear,lastWorn:last||todayStr()};
+    it.season=warmth>=4?"秋冬":warmth<=2?"春夏":"四季";
     if(name==="紅色洋裝")it.createdAt=oldStr;
     items.push(it);await dbPut("items",it);
   }
@@ -1417,18 +1756,22 @@ async function loadDemo(){
 function switchView(name){
   document.body.dataset.view=name;
   document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));
-  document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
+  document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
   window.scrollTo(0,0);
 }
-document.querySelectorAll("#tabbar button").forEach(b=>b.onclick=()=>switchView(b.dataset.view));
+document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick=()=>switchView(b.dataset.view));
+document.getElementById("menuBtn").onclick=openMenu;
+document.getElementById("dotsBtn").onclick=openDots;
+document.getElementById("avatarBtn").onclick=()=>openDollSheet("body");
 function renderAll(){
-  renderWardrobeSel();renderToday();renderDoll();renderItems();renderOutfits();renderStats();renderSettings();
+  renderWardrobeSel();renderToday();renderDoll();renderItems();renderCalendar();renderOutfits();renderStats();renderSettings();
+  const av=document.getElementById("avatarBtn");if(av)av.textContent=(doll.name||"衣").slice(0,1);
 }
 (async function init(){
   try{await openDB();await loadAll()}catch(e){toast("本機資料庫開啟失敗，請確認瀏覽器未封鎖網站資料")}
   renderAll();
   initFirebaseIfConfigured();
-  try{await fetchWeather();suggestion=makeSuggestion();renderToday()}
+  try{await fetchWeather();suggestion=makeSuggestion();renderToday();renderDoll()}
   catch(e){renderToday()}
   if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
     navigator.serviceWorker.register("sw.js").catch(()=>{});
