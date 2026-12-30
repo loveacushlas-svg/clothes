@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// 電子衣櫃 Firebase 備份安全性規則
+// 用法：Firebase 主控台 → Firestore Database → 規則（Rules）→ 整段貼上 → 發布
+// 效果：每個使用者只能讀寫自己 uid 底下的備份，別人（包含未登入者）一律拒絕。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
