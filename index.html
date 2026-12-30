@@ -162,8 +162,8 @@ font-size:20px;font-weight:700;box-shadow:0 4px 14px rgba(231,84,128,.4);border:
 body[data-view="doll"] header{position:absolute;left:0;right:0;top:0;background:transparent;backdrop-filter:none;z-index:45}
 body[data-view="doll"] main{padding:0;max-width:none}
 .roomScene{position:relative;height:100dvh;min-height:560px;overflow:hidden;background:#f7e3da;touch-action:pan-y}
-.roomScene .bg{position:absolute;inset:-2% -18%;background:url("wardrobe-bg.jpg") center 40%/cover no-repeat;transition:background-position .25s}
-.roomScene .pinkwash{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,205,222,.28),rgba(255,240,243,.05) 40%,rgba(255,214,227,.32));pointer-events:none}
+.roomScene .bg{position:absolute;inset:-4% -20%;background:url("wardrobe-bg.jpg") center 40%/cover no-repeat;transition:background-position .25s;filter:blur(1.6px) saturate(1.06) brightness(1.02)}
+.roomScene .pinkwash{position:absolute;inset:0;background:radial-gradient(ellipse 90% 70% at 50% 42%,transparent 55%,rgba(146,74,98,.20) 100%),linear-gradient(180deg,rgba(255,205,222,.24),rgba(255,240,243,.04) 40%,rgba(255,214,227,.28));pointer-events:none}
 /* 舞台：人偶與所有衣物共用同一個固定比例容器，衣物以 % 錨定在身體上 */
 .roomScene .stage{position:absolute;left:50%;top:calc(118px + env(safe-area-inset-top));transform:translateX(-50%);
 width:min(62vw,280px,calc((100dvh - 224px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*0.4167));
@@ -177,6 +177,11 @@ width:min(44vw,205px);height:28px;background:radial-gradient(ellipse at center,r
 .dollStage>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .dollStage .overlay{position:absolute;object-fit:contain;pointer-events:none}
 .roomScene .dollStage{filter:drop-shadow(0 12px 24px rgba(150,70,100,.35))}
+#doll3dWrap{position:absolute;inset:0}
+#doll3dCanvas{width:100%;height:100%;display:block;cursor:grab}
+#doll3dCanvas:active{cursor:grabbing}
+#spinBtn{font-size:14px;font-weight:800}
+#spinBtn.on{background:var(--pink);color:#fff}
 .sidebtns{position:absolute;right:12px;top:calc(150px + env(safe-area-inset-top));z-index:6;display:flex;flex-direction:column;gap:9px;align-items:flex-end}
 .pillbtn{background:rgba(255,252,250,.92);color:var(--brown);font-size:14px;font-weight:600;padding:9px 17px;border-radius:999px;
 box-shadow:0 4px 14px rgba(160,80,105,.25);border:1px solid rgba(255,255,255,.9)}
@@ -632,13 +637,13 @@ function renderDoll(){
       <button class="pillbtn pink" id="saveCoverBtn">存封面</button>
     </div>
     <div class="groundshadow"></div>
-    <div class="stage">${dollStageHTML()}</div>
+    <div class="stage"><div id="doll3dWrap"></div></div>
     <div class="roomBottom">
       <div class="rowbtns">
-        <button class="circbtn" id="panBtn" aria-label="左右看衣帽間">↔</button>
+        <button class="circbtn" id="spinBtn" aria-label="360 度自動旋轉">360°</button>
         <button class="circbtn white" id="drawerBtn" aria-label="打開衣物抽屜">${drawerOpen?"▲":"▼"}</button>
       </div>
-      <span class="panhint">左右滑看衣帽間・${esc(doll.name)} ${doll.height}cm${wornIds.length?`・已穿 ${wornIds.length} 件`:""}</span>
+      <span class="panhint">拖曳旋轉 360° 展示・雙指縮放・${esc(doll.name)} ${doll.height}cm${wornIds.length?`・已穿 ${wornIds.length} 件`:""}</span>
     </div>
     <div class="drawer" id="clothDrawer">
       <div class="grab"></div>
@@ -658,7 +663,9 @@ function renderDoll(){
   on("drawerClose",()=>{drawerOpen=false;renderDoll()});
   on("drawerAdd",()=>{drawerOpen=false;switchView("items")});
   on("drawerPresets",async()=>{await seedPresets();renderAll();toast("已加入 3 套預設穿搭，可隨時刪除")});
-  on("panBtn",()=>{panX=panX>=65?35:panX+15;const bg=document.getElementById("roomBg");if(bg)bg.style.backgroundPosition=panX+"% 40%"});
+  on("spinBtn",()=>{const on2=window.toggleDoll3DAuto?toggleDoll3DAuto():false;
+    const b=document.getElementById("spinBtn");if(b)b.classList.toggle("on",on2);
+    toast(on2?"360° 自動旋轉中，再按一次停止":"已停止自動旋轉，拖曳也能轉")});
   on("randomBtn2",()=>{if(!pool.length)return toast("衣櫃是空的，先加衣服或加入預設穿搭");const r=randomOutfit();if(r)wearIds(r.ids)});
   on("undressBtn",async()=>{wornIds=[];await saveWorn();renderAll();toast("已全部脫下")});
   on("bodyBtn",()=>openDollSheet("body"));
@@ -673,21 +680,7 @@ function renderDoll(){
     wornIds=wornIds.includes(id)?wornIds.filter(x=>x!==id):[...wornIds,id];
     await saveWorn();renderAll();
   });
-  // 左右拖曳平移衣帽間背景
-  const scene=document.getElementById("roomScene"),bg=document.getElementById("roomBg");
-  let dragX=null,dragPan=panX;
-  scene.addEventListener("pointerdown",e=>{
-    if(e.target.closest("button")||e.target.closest(".drawer"))return;
-    dragX=e.clientX;dragPan=panX;
-  });
-  scene.addEventListener("pointermove",e=>{
-    if(dragX===null)return;
-    panX=Math.max(15,Math.min(85,dragPan-(e.clientX-dragX)/4));
-    bg.style.backgroundPosition=panX+"% 40%";
-  });
-  const endDrag=()=>{dragX=null};
-  scene.addEventListener("pointerup",endDrag);
-  scene.addEventListener("pointercancel",endDrag);
+  if(window.mountDoll3D)mountDoll3D();
 }
 async function saveCover(){
   if(!wornIds.length)return toast("先穿上一套，再存封面");
@@ -897,6 +890,7 @@ function renderCalendar(){
 }
 function refreshDollOnly(){
   document.querySelectorAll(".dollStage").forEach(el=>{el.innerHTML=stageInner()});
+  if(window.updateDoll3D)updateDoll3D();
   const fp=document.getElementById("dollFacePreview");
   if(fp)fp.innerHTML=dollSVG("62 2 76 96");
 }
@@ -1733,5 +1727,7 @@ function renderAll(){
   }
 })();
 </script>
+<script src="three.min.js"></script>
+<script src="doll3d.js"></script>
 </body>
 </html>
