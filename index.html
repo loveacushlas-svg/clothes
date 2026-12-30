@@ -164,15 +164,19 @@ body[data-view="doll"] main{padding:0;max-width:none}
 .roomScene{position:relative;height:100dvh;min-height:560px;overflow:hidden;background:#f7e3da;touch-action:pan-y}
 .roomScene .bg{position:absolute;inset:-2% -18%;background:url("wardrobe-bg.jpg") center 40%/cover no-repeat;transition:background-position .25s}
 .roomScene .pinkwash{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,205,222,.28),rgba(255,240,243,.05) 40%,rgba(255,214,227,.32));pointer-events:none}
-.roomScene .stage{position:absolute;left:50%;bottom:calc(108px + env(safe-area-inset-bottom));transform:translateX(-50%);
-width:min(54vw,250px,calc((100dvh - 228px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*0.4167));
-z-index:3;transition:all .45s cubic-bezier(.32,.72,0,1)}
-.roomScene.drawer-open .stage{bottom:calc(46dvh + 8px);
-width:min(38vw,170px,calc((54dvh - 132px - env(safe-area-inset-top))*0.4167))}
-.roomScene .groundshadow{position:absolute;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);
-width:min(44vw,205px,calc((100dvh - 228px)*0.34));height:28px;background:radial-gradient(ellipse at center,rgba(120,60,80,.4),transparent 68%);z-index:2;transition:all .45s}
-.roomScene.drawer-open .groundshadow{bottom:calc(46dvh);width:min(32vw,140px)}
-.roomScene .dollStage{width:100%;filter:drop-shadow(0 12px 24px rgba(150,70,100,.35))}
+/* 舞台：人偶與所有衣物共用同一個固定比例容器，衣物以 % 錨定在身體上 */
+.roomScene .stage{position:absolute;left:50%;top:calc(118px + env(safe-area-inset-top));transform:translateX(-50%);
+width:min(62vw,280px,calc((100dvh - 224px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*0.4167));
+aspect-ratio:200/480;z-index:3;transition:all .45s cubic-bezier(.32,.72,0,1)}
+.roomScene.drawer-open .stage{top:calc(112px + env(safe-area-inset-top));
+width:min(34vw,150px,calc((54dvh - 128px - env(safe-area-inset-top))*0.4167))}
+.roomScene .groundshadow{position:absolute;left:50%;top:calc(118px + env(safe-area-inset-top) + min(62vw,280px,calc((100dvh - 224px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*0.4167))*2.4 - 14px);transform:translateX(-50%);
+width:min(44vw,205px);height:28px;background:radial-gradient(ellipse at center,rgba(120,60,80,.4),transparent 68%);z-index:2;transition:all .45s}
+.roomScene.drawer-open .groundshadow{top:calc(112px + env(safe-area-inset-top) + min(34vw,150px,calc((54dvh - 128px - env(safe-area-inset-top))*0.4167))*2.4 - 12px);width:min(30vw,130px)}
+.dollStage{position:relative;width:100%;aspect-ratio:200/480}
+.dollStage>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dollStage .overlay{position:absolute;object-fit:contain;pointer-events:none}
+.roomScene .dollStage{filter:drop-shadow(0 12px 24px rgba(150,70,100,.35))}
 .sidebtns{position:absolute;right:12px;top:calc(150px + env(safe-area-inset-top));z-index:6;display:flex;flex-direction:column;gap:9px;align-items:flex-end}
 .pillbtn{background:rgba(255,252,250,.92);color:var(--brown);font-size:14px;font-weight:600;padding:9px 17px;border-radius:999px;
 box-shadow:0 4px 14px rgba(160,80,105,.25);border:1px solid rgba(255,255,255,.9)}
@@ -249,7 +253,7 @@ display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--text);
 input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--pink)}
 input[type=range]{accent-color:var(--pink)}
 .switch input:checked + .track{background:var(--pink)}
-#toast{bottom:calc(26px + env(safe-area-inset-bottom));background:rgba(74,44,51,.94)}
+#toast{bottom:112px;background:rgba(74,44,51,.94)}
 /* ===== 統一自定義人偶介面 ===== */
 .customPreview{position:sticky;top:-14px;z-index:3;display:flex;align-items:center;gap:14px;
 background:linear-gradient(160deg,#fff5f7,#ffe9f0);border-radius:22px;padding:10px 16px;margin:0 0 6px;
@@ -526,12 +530,33 @@ function dollSVG(viewBox="0 0 200 480"){
   </g></svg>`;
 }
 const LAYER={"內衣褲":1,"下著":2,"上衣":3,"洋裝/連身":3,"運動裝備":3,"外套":4,"鞋子":5,"配件":6,"其他":3};
-const POS={"上衣":{t:22,l:23,w:54,h:19},"外套":{t:21,l:19,w:62,h:25},"下著":{t:44,l:25,w:50,h:30},"洋裝/連身":{t:22,l:22,w:56,h:40},"內衣褲":{t:32,l:31,w:38,h:15},"鞋子":{t:92.5,l:27,w:46,h:7},"配件":{t:0,l:33,w:34,h:11},"運動裝備":{t:23,l:23,w:54,h:21},"其他":{t:36,l:29,w:42,h:18}};
+/* 衣物錨點（人偶 viewBox 200x480 座標）：l/w 為水平，y/h 為垂直（未套身高縮放前）。
+   身體地標：肩112 腰178 臀222 膝332 踝450 腳底472；手腕約(149,240)。 */
+const POS={
+ "上衣":{l:40,w:120,y:96,h:110,op:"50% 0%"},
+ "外套":{l:32,w:136,y:100,h:158,op:"50% 0%"},
+ "下著":{l:50,w:100,y:176,h:276,op:"50% 0%"},
+ "洋裝/連身":{l:44,w:112,y:98,h:248,op:"50% 0%"},
+ "內衣褲":{l:60,w:80,y:122,h:118,op:"50% 0%"},
+ "鞋子":{l:52,w:96,y:438,h:36,op:"50% 100%"},
+ "配件":{l:126,w:66,y:228,h:66,op:"50% 0%"},
+ "運動裝備":{l:40,w:120,y:102,h:110,op:"50% 0%"},
+ "其他":{l:56,w:88,y:140,h:110,op:"50% 50%"}};
+function overlayStyle(i){
+  const p=POS[i.category]||POS["其他"],sc=i.scale||1;
+  const hs=0.86+(doll.height-140)/60*0.28;              // 與 dollSVG 相同的身高縮放（繞腳底472）
+  const wf=0.88+(doll.body||45)*0.0027;                 // 身形越豐腴衣物略寬
+  const w=p.w*wf*sc, cx=p.l+p.w/2+(i.offsetX||0)*2;     // offsetX 單位：%舞台寬 -> viewBox 單位 x2
+  const topY=472+(p.y-472)*hs+(i.offsetY||0)*4.8;       // offsetY 單位：%舞台高 -> x4.8
+  const h=p.h*hs*sc*(i.scaleY||1);
+  const f=n=>n.toFixed(2);
+  return `left:${f((cx-w/2)/2)}%;top:${f(topY/4.8)}%;width:${f(w/2)}%;height:${f(h/4.8)}%;`+
+    `object-fit:${i.preset?"fill":"contain"};object-position:${p.op};z-index:${LAYER[i.category]||3};filter:hue-rotate(${i.hue||0}deg)`;
+}
 function stageInner(){
   const overlays=wornIds.map(itemById).filter(Boolean)
     .sort((a,b)=>(LAYER[a.category]||3)-(LAYER[b.category]||3))
-    .map(i=>{const p=POS[i.category]||POS["其他"],sc=i.scale||1;
-      return `<img class="overlay" src="${i.image}" alt="${esc(i.name)}" style="top:${p.t+(i.offsetY||0)}%;left:${p.l+(i.offsetX||0)}%;width:${p.w*sc}%;height:${p.h*sc}%;z-index:${LAYER[i.category]||3};filter:hue-rotate(${i.hue||0}deg)">`}).join("");
+    .map(i=>`<img class="overlay" src="${i.image}" alt="${esc(i.name)}" style="${overlayStyle(i)}">`).join("");
   return dollSVG()+overlays;
 }
 function dollStageHTML(){return `<div class="dollStage" id="dollWrap">${stageInner()}</div>`}
@@ -1596,56 +1621,65 @@ document.getElementById("wardrobeManageBtn").onclick=()=>{
 };
 /* ============ 預設穿搭（3 套，第一次開啟自動加入，可刪除） ============ */
 function presetImage(kind){
+  /* 預設單品以錨點框比例繪製（object-fit:fill 精準貼合身體），viewBox 比例=錨點框比例 */
   const A={
-  tee:{vb:"0 0 400 340",b:`<path d="M150 62 L96 84 L52 158 L112 184 L124 150 L124 292 Q200 306 276 292 L276 150 L288 184 L348 158 L304 84 L250 62 Q228 96 200 96 Q172 96 150 62Z" fill="#ffffff" stroke="#e8cdd6" stroke-width="5"/>
-    <path d="M150 62 Q172 96 200 96 Q228 96 250 62 Q228 82 200 82 Q172 82 150 62Z" fill="#ffe3ec"/>
-    <path d="M124 268 Q200 282 276 268" stroke="#f0d5dd" stroke-width="5" fill="none"/>
-    <path d="M200 196 c-14-20-46-8-46 12 c0 18 24 30 46 46 c22-16 46-28 46-46 c0-20-32-32-46-12Z" fill="#f7a8bf"/>`},
-  jeans:{vb:"0 0 320 460",b:`<path d="M78 34 L242 34 L256 424 L184 424 L162 190 L138 424 L64 424Z" fill="#5b84c4" stroke="#3f639c" stroke-width="5"/>
-    <rect x="78" y="34" width="164" height="34" fill="#4a72ae"/><circle cx="160" cy="51" r="7" fill="#d9c27a"/>
-    <path d="M160 68 L160 118" stroke="#3f639c" stroke-width="5"/>
-    <path d="M86 76 Q116 104 140 96 M234 76 Q204 104 180 96" stroke="#f2c94c" stroke-width="4" fill="none" stroke-dasharray="7 6"/>
-    <path d="M70 396 L140 396 M180 396 L250 396" stroke="#dce9f7" stroke-width="10"/>`},
-  sneakers:{vb:"0 0 440 170",b:`<g><path d="M28 118 Q30 84 74 76 L128 44 Q150 32 172 52 L206 84 Q228 96 228 118Z" fill="#ffffff" stroke="#e8cdd6" stroke-width="5"/>
-    <path d="M20 118 L236 118 L236 142 Q128 154 20 142Z" fill="#f7a8bf"/>
-    <path d="M118 62 L150 84 M136 52 L168 74 M154 44 L184 66" stroke="#e75480" stroke-width="7" stroke-linecap="round"/></g>
-    <g transform="translate(196 14)"><path d="M28 118 Q30 84 74 76 L128 44 Q150 32 172 52 L206 84 Q228 96 228 118Z" fill="#fff5f7" stroke="#e8cdd6" stroke-width="5"/>
-    <path d="M20 118 L236 118 L236 142 Q128 154 20 142Z" fill="#e75480"/>
-    <path d="M118 62 L150 84 M136 52 L168 74 M154 44 L184 66" stroke="#f7a8bf" stroke-width="7" stroke-linecap="round"/></g>`},
-  shirt:{vb:"0 0 400 340",b:`<path d="M148 52 L104 74 L76 286 L122 292 L132 168 L132 300 L268 300 L268 168 L278 292 L324 286 L296 74 L252 52 L200 92Z" fill="#fdf6ec" stroke="#e3d3b8" stroke-width="5"/>
-    <path d="M148 52 L200 92 L176 118 L142 72Z M252 52 L200 92 L224 118 L258 72Z" fill="#f3e5cd"/>
-    <path d="M200 92 L200 300" stroke="#e3d3b8" stroke-width="5"/>
-    ${[126,162,198,234,270].map(y=>`<circle cx="200" cy="${y}" r="5" fill="#c9a86a"/>`).join("")}
-    <rect x="222" y="140" width="34" height="40" rx="5" fill="none" stroke="#e3d3b8" stroke-width="4"/>`},
-  skirt:{vb:"0 0 320 460",b:`<path d="M96 40 L224 40 L268 400 Q160 430 52 400Z" fill="#3d4a7a" stroke="#2c3760" stroke-width="5"/>
-    <rect x="96" y="40" width="128" height="30" fill="#2c3760"/>
-    ${[104,132,160,188,216].map(x=>`<path d="M${x} 74 L${x+(x-160)*0.55} 398" stroke="#55649c" stroke-width="7"/>`).join("")}
-    <path d="M56 386 Q160 416 264 386" stroke="#8fa0cc" stroke-width="6" fill="none"/>`},
-  loafers:{vb:"0 0 440 170",b:`<g><path d="M26 116 Q28 82 86 72 L150 58 Q196 52 218 86 Q230 104 228 116Z" fill="#4a3226"/>
-    <rect x="18" y="116" width="218" height="22" rx="9" fill="#2e1f16"/>
-    <path d="M96 70 Q140 92 188 78" stroke="#c9a86a" stroke-width="9" fill="none"/></g>
-    <g transform="translate(198 12)"><path d="M26 116 Q28 82 86 72 L150 58 Q196 52 218 86 Q230 104 228 116Z" fill="#5b3a2a"/>
-    <rect x="18" y="116" width="218" height="22" rx="9" fill="#2e1f16"/>
-    <path d="M96 70 Q140 92 188 78" stroke="#c9a86a" stroke-width="9" fill="none"/></g>`},
-  dress:{vb:"0 0 280 480",b:`<path d="M104 36 Q140 66 176 36 L188 128 Q196 168 214 196 L238 420 Q140 452 42 420 L66 196 Q84 168 92 128Z" fill="#f28bab" stroke="#d96a8d" stroke-width="5"/>
-    <path d="M92 128 Q140 146 188 128 L196 168 Q140 186 84 168Z" fill="#e75480"/>
-    <path d="M140 148 l-34-18 q-6 24 8 34 l26-8 l26 8 q14-10 8-34Z" fill="#fff0f4"/>
-    ${[[86,250],[140,286],[196,244],[104,344],[178,352],[140,404],[70,318],[214,322]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="#ffd6e3" opacity=".85"/>`).join("")}
-    <path d="M48 404 Q140 436 232 404" stroke="#fff0f4" stroke-width="8" fill="none"/>`},
-  heels:{vb:"0 0 440 170",b:`<g><path d="M30 60 Q90 96 150 104 L222 112 Q234 114 232 130 L96 130 L84 88 Q50 92 30 60Z" fill="#e75480"/>
-    <path d="M88 130 L104 130 L100 158 L84 158Z" fill="#b83a63"/>
-    <circle cx="52" cy="66" r="13" fill="#f7a8bf"/></g>
-    <g transform="translate(198 6)"><path d="M30 60 Q90 96 150 104 L222 112 Q234 114 232 130 L96 130 L84 88 Q50 92 30 60Z" fill="#f28bab"/>
-    <path d="M88 130 L104 130 L100 158 L84 158Z" fill="#b83a63"/>
-    <circle cx="52" cy="66" r="13" fill="#ffe3ec"/></g>`},
-  bag:{vb:"0 0 360 280",b:`<path d="M128 96 Q128 30 180 30 Q232 30 232 96" fill="none" stroke="#b5654d" stroke-width="13"/>
-    <path d="M70 96 L290 96 L308 244 Q180 264 52 244Z" fill="#fdf0e2" stroke="#e3cdb2" stroke-width="5"/>
-    <path d="M70 96 L290 96 L296 140 L64 140Z" fill="#f7a8bf"/>
-    <rect x="156" y="126" width="48" height="34" rx="9" fill="#c9a86a"/>
-    <circle cx="180" cy="143" r="8" fill="#fff0f4"/>`}};
+  tee:{vb:"0 0 240 220",b:`<path d="M82 26 L44 42 L8 104 L52 126 L62 98 L62 198 Q120 212 178 198 L178 98 L188 126 L232 104 L196 42 L158 26 Q144 56 120 56 Q96 56 82 26Z" fill="#ffffff" stroke="#e8cdd6" stroke-width="5"/>
+    <path d="M82 26 Q96 56 120 56 Q144 56 158 26 Q144 44 120 44 Q96 44 82 26Z" fill="#ffe3ec"/>
+    <path d="M62 182 Q120 196 178 182" stroke="#f0d5dd" stroke-width="5" fill="none"/>
+    <path d="M120 104 c-11-16-37-7-37 10 c0 14 19 24 37 37 c18-13 37-23 37-37 c0-17-26-26-37-10Z" fill="#f7a8bf"/>`},
+  jeans:{vb:"0 0 200 552",b:`<path d="M28 16 L172 16 L182 536 L118 536 L102 250 L86 536 L20 536Z" fill="#5b84c4" stroke="#3f639c" stroke-width="6"/>
+    <rect x="28" y="16" width="144" height="42" fill="#4a72ae"/><circle cx="100" cy="37" r="8" fill="#d9c27a"/>
+    <path d="M100 58 L100 120" stroke="#3f639c" stroke-width="6"/>
+    <path d="M38 70 Q70 104 94 94 M162 70 Q130 104 106 94" stroke="#f2c94c" stroke-width="5" fill="none" stroke-dasharray="8 7"/>
+    <path d="M24 500 L88 500 M116 500 L180 500" stroke="#dce9f7" stroke-width="12"/>`},
+  sneakers:{vb:"0 0 192 72",b:`<g><path d="M6 50 Q8 30 34 25 L58 8 Q70 2 80 14 L92 34 Q96 42 95 50Z" fill="#ffffff" stroke="#e8cdd6" stroke-width="4"/>
+    <path d="M2 50 L97 50 L97 64 Q50 70 2 64Z" fill="#f7a8bf"/>
+    <path d="M52 20 L68 34 M62 13 L78 27" stroke="#e75480" stroke-width="5" stroke-linecap="round"/></g>
+    <g transform="translate(96 4)"><path d="M6 50 Q8 30 34 25 L58 8 Q70 2 80 14 L92 34 Q96 42 95 50Z" fill="#fff5f7" stroke="#e8cdd6" stroke-width="4"/>
+    <path d="M2 50 L95 50 L95 64 Q48 70 2 64Z" fill="#e75480"/>
+    <path d="M52 20 L68 34 M62 13 L78 27" stroke="#f7a8bf" stroke-width="5" stroke-linecap="round"/></g>`},
+  shirt:{vb:"0 0 240 220",b:`<path d="M84 18 L48 36 L26 196 L60 202 L70 104 L70 208 L170 208 L170 104 L180 202 L214 196 L192 36 L156 18 L120 52Z" fill="#fdf6ec" stroke="#e3d3b8" stroke-width="5"/>
+    <path d="M84 18 L120 52 L100 76 L78 34Z M156 18 L120 52 L140 76 L162 34Z" fill="#f3e5cd"/>
+    <path d="M120 52 L120 208" stroke="#e3d3b8" stroke-width="5"/>
+    ${[78,106,134,162,190].map(y=>`<circle cx="120" cy="${y}" r="4.5" fill="#c9a86a"/>`).join("")}
+    <rect x="134" y="92" width="26" height="30" rx="4" fill="none" stroke="#e3d3b8" stroke-width="4"/>`},
+  skirt:{vb:"0 0 200 376",b:`<path d="M38 14 L162 14 L192 348 Q100 376 8 348Z" fill="#3d4a7a" stroke="#2c3760" stroke-width="6"/>
+    <rect x="38" y="14" width="124" height="36" fill="#2c3760"/>
+    ${[52,76,100,124,148].map(x=>`<path d="M${x} 54 L${x+(x-100)*0.62} 344" stroke="#55649c" stroke-width="8"/>`).join("")}
+    <path d="M14 332 Q100 360 186 332" stroke="#8fa0cc" stroke-width="7" fill="none"/>`},
+  loafers:{vb:"0 0 192 72",b:`<g><path d="M4 50 Q6 28 40 22 L72 14 Q92 12 95 34 L95 50Z" fill="#4a3226"/>
+    <rect x="2" y="50" width="95" height="16" rx="7" fill="#2e1f16"/>
+    <path d="M34 24 Q58 40 84 30" stroke="#c9a86a" stroke-width="7" fill="none"/></g>
+    <g transform="translate(96 4)"><path d="M4 50 Q6 28 40 22 L72 14 Q92 12 95 34 L95 50Z" fill="#5b3a2a"/>
+    <rect x="2" y="50" width="93" height="16" rx="7" fill="#2e1f16"/>
+    <path d="M34 24 Q58 40 84 30" stroke="#c9a86a" stroke-width="7" fill="none"/></g>`},
+  dress:{vb:"0 0 224 496",b:`<path d="M56 18 Q112 52 168 18 L172 138 Q180 182 194 214 L208 452 Q112 486 16 452 L30 214 Q44 182 52 138Z" fill="#f28bab" stroke="#d96a8d" stroke-width="6"/>
+    <path d="M52 138 Q112 158 172 138 L178 182 Q112 202 46 182Z" fill="#e75480"/>
+    <path d="M112 162 l-38-20 q-7 27 9 38 l29-9 l29 9 q16-11 9-38Z" fill="#fff0f4"/>
+    ${[[62,268],[112,308],[164,262],[76,376],[152,384],[112,436],[44,340],[182,346]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="10" fill="#ffd6e3" opacity=".85"/>`).join("")}
+    <path d="M22 436 Q112 470 202 436" stroke="#fff0f4" stroke-width="9" fill="none"/>`},
+  heels:{vb:"0 0 192 72",b:`<g><path d="M8 18 Q34 40 66 46 L92 50 Q97 52 96 60 L38 60 L30 34 Q14 34 8 18Z" fill="#e75480"/>
+    <path d="M32 60 L44 60 L42 70 L30 70Z" fill="#b83a63"/><circle cx="20" cy="24" r="9" fill="#f7a8bf"/></g>
+    <g transform="translate(96 2)"><path d="M8 18 Q34 40 66 46 L92 50 Q97 52 96 60 L38 60 L30 34 Q14 34 8 18Z" fill="#f28bab"/>
+    <path d="M32 60 L44 60 L42 70 L30 70Z" fill="#b83a63"/><circle cx="20" cy="24" r="9" fill="#ffe3ec"/></g>`},
+  bag:{vb:"0 0 200 200",b:`<path d="M66 78 Q66 18 100 18 Q134 18 134 78" fill="none" stroke="#b5654d" stroke-width="11"/>
+    <path d="M28 78 L172 78 L186 182 Q100 198 14 182Z" fill="#fdf0e2" stroke="#e3cdb2" stroke-width="5"/>
+    <path d="M28 78 L172 78 L177 112 L23 112Z" fill="#f7a8bf"/>
+    <rect x="80" y="102" width="40" height="30" rx="8" fill="#c9a86a"/>
+    <circle cx="100" cy="117" r="7" fill="#fff0f4"/>`}};
   const a=A[kind];
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${a.vb}">${a.b}</svg>`;
   return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+}
+const PRESET_KIND={"白色愛心 T 恤":"tee","藍色牛仔褲":"jeans","粉白運動鞋":"sneakers","米白襯衫":"shirt","深藍百褶裙":"skirt","棕色樂福鞋":"loafers","粉色連衣裙":"dress","粉色高跟鞋":"heels","奶油手提包":"bag"};
+async function refreshPresetImages(){ /* 舊版預設單品圖換成新錨點比例，位置才會貼身 */
+  for(const i of items){
+    if(i.preset&&PRESET_KIND[i.name]){
+      i.image=presetImage(PRESET_KIND[i.name]);
+      if(PRESET_KIND[i.name]==="skirt")i.scaleY=0.68;
+      await dbPut("items",i);
+    }
+  }
 }
 async function seedPresets(){
   const defs=[
@@ -1665,7 +1699,7 @@ async function seedPresets(){
   for(const [outfitName,parts] of defs){
     const ids=[];
     for(const [kind,name,cat,color,season,occ] of parts){
-      const it={...newItem(presetImage(kind),name),category:cat,color,season,occasions:occ,price:0,preset:true};
+      const it={...newItem(presetImage(kind),name),category:cat,color,season,occasions:occ,price:0,preset:true,...(kind==="skirt"?{scaleY:0.68}:{})};
       items.push(it);await dbPut("items",it);ids.push(it.id);
     }
     const o={id:uid(),name:outfitName,itemIds:ids,scheduledDate:"",wardrobeId:currentWardrobeId,createdAt:todayStr(),preset:true};
@@ -1691,7 +1725,7 @@ function renderAll(){
   const av=document.getElementById("avatarBtn");if(av)av.textContent=(doll.name||"衣").slice(0,1);
 }
 (async function init(){
-  try{await openDB();await loadAll()}catch(e){toast("本機資料庫開啟失敗，請確認瀏覽器未封鎖網站資料")}
+  try{await openDB();await loadAll();await refreshPresetImages()}catch(e){toast("本機資料庫開啟失敗，請確認瀏覽器未封鎖網站資料")}
   renderAll();
   initFirebaseIfConfigured();
   if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
