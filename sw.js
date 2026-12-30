@@ -1,6 +1,6 @@
 // 電子衣櫃 Service Worker：快取 App 本體，讓它離線也能開啟。
-// 天氣、網址抓圖、AI 請求不快取，一律走網路。
-const CACHE = "electronic-wardrobe-v4";
+// 網址抓圖、AI 請求不快取，一律走網路。
+const CACHE = "electronic-wardrobe-v6";
 const ASSETS = [
   "./",
   "./index.html",
@@ -25,7 +25,7 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
-  // 外部 API（天氣、AI、商品網址）不攔截
+  // 外部 API（AI、商品網址）不攔截
   if (url.origin !== self.location.origin) return;
   if (e.request.method !== "GET") return;
   e.respondWith(
