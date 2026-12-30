@@ -336,7 +336,7 @@ const dbDel=(s,k)=>tx(s,"readwrite",o=>o.delete(k)).then(r=>{scheduleAutoBackup(
 const kvGet=async k=>{const r=await tx("kv","readonly",o=>o.get(k));return r?r.value:undefined};
 const kvSet=(k,v)=>dbPut("kv",{key:k,value:v});
 let items=[],outfits=[],wardrobes=[],currentWardrobeId=null;
-let doll={name:"小衣",expression:"開心",eyes:"圓眼",eyeSize:100,eyeColor:"#4c3421",brows:"自然",nose:"自然",mouth:"微笑",lipColor:"#c96a68",faceShape:"圓臉",blush:55,hairStyle:"雙馬尾",hairColor:"#3a2a20",skin:"#ffe3c9",height:155,body:40,headgear:"蝴蝶結"};
+let doll={name:"獵人",expression:"開心",eyes:"杏眼",eyeSize:100,eyeColor:"#4c3421",brows:"自然",nose:"自然",mouth:"微笑",lipColor:"#b5654d",faceShape:"鵝蛋臉",blush:28,hairStyle:"長髮",hairColor:"#3a2a20",skin:"#f3cfae",height:168,body:48,headgear:"無",facePaint:"條紋",facePaintColor:"#b03a2e",scar:"無",makeup:"自然"};
 let settings={apiKey:"",apiBase:"https://api.openai.com/v1",model:"gpt-4o-mini",geminiKey:"",geminiModel:"gemini-2.5-flash-image",fbConfig:"",fbAuto:false,fbLastBackup:"",fbEmail:"",presetsSeeded:false};
 let tryOnPhoto="";
 let wornIds=[];
@@ -347,7 +347,7 @@ async function loadAll(){
   if(!wardrobes.length){wardrobes=[{id:uid(),name:"日常衣櫃"},{id:uid(),name:"正式禮服庫"},{id:uid(),name:"戶外運動裝備庫"}];await kvSet("wardrobes",wardrobes)}
   currentWardrobeId=await kvGet("currentWardrobeId")||wardrobes[0].id;
   if(!wardrobes.find(w=>w.id===currentWardrobeId))currentWardrobeId=wardrobes[0].id;
-  const d=await kvGet("doll"); if(d)doll={...doll,...d};
+  const d=await kvGet("doll"); if(d)doll={...doll,...d}; migrateDoll();
   const s=await kvGet("settings"); if(s)settings={...settings,...s};
   delete settings.city;delete settings.lat;delete settings.lon;
   wornIds=(await kvGet("wornIds")||[]).filter(id=>items.find(i=>i.id===id));
@@ -357,6 +357,19 @@ async function loadAll(){
     if(items.length===0)await seedPresets();
     await saveSettings();
   }
+}
+/* 舊版 RO 捏臉設定對應到獵人風新選項（資料相容，名字/膚色/髮色等保留） */
+function migrateDoll(){
+  const hairMap={"長直髮":"長髮","馬尾":"高馬尾","雙馬尾":"雙辮","捲髮":"長髮","鮑伯頭":"鮑伯"};
+  const gearMap={"蝴蝶結":"花環","貓耳":"角飾","兔耳":"角飾","花朵髮夾":"花環","皇冠":"角飾","帽子":"皮帽"};
+  if(hairMap[doll.hairStyle])doll.hairStyle=hairMap[doll.hairStyle];
+  if(gearMap[doll.headgear])doll.headgear=gearMap[doll.headgear];
+  if(!doll.facePaint)doll.facePaint="無";
+  if(!/^#[0-9a-fA-F]{6}$/.test(doll.facePaintColor||""))doll.facePaintColor="#b03a2e";
+  if(!doll.scar)doll.scar="無";
+  if(!doll.makeup)doll.makeup="自然";
+  doll.eyeSize=Math.max(80,Math.min(125,doll.eyeSize||100));
+  doll.blush=Math.max(0,Math.min(80,doll.blush??28));
 }
 const saveDoll=()=>kvSet("doll",doll);
 const saveSettings=()=>kvSet("settings",settings);
@@ -384,29 +397,31 @@ function dollSVG(viewBox="0 0 200 480"){
   const bust=5+body*0.05;
   const armW=7.5+body*0.045, thighW=11+body*0.09, calfW=7+body*0.05;
   const cx=100;
+  const hairStyleMap={"長髮":"長髮","公主切":"長髮","側分":"長髮","狼尾":"長髮","雙辮":"長髮","辮子":"長髮","高馬尾":"馬尾","鮑伯":"短髮","刺蝟頭":"短髮","丸子頭":"丸子頭","短髮":"短髮","光頭":"光頭"};
+  const hairStyle=hairStyleMap[doll.hairStyle]||"長髮";
   /* ---- 頭髮（後層，畫在身體後面） ---- */
   let hairBack="",hairFront="";
   const strand=(d,w,c,o)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" opacity="${o}"/>`;
-  if(doll.hairStyle==="長髮"){
+  if(hairStyle==="長髮"){
     hairBack=`<path d="M${cx-30} 210 Q${cx-38} 120 ${cx-33} 62 Q${cx-30} 14 ${cx} 12 Q${cx+30} 14 ${cx+33} 62 Q${cx+38} 120 ${cx+30} 210 Q${cx+16} 196 ${cx+15} 150 L${cx+13} 96 L${cx-13} 96 L${cx-15} 150 Q${cx-16} 196 ${cx-30} 210Z" fill="url(#hairGrad)"/>
     ${strand(`M${cx-27} 70 Q${cx-31} 140 ${cx-25} 198`,2.4,hairL,.55)}${strand(`M${cx+27} 70 Q${cx+31} 140 ${cx+25} 198`,2.4,hairL,.55)}
     ${strand(`M${cx-20} 40 Q${cx-26} 120 ${cx-19} 185`,1.8,hairD,.6)}${strand(`M${cx+20} 40 Q${cx+26} 120 ${cx+19} 185`,1.8,hairD,.6)}`;
     hairFront=`<path d="M${cx-27} 58 Q${cx-28} 16 ${cx} 13 Q${cx+28} 16 ${cx+27} 58 Q${cx+22} 34 ${cx+4} 30 Q${cx-16} 33 ${cx-24} 52 Q${cx-26} 56 ${cx-27} 58Z" fill="url(#hairGrad)"/>
     ${strand(`M${cx-18} 26 Q${cx-4} 18 ${cx+14} 24`,2.2,hairL,.7)}`;
-  }else if(doll.hairStyle==="短髮"){
+  }else if(hairStyle==="短髮"){
     hairFront=`<path d="M${cx-28} 72 Q${cx-33} 18 ${cx} 12 Q${cx+33} 18 ${cx+28} 72 Q${cx+27} 52 ${cx+18} 42 Q${cx+2} 30 ${cx-16} 38 Q${cx-26} 46 ${cx-28} 72Z" fill="url(#hairGrad)"/>
     ${strand(`M${cx-20} 30 Q${cx-2} 20 ${cx+18} 30`,2.4,hairL,.65)}${strand(`M${cx-24} 44 Q${cx-6} 34 ${cx+14} 40`,1.8,hairD,.55)}`;
-  }else if(doll.hairStyle==="丸子頭"){
+  }else if(hairStyle==="丸子頭"){
     hairFront=`<circle cx="${cx}" cy="13" r="13" fill="url(#hairGrad)"/>
     ${strand(`M${cx-9} 8 Q${cx} 2 ${cx+10} 9`,2.2,hairL,.7)}
     <path d="M${cx-27} 60 Q${cx-29} 16 ${cx} 14 Q${cx+29} 16 ${cx+27} 60 Q${cx+23} 34 ${cx} 31 Q${cx-23} 34 ${cx-27} 60Z" fill="url(#hairGrad)"/>
     ${strand(`M${cx-17} 27 Q${cx} 20 ${cx+17} 27`,2.2,hairL,.65)}`;
-  }else if(doll.hairStyle==="捲髮"){
+  }else if(hairStyle==="捲髮"){
     const curls=[[-24,34,15],[-11,22,16],[4,19,16],[18,25,15],[26,40,14],[-28,52,13],[29,56,13],[-27,72,11],[28,76,11]];
     hairBack=curls.map(([dx,dy,r])=>`<circle cx="${cx+dx}" cy="${dy}" r="${r}" fill="url(#hairGrad)"/>`).join("");
     hairFront=curls.slice(0,5).map(([dx,dy,r])=>`<path d="M${cx+dx-r*.55} ${dy-2} Q${cx+dx} ${dy-r*.75} ${cx+dx+r*.55} ${dy-2}" stroke="${hairL}" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".65"/>`).join("")
       +`<path d="M${cx-24} 50 Q${cx-20} 30 ${cx} 28 Q${cx+20} 30 ${cx+24} 50 Q${cx+14} 38 ${cx} 37 Q${cx-14} 38 ${cx-24} 50Z" fill="${hair}"/>`;
-  }else if(doll.hairStyle==="馬尾"){
+  }else if(hairStyle==="馬尾"){
     hairBack=`<path d="M${cx+16} 20 Q${cx+44} 60 ${cx+40} 150 Q${cx+38} 188 ${cx+28} 196 Q${cx+30} 120 ${cx+14} 60 Q${cx+10} 34 ${cx+16} 20Z" fill="url(#hairGrad)"/>
     ${strand(`M${cx+26} 44 Q${cx+38} 110 ${cx+31} 178`,2.4,hairL,.55)}`;
     hairFront=`<path d="M${cx-27} 60 Q${cx-29} 16 ${cx} 14 Q${cx+29} 16 ${cx+27} 60 Q${cx+23} 33 ${cx} 30 Q${cx-23} 33 ${cx-27} 60Z" fill="url(#hairGrad)"/>
@@ -468,9 +483,17 @@ function dollSVG(viewBox="0 0 200 480"){
     <ellipse cx="${cx}" cy="81.4" rx="1.9" ry="1.6" fill="${lipD}"/>
     <ellipse cx="${cx-1.4}" cy="79.4" rx="1.7" ry=".9" fill="${lipL}"/>`;
   const blushOp=Math.min(.85,((doll.blush??40)/100)*(doll.expression==="害羞"?1.45:1));
+  const paintC=/^#[0-9a-fA-F]{6}$/.test(doll.facePaintColor||"")?doll.facePaintColor:"#b03a2e";
+  const paintSVG=doll.facePaint==="條紋"?`<path d="M${cx+9} 62 L${cx+20} 70 M${cx+8} 68 L${cx+18} 75" stroke="${paintC}" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>`
+    :doll.facePaint==="圖騰"?`<path d="M${cx-14} 42 Q${cx} 36 ${cx+14} 42 M${cx-18} 62 L${cx-13} 72 M${cx+18} 62 L${cx+13} 72" stroke="${paintC}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".9"/><circle cx="${cx}" cy="40" r="2.2" fill="${paintC}"/>`
+    :doll.facePaint==="眼罩紋"?`<path d="M${cx-20} 47 Q${cx} 42 ${cx+20} 47 M${cx-19} 63 Q${cx} 68 ${cx+19} 63" stroke="${paintC}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>`
+    :doll.facePaint==="戰紋"?`<path d="M${cx+8} 58 L${cx+15} 72 M${cx+13} 57 L${cx+20} 70 M${cx+18} 58 L${cx+24} 68" stroke="${paintC}" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>`:"";
+  const scarSVG=doll.scar==="臉頰"?`<path d="M${cx+11} 60 L${cx+18} 74" stroke="#c98a7a" stroke-width="1.8" stroke-linecap="round"/>`
+    :doll.scar==="額頭"?`<path d="M${cx-12} 40 L${cx+6} 38" stroke="#c98a7a" stroke-width="1.8" stroke-linecap="round"/>`
+    :doll.scar==="下巴"?`<path d="M${cx+4} 84 L${cx+8} 90" stroke="#c98a7a" stroke-width="1.8" stroke-linecap="round"/>`:"";
   const face=`<ellipse cx="${cx-16.5}" cy="68" rx="7.5" ry="4.6" fill="#ef9a8e" opacity="${blushOp}"/>
   <ellipse cx="${cx+16.5}" cy="68" rx="7.5" ry="4.6" fill="#ef9a8e" opacity="${blushOp}"/>
-  ${brows}${eyes}${nose}${mouth}`;
+  ${brows}${eyes}${nose}${mouth}${paintSVG}${scarSVG}`;
   /* ---- 身體 ---- */
   const shoulderY=112,waistY=178,hipY=222,kneeY=332,ankleY=450;
   const arm=(s)=>{ // s=-1 左, +1 右
@@ -502,11 +525,11 @@ function dollSVG(viewBox="0 0 200 480"){
     Q${cx} ${shoulderY+21} ${cx+11} ${shoulderY+13} L${cx+13} ${shoulderY-3} L${cx+sw-3} ${shoulderY+2}
     Q${cx+sw-7} 146 ${cx+ww+bust-1} 156 Q${cx+ww-1} ${waistY-4} ${cx+ww-1} ${waistY+8}
     L${cx-ww+1} ${waistY+8} Q${cx-ww+1} ${waistY-4} ${cx-ww-bust+1} 156
-    Q${cx-sw+7} 146 ${cx-sw+3} ${shoulderY+2}Z" fill="#e9e2d8"/>
+    Q${cx-sw+7} 146 ${cx-sw+3} ${shoulderY+2}Z" fill="#7a5230"/>
     <path d="M${cx-ww-1} ${waistY+8} L${cx+ww+1} ${waistY+8} Q${cx+hw-1} ${hipY-8} ${cx+hw-2} ${hipY+26}
     L${cx+10} ${hipY+27} Q${cx+4} ${hipY+16} ${cx} ${hipY+13} Q${cx-4} ${hipY+16} ${cx-10} ${hipY+27} L${cx-hw+2} ${hipY+26}
-    Q${cx-hw+1} ${hipY-8} ${cx-ww-1} ${waistY+8}Z" fill="#ddd2c2"/>
-    <path d="M${cx-ww-1} ${waistY+14} L${cx+ww+1} ${waistY+14}" stroke="#c9bba4" stroke-width="2.4"/>`;
+    Q${cx-hw+1} ${hipY-8} ${cx-ww-1} ${waistY+8}Z" fill="#5d3d22"/>
+    <path d="M${cx-ww-1} ${waistY+14} L${cx+ww+1} ${waistY+14}" stroke="#a37f52" stroke-width="2.4"/>`;
   const neck=`<path d="M${cx-8.5} 78 L${cx-8.5} 106 Q${cx} 113 ${cx+8.5} 106 L${cx+8.5} 78 Q${cx} 88 ${cx-8.5} 78Z" fill="${skin}"/>
   <ellipse cx="${cx}" cy="87" rx="8" ry="5" fill="${skinDD}" opacity=".38"/>`;
   const facePaths={
@@ -702,21 +725,24 @@ function openDollSheet(kind="face"){
   const hairs=["#1c1c1c","#3a2a20","#6b4423","#b07d4f","#d9b26a","#e58aa5","#b03a3a","#5b7fd6","#8e6cc8","#7fd6c2","#e8e8e8","#9a9a9a"];
   const lips=["#c96a68","#e58aa5","#d64545","#a94f50","#e79a94","#b5654d","#8e4a5b"];
   const eyeCols=["#4c3421","#1c1c1c","#5b7fd6","#4caf7d","#8e6cc8","#d64545","#e58aa5","#d9b26a"];
-  const HAIRS=["短髮","長直髮","雙馬尾","丸子頭","捲髮","馬尾","辮子","鮑伯頭","刺蝟頭","光頭"];
-  if(doll.hairStyle==="長髮")doll.hairStyle="長直髮";
+  const HAIRS=["長髮","高馬尾","辮子","丸子頭","短髮","刺蝟頭","狼尾","公主切","鮑伯","雙辮","側分","光頭"];
+  const paintCols=["#b03a2e","#2e4a6b","#3f7d74","#e8e0d0","#333333","#c96a4a","#8e6cc8","#d9b26a"];
+  migrateDoll();
   const swRow=(id,colors,val,customId)=>`<div class="row" id="${id}">${colors.map(c=>`<button class="swatch ${c===val?"sel":""}" data-c="${c}" style="background:${c}" aria-label="顏色"></button>`).join("")}
       <input type="color" id="${customId}" value="${val}" style="width:44px;padding:2px;margin:0"></div>`;
   const roRow=(field,label,options)=>`<div class="roRow"><span class="roLabel">${label}</span>
     <button class="roArrow" data-ro="${field}" data-dir="-1" aria-label="上一個${label}">‹</button>
     <span class="roVal" id="ro-${field}">${esc(doll[field])}</span>
     <button class="roArrow" data-ro="${field}" data-dir="1" aria-label="下一個${label}">›</button></div>`;
-  const RO_OPTS={hairStyle:HAIRS,headgear:["無","蝴蝶結","貓耳","兔耳","花朵髮夾","皇冠","帽子"],
-    eyes:["圓眼","杏眼","笑眼","眨眼","星星眼"],brows:["自然","彎眉","粗眉"],
+  const RO_OPTS={hairStyle:HAIRS,headgear:["無","皮帽","羽毛髮飾","花環","兜帽","頭巾","角飾"],
+    eyes:["杏眼","圓眼","笑眼","眨眼","星星眼"],brows:["自然","彎眉","粗眉"],
     mouth:["微笑","大笑","平嘴","嘟嘴"],expression:["開心","害羞","平靜","俏皮"],
-    faceShape:["圓臉","鵝蛋臉","瓜子臉","方臉"],nose:["自然","小巧","高挺","圓潤"]};
-  openModal(`<h2>🎭 角色捏臉</h2>
+    faceShape:["鵝蛋臉","圓臉","瓜子臉","方臉"],nose:["自然","小巧","高挺","圓潤"],
+    facePaint:["無","條紋","圖騰","眼罩紋","戰紋"],scar:["無","臉頰","額頭","下巴"],
+    makeup:["無妝","自然","濃妝"]};
+  openModal(`<h2>🎭 獵人捏臉</h2>
   <div class="customPreview">
-    <div class="customFace" id="dollFacePreview">${dollSVG("62 2 76 96")}</div>
+    <div class="customFace" id="dollFacePreview">${dollSVG("68 4 64 92")}</div>
     <div class="dollStage">${stageInner()}</div>
     <div><div class="cpname" id="cpName">${esc(doll.name)}</div>
     <div class="muted" id="cpSub">${doll.height} cm・${esc(doll.expression)}</div>
@@ -733,7 +759,7 @@ function openDollSheet(kind="face"){
     ${roRow("eyes","眼睛",RO_OPTS.eyes)}
     <label>眼珠顏色</label>${swRow("eyeColors",eyeCols,doll.eyeColor||"#4c3421","eyeCustom")}
     <label>眼睛大小：<span id="eyeSizeVal">${doll.eyeSize}</span>%</label>
-    <input type="range" id="dollEyeSize" min="70" max="160" step="5" value="${doll.eyeSize}">
+    <input type="range" id="dollEyeSize" min="80" max="125" step="5" value="${doll.eyeSize}">
     ${roRow("brows","眉毛",RO_OPTS.brows)}
     ${roRow("nose","鼻子",RO_OPTS.nose)}
     ${roRow("mouth","嘴巴",RO_OPTS.mouth)}
@@ -741,7 +767,12 @@ function openDollSheet(kind="face"){
     ${roRow("faceShape","臉型",RO_OPTS.faceShape)}
     <label>唇色</label>${swRow("lipColors",lips,doll.lipColor,"lipCustom")}
     <label>腮紅：<span id="blushVal">${doll.blush}</span>%</label>
-    <input type="range" id="dollBlush" min="0" max="100" step="5" value="${doll.blush}">
+    <input type="range" id="dollBlush" min="0" max="80" step="5" value="${doll.blush}">
+    ${roRow("makeup","妝感",RO_OPTS.makeup)}
+    <h3>🪶 臉部彩繪與疤痕</h3>
+    ${roRow("facePaint","彩繪",RO_OPTS.facePaint)}
+    <label>彩繪顏色</label>${swRow("paintColors",paintCols,doll.facePaintColor,"paintCustom")}
+    ${roRow("scar","疤痕",RO_OPTS.scar)}
   </div>
   <div class="customSection" data-custom-section="skin">
     <h3>🎨 膚色</h3>
@@ -765,7 +796,7 @@ function openDollSheet(kind="face"){
     Object.keys(RO_OPTS).forEach(f=>{const el=g("ro-"+f);if(el)el.textContent=doll[f]});
   };
   const upd=async()=>{await saveDoll();preview();renderAll();preview()};
-  const exprMap={"開心":{eyes:"笑眼",mouth:"大笑",brows:"自然"},"害羞":{eyes:"圓眼",mouth:"嘟嘴",brows:"彎眉"},"平靜":{eyes:"圓眼",mouth:"平嘴",brows:"自然"},"俏皮":{eyes:"眨眼",mouth:"微笑",brows:"彎眉"}};
+  const exprMap={"開心":{eyes:"杏眼",mouth:"微笑",brows:"自然"},"害羞":{eyes:"杏眼",mouth:"嘟嘴",brows:"彎眉"},"平靜":{eyes:"杏眼",mouth:"平嘴",brows:"自然"},"俏皮":{eyes:"眨眼",mouth:"微笑",brows:"彎眉"}};
   document.querySelectorAll("[data-ro]").forEach(b=>b.onclick=()=>{
     const f=b.dataset.ro,opts=RO_OPTS[f],dir=+b.dataset.dir;
     let i=opts.indexOf(doll[f]); if(i<0)i=0;
@@ -780,7 +811,10 @@ function openDollSheet(kind="face"){
     doll.mouth=pick(RO_OPTS.mouth);doll.faceShape=pick(RO_OPTS.faceShape);
     doll.hairColor=pick(hairs);doll.eyeColor=pick(eyeCols);
     doll.skin=pick(skins);doll.lipColor=pick(lips);
-    doll.blush=30+Math.floor(Math.random()*60);
+    doll.facePaint=pick(RO_OPTS.facePaint);doll.facePaintColor=pick(paintCols);
+    doll.scar=Math.random()<.65?"無":pick(RO_OPTS.scar.slice(1));
+    doll.makeup=pick(RO_OPTS.makeup);
+    doll.blush=15+Math.floor(Math.random()*45);
     upd();toast("🎲 新造型誕生！");
   };
   g("dollName").onchange=e=>{doll.name=e.target.value.trim()||"小衣";upd()};
@@ -800,10 +834,12 @@ function openDollSheet(kind="face"){
   bindSwatches("skinColors",c=>doll.skin=c);
   bindSwatches("hairColors",c=>doll.hairColor=c);
   bindSwatches("eyeColors",c=>doll.eyeColor=c);
+  bindSwatches("paintColors",c=>doll.facePaintColor=c);
   g("lipCustom").onchange=e=>{doll.lipColor=e.target.value;upd()};
   g("skinCustom").onchange=e=>{doll.skin=e.target.value;upd()};
   g("hairCustom").onchange=e=>{doll.hairColor=e.target.value;upd()};
   g("eyeCustom").onchange=e=>{doll.eyeColor=e.target.value;upd()};
+  g("paintCustom").onchange=e=>{doll.facePaintColor=e.target.value;upd()};
   const sheet=document.getElementById("sheet");
   const target=sheet.querySelector(`[data-custom-section="${kind}"]`);
   if(target&&kind!=="face")requestAnimationFrame(()=>{sheet.scrollTop=Math.max(0,target.offsetTop-185)});
@@ -924,7 +960,7 @@ function refreshDollOnly(){
   document.querySelectorAll(".dollStage").forEach(el=>{el.innerHTML=stageInner()});
   if(window.updateDoll3D)updateDoll3D();
   const fp=document.getElementById("dollFacePreview");
-  if(fp)fp.innerHTML=dollSVG("62 2 76 96");
+  if(fp)fp.innerHTML=dollSVG("68 4 64 92");
 }
 /* ============ 衣櫃頁 ============ */
 function renderItems(){
@@ -1642,7 +1678,7 @@ async function applyBackupData(data){
     for(const i of items)await dbPut("items",i);
     for(const o of outfits)await dbPut("outfits",o);
     if(data.wardrobes?.length){wardrobes=data.wardrobes;await kvSet("wardrobes",wardrobes)}
-    if(data.doll){doll={...doll,...data.doll};await saveDoll()}
+    if(data.doll){doll={...doll,...data.doll};migrateDoll();await saveDoll()}
     if(data.settings){const keep={apiKey:settings.apiKey,geminiKey:settings.geminiKey,fbConfig:settings.fbConfig,fbAuto:settings.fbAuto,fbLastBackup:settings.fbLastBackup,fbEmail:settings.fbEmail};
       settings={...settings,...data.settings,...keep};await saveSettings()}
     currentWardrobeId=wardrobes.find(w=>w.id===data.currentWardrobeId)?.id||wardrobes[0].id;
