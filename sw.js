@@ -1,6 +1,6 @@
 // 電子衣櫃 Service Worker：快取 App 本體，讓它離線也能開啟。
 // 網址抓圖、AI 請求不快取，一律走網路。
-const CACHE = "electronic-wardrobe-v9";
+const CACHE = "electronic-wardrobe-v10";
 const ASSETS = [
   "./",
   "./index.html",

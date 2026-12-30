@@ -467,6 +467,96 @@ function buildHair(faceW){
     const tie=new THREE.Mesh(new THREE.TorusGeometry(.072,.022,12,28),solidMat("#e75480",.5));
     tie.position.set(.03,3.22,-.17);tie.rotation.x=1.1;g.add(tie);
     hairRing(g,{from:2.5,to:Math.PI*2-2.5,n:5,w:.13,h:.32,topY:3.12,curve:.08});
+  }else if(style==="雙馬尾"){
+    const tailMat=new THREE.MeshStandardMaterial({map:hairCapTexture(),roughness:.46,metalness:0,envMapIntensity:.5});
+    [-1,1].forEach(sd=>{
+      const pts=[V(sd*.17,3.14,-.02),V(sd*.34,2.92,.01),V(sd*.40,2.52,.03),V(sd*.38,2.14,.02),V(sd*.33,1.86,0)];
+      for(let i=0;i<pts.length-1;i++)g.add(limb(pts[i],pts[i+1],.088-i*.013,.074-i*.013,tailMat,.14));
+      const tie=new THREE.Mesh(new THREE.TorusGeometry(.068,.024,12,28),solidMat("#e75480",.5));
+      tie.position.set(sd*.185,3.13,-.01);tie.rotation.y=Math.PI/2.4;g.add(tie);
+    });
+    hairRing(g,{from:2.55,to:Math.PI*2-2.55,n:5,w:.13,h:.34,topY:3.12,curve:.08});
+  }else if(style==="辮子"){
+    const braidMat=new THREE.MeshStandardMaterial({map:hairCapTexture(),roughness:.48,metalness:0,envMapIntensity:.5});
+    [-1,1].forEach(sd=>{
+      for(let i=0;i<7;i++){
+        const t=i/6,seg=ellipsoid(.062-t*.018,.052,.058-t*.014,braidMat,
+          sd*(.225+Math.sin(t*9)*.018),2.98-t*.82,.085-t*.02,24);
+        seg.rotation.z=sd*(i%2?.5:-.5);g.add(seg);
+      }
+      const tie=new THREE.Mesh(new THREE.TorusGeometry(.04,.016,10,24),solidMat("#e75480",.5));
+      tie.position.set(sd*.225,2.13,.065);tie.rotation.x=Math.PI/2;g.add(tie);
+    });
+    hairRing(g,{from:2.45,to:Math.PI*2-2.45,n:6,w:.14,h:.40,topY:3.12,curve:.08});
+  }else if(style==="鮑伯頭"){
+    hairRing(g,{from:.88,to:Math.PI*2-.88,n:18,w:.17,h:.66,topY:3.15,curve:.07});
+    hairRing(g,{from:1.1,to:Math.PI*2-1.1,n:14,w:.165,h:.60,topY:3.17,curve:.09});
+  }else if(style==="刺蝟頭"){
+    const spikeMat=new THREE.MeshStandardMaterial({map:hairCapTexture(),roughness:.5,metalness:0,envMapIntensity:.5});
+    for(let i=0;i<26;i++){
+      const a=(i/26)*Math.PI*2,row=i%3;
+      const spike=new THREE.Mesh(new THREE.ConeGeometry(.052,.24,10),spikeMat);
+      const rr=.13+row*.045;
+      spike.position.set(Math.sin(a)*rr,3.16-row*.07,Math.cos(a)*rr-.01);
+      spike.rotation.set(Math.cos(a)*.75,0,-Math.sin(a)*.75);
+      spike.castShadow=true;g.add(spike);
+    }
+  }else if(style==="長直髮"||style==="長髮"){
+    hairRing(g,{from:1.22,to:Math.PI*2-1.22,n:20,w:.145,h:1.16,topY:3.16,curve:.10});
+    hairRing(g,{from:1.35,to:Math.PI*2-1.35,n:14,w:.16,h:1.02,topY:3.18,curve:.12});
+    [-1,1].forEach(sd=>{
+      const card=hairCard(.115,.86,.07);
+      card.position.set(sd*.215,2.68,.095);card.rotation.set(.05,sd*.55,sd*.05);
+      g.add(card);
+    });
+  }
+  return g;
+}
+/* ---------- RO 風頭飾 ---------- */
+function buildHeadgear(){
+  const g=new THREE.Group(),kind=doll.headgear||"無";
+  if(kind==="無")return g;
+  const pink=solidMat("#e75480",.45),cream=solidMat("#fff4e8",.55),gold=new THREE.MeshStandardMaterial({color:lin("#e8b64c"),roughness:.28,metalness:.75,envMapIntensity:.9});
+  if(kind==="蝴蝶結"){
+    [-1,1].forEach(sd=>{
+      const loop=ellipsoid(.085,.052,.028,pink,sd*.085,3.30,.10,28);
+      loop.rotation.z=sd*.42;loop.rotation.y=sd*.25;g.add(loop);
+    });
+    g.add(ellipsoid(.032,.032,.032,solidMat("#c93a6b",.45),0,3.30,.115,24));
+  }else if(kind==="貓耳"||kind==="兔耳"){
+    const tall=kind==="兔耳";
+    [-1,1].forEach(sd=>{
+      const ear=new THREE.Mesh(new THREE.ConeGeometry(tall?.045:.062,tall?.30:.15,20),solidMat(tall?"#f7e8ee":"#4a3a34",.6));
+      ear.position.set(sd*.125,3.30+(tall?.10:0),0);ear.rotation.z=-sd*(tall?.14:.28);
+      ear.scale.z=.55;ear.castShadow=true;g.add(ear);
+      const inner=new THREE.Mesh(new THREE.ConeGeometry(tall?.026:.036,tall?.22:.09,16),solidMat("#f2a7c3",.6));
+      inner.position.set(sd*.125,3.29+(tall?.10:0),.028);inner.rotation.z=-sd*(tall?.14:.28);
+      inner.scale.z=.4;g.add(inner);
+    });
+    const band=new THREE.Mesh(new THREE.TorusGeometry(.20,.016,10,40,Math.PI),solidMat("#4a3a34",.55));
+    band.position.set(0,3.12,0);band.rotation.z=0;g.add(band);
+  }else if(kind==="花朵髮夾"){
+    const c=V(.155,3.22,.13);
+    for(let i=0;i<6;i++){
+      const a=i/6*Math.PI*2;
+      g.add(ellipsoid(.030,.020,.012,solidMat("#f6b8d0",.55),c.x+Math.cos(a)*.034,c.y+Math.sin(a)*.034,c.z,20));
+    }
+    g.add(ellipsoid(.020,.020,.016,gold,c.x,c.y,c.z+.008,20));
+  }else if(kind==="皇冠"){
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(.125,.135,.07,28,1,true),gold);
+    band.position.set(0,3.30,0);band.rotation.x=.10;g.add(band);
+    for(let i=0;i<6;i++){
+      const a=i/6*Math.PI*2;
+      const spike=new THREE.Mesh(new THREE.ConeGeometry(.026,.085,8),gold);
+      spike.position.set(Math.sin(a)*.125,3.375,Math.cos(a)*.125);g.add(spike);
+      g.add(ellipsoid(.014,.014,.014,solidMat(i%2?"#d64545":"#5b7fd6",.3),Math.sin(a)*.132,3.30,Math.cos(a)*.132,14));
+    }
+  }else if(kind==="帽子"){
+    const brim=new THREE.Mesh(new THREE.CylinderGeometry(.30,.32,.022,44),cream);
+    brim.position.set(0,3.22,0);brim.rotation.x=.07;brim.castShadow=true;g.add(brim);
+    const top=ellipsoid(.185,.125,.185,cream,0,3.27,0,36);g.add(top);
+    const ribbon=new THREE.Mesh(new THREE.CylinderGeometry(.192,.198,.045,44,1,true),pink);
+    ribbon.position.set(0,3.235,0);g.add(ribbon);
   }
   return g;
 }
@@ -476,7 +566,7 @@ function buildFace(faceW){
   const g=new THREE.Group();
   const skin=skinMat();
   const eyeY=2.985,eyeX=.073*faceW;
-  const es=(doll.eyeSize||100)/100;
+  const es=((doll.eyeSize||100)/100)*1.42; /* RO 大眼 */
   [-1,1].forEach((s,idx)=>{
     const ex=s*eyeX;
     const closed=doll.eyes==="笑眼"||(doll.eyes==="眨眼"&&idx===1);
@@ -496,7 +586,7 @@ function buildFace(faceW){
         new THREE.MeshPhysicalMaterial({color:lin("#fdfaf6"),roughness:.16,clearcoat:.7,
           clearcoatRoughness:.18,envMapIntensity:.7}),ex,eyeY,.166,36);
       g.add(ball);
-      const irisC=doll.eyes==="星星眼"?"#8a5a28":"#4c3421";
+      const irisC=/^#[0-9a-fA-F]{6}$/.test(doll.eyeColor||"")?doll.eyeColor:(doll.eyes==="星星眼"?"#8a5a28":"#4c3421");
       const iris=new THREE.Mesh(new THREE.CircleGeometry(.0165*es,28),
         new THREE.MeshStandardMaterial({color:lin(irisC),roughness:.25,envMapIntensity:.5}));
       iris.position.set(ex,eyeY,.1885);g.add(iris);
@@ -509,10 +599,10 @@ function buildFace(faceW){
       const hl=new THREE.Mesh(new THREE.SphereGeometry(.0036,12,10),
         new THREE.MeshBasicMaterial({color:0xffffff}));
       hl.position.set(ex+.006,eyeY+.007,.192);g.add(hl);
-      if(doll.eyes==="星星眼"){
-        const hl2=hl.clone();hl2.scale.setScalar(.65);
+      {const hl2=hl.clone();hl2.scale.setScalar(.65);
         hl2.position.set(ex-.007,eyeY-.006,.192);g.add(hl2);
-      }
+       const hl3=hl.clone();hl3.scale.setScalar(.4);
+        hl3.position.set(ex+.010,eyeY-.009,.192);g.add(hl3);}
       /* 上眼瞼 + 睫毛線 + 眼尾 */
       const lid=ellipsoid(.032*es,.019*es,.021,skin,ex,eyeY+.011*es,.168,28);
       g.add(lid);
@@ -635,10 +725,12 @@ function buildBody(){
   const head=new THREE.Mesh(headGeo,new THREE.MeshPhysicalMaterial({
     map:faceTexture(),roughness:.44,clearcoat:.16,clearcoatRoughness:.6,
     bumpMap:skinBump(),bumpScale:.0018,envMapIntensity:.4}));
-  head.scale.set(.199*faceW,.254,.204);
+  head.scale.set(.272*faceW,.335,.272); /* RO Q版大頭 */
   head.position.y=2.94;head.castShadow=true;g.add(head);
-  const faceG=buildFace(faceW);faceG.position.y=-.025;g.add(faceG);
-  const hairG=buildHair(faceW);hairG.position.y=-.025;g.add(hairG);
+  const chibi=(grp)=>{grp.scale.setScalar(1.36);grp.position.y=2.94*(1-1.36)-.02;return grp};
+  g.add(chibi(buildFace(faceW)));
+  g.add(chibi(buildHair(faceW)));
+  g.add(chibi(buildHeadgear()));
   /* 手臂 A-pose 微彎 + 手掌手指 */
   const armR=.074*Math.min(1.32,b);
   [-1,1].forEach(s=>{
@@ -859,7 +951,7 @@ function buildModel(){
   wornIds.map(itemById).filter(Boolean)
     .sort((a,b2)=>(LAYER3D[a.category]||3)-(LAYER3D[b2.category]||3))
     .forEach(i=>root.add(buildGarment(i)));
-  root.scale.y=hScale();
+  root.scale.set(1.06,hScale()*.88,1.06); /* Q版身高 */
   return root;
 }
 function disposeGroup(g){

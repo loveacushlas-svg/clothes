@@ -269,6 +269,13 @@ box-shadow:0 8px 24px rgba(190,90,120,.18)}
 .customPreview .dollStage{width:64px;flex:none;margin:0}
 .customPreview .cpname{font-size:19px;font-weight:700}
 .customSection{scroll-margin-top:170px}
+.roRow{display:flex;align-items:center;gap:8px;margin:10px 0}
+.roRow .roLabel{width:64px;flex:none;font-weight:700;color:var(--brown)}
+.roRow .roVal{flex:1;text-align:center;background:var(--pinksoft,#fdeef4);border-radius:999px;padding:9px 6px;font-weight:700}
+.roArrow{width:40px;height:40px;flex:none;border-radius:50%;background:var(--pink);color:#fff;font-size:20px;line-height:1;box-shadow:var(--shadow)}
+.roArrow:active{transform:scale(.92)}
+.aiTryImg{width:100%;border-radius:18px;display:block}
+.spin{display:inline-block;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .customSection h3{font-size:16px;font-weight:700;color:var(--pink);margin:20px 0 4px}
 </style>
 </head>
@@ -329,8 +336,9 @@ const dbDel=(s,k)=>tx(s,"readwrite",o=>o.delete(k)).then(r=>{scheduleAutoBackup(
 const kvGet=async k=>{const r=await tx("kv","readonly",o=>o.get(k));return r?r.value:undefined};
 const kvSet=(k,v)=>dbPut("kv",{key:k,value:v});
 let items=[],outfits=[],wardrobes=[],currentWardrobeId=null;
-let doll={name:"小衣",expression:"開心",eyes:"圓眼",eyeSize:100,brows:"自然",nose:"自然",mouth:"微笑",lipColor:"#c96a68",faceShape:"鵝蛋臉",blush:40,hairStyle:"短髮",hairColor:"#3a2a20",skin:"#f3cfae",height:165,body:45};
-let settings={apiKey:"",apiBase:"https://api.openai.com/v1",model:"gpt-4o-mini",fbConfig:"",fbAuto:false,fbLastBackup:"",fbEmail:"",presetsSeeded:false};
+let doll={name:"小衣",expression:"開心",eyes:"圓眼",eyeSize:100,eyeColor:"#4c3421",brows:"自然",nose:"自然",mouth:"微笑",lipColor:"#c96a68",faceShape:"圓臉",blush:55,hairStyle:"雙馬尾",hairColor:"#3a2a20",skin:"#ffe3c9",height:155,body:40,headgear:"蝴蝶結"};
+let settings={apiKey:"",apiBase:"https://api.openai.com/v1",model:"gpt-4o-mini",geminiKey:"",geminiModel:"gemini-2.5-flash-image",fbConfig:"",fbAuto:false,fbLastBackup:"",fbEmail:"",presetsSeeded:false};
+let tryOnPhoto="";
 let wornIds=[];
 let filters={q:"",cat:"全部",color:"全部",season:"全部季節"};
 async function loadAll(){
@@ -343,6 +351,7 @@ async function loadAll(){
   const s=await kvGet("settings"); if(s)settings={...settings,...s};
   delete settings.city;delete settings.lat;delete settings.lon;
   wornIds=(await kvGet("wornIds")||[]).filter(id=>items.find(i=>i.id===id));
+  tryOnPhoto=await kvGet("tryOnPhoto")||"";
   if(!settings.presetsSeeded){
     settings.presetsSeeded=true;
     if(items.length===0)await seedPresets();
@@ -630,9 +639,8 @@ function renderDoll(){
     <div class="sidebtns">
       <button class="pillbtn" id="randomBtn2">隨機搭</button>
       <button class="pillbtn" id="undressBtn">脫下</button>
-      <button class="pillbtn" id="bodyBtn">身材</button>
-      <button class="pillbtn" id="skinBtn">膚色</button>
-      <button class="pillbtn brown" id="hairBtn">頭髮</button>
+      <button class="pillbtn brown" id="bodyBtn">🎭 捏臉</button>
+      <button class="pillbtn pink" id="aiTryBtn">✨ AI 試穿</button>
       <button class="pillbtn" id="saveSetBtn">存一套</button>
       <button class="pillbtn pink" id="saveCoverBtn">存封面</button>
     </div>
@@ -668,9 +676,8 @@ function renderDoll(){
     toast(on2?"360° 自動旋轉中，再按一次停止":"已停止自動旋轉，拖曳也能轉")});
   on("randomBtn2",()=>{if(!pool.length)return toast("衣櫃是空的，先加衣服或加入預設穿搭");const r=randomOutfit();if(r)wearIds(r.ids)});
   on("undressBtn",async()=>{wornIds=[];await saveWorn();renderAll();toast("已全部脫下")});
-  on("bodyBtn",()=>openDollSheet("body"));
-  on("skinBtn",()=>openDollSheet("skin"));
-  on("hairBtn",()=>openDollSheet("hair"));
+  on("bodyBtn",()=>openDollSheet("face"));
+  on("aiTryBtn",()=>openAiTryOn(wornIds));
   on("adjustBtn",openAdjustSheet);
   on("saveSetBtn",()=>saveOutfitPrompt(wornIds));
   on("saveCoverBtn",saveCover);
@@ -690,38 +697,48 @@ async function saveCover(){
   outfits.push(o);await dbPut("outfits",o);
   renderAll();toast("已存為封面，並排定在日曆的今天");
 }
-function openDollSheet(kind="body"){
+function openDollSheet(kind="face"){
   const skins=["#ffe3c9","#f3cfae","#e0ac82","#b97a52","#7c4a2d"];
-  const hairs=["#1c1c1c","#3a2a20","#6b4423","#b07d4f","#d9b26a","#b03a3a","#5b7fd6","#c86bb0","#9a9a9a"];
+  const hairs=["#1c1c1c","#3a2a20","#6b4423","#b07d4f","#d9b26a","#e58aa5","#b03a3a","#5b7fd6","#8e6cc8","#7fd6c2","#e8e8e8","#9a9a9a"];
   const lips=["#c96a68","#e58aa5","#d64545","#a94f50","#e79a94","#b5654d","#8e4a5b"];
+  const eyeCols=["#4c3421","#1c1c1c","#5b7fd6","#4caf7d","#8e6cc8","#d64545","#e58aa5","#d9b26a"];
+  const HAIRS=["短髮","長直髮","雙馬尾","丸子頭","捲髮","馬尾","辮子","鮑伯頭","刺蝟頭","光頭"];
+  if(doll.hairStyle==="長髮")doll.hairStyle="長直髮";
   const swRow=(id,colors,val,customId)=>`<div class="row" id="${id}">${colors.map(c=>`<button class="swatch ${c===val?"sel":""}" data-c="${c}" style="background:${c}" aria-label="顏色"></button>`).join("")}
       <input type="color" id="${customId}" value="${val}" style="width:44px;padding:2px;margin:0"></div>`;
-  openModal(`<h2>自定義人偶</h2>
+  const roRow=(field,label,options)=>`<div class="roRow"><span class="roLabel">${label}</span>
+    <button class="roArrow" data-ro="${field}" data-dir="-1" aria-label="上一個${label}">‹</button>
+    <span class="roVal" id="ro-${field}">${esc(doll[field])}</span>
+    <button class="roArrow" data-ro="${field}" data-dir="1" aria-label="下一個${label}">›</button></div>`;
+  const RO_OPTS={hairStyle:HAIRS,headgear:["無","蝴蝶結","貓耳","兔耳","花朵髮夾","皇冠","帽子"],
+    eyes:["圓眼","杏眼","笑眼","眨眼","星星眼"],brows:["自然","彎眉","粗眉"],
+    mouth:["微笑","大笑","平嘴","嘟嘴"],expression:["開心","害羞","平靜","俏皮"],
+    faceShape:["圓臉","鵝蛋臉","瓜子臉","方臉"],nose:["自然","小巧","高挺","圓潤"]};
+  openModal(`<h2>🎭 角色捏臉</h2>
   <div class="customPreview">
     <div class="customFace" id="dollFacePreview">${dollSVG("62 2 76 96")}</div>
     <div class="dollStage">${stageInner()}</div>
     <div><div class="cpname" id="cpName">${esc(doll.name)}</div>
     <div class="muted" id="cpSub">${doll.height} cm・${esc(doll.expression)}</div>
-    <div class="muted">臉部特寫＋全身即時預覽</div></div>
-  </div>
-  <div class="customSection" data-custom-section="body">
-    <h3>🧍 身材與表情</h3>
-    <label>人偶名字</label><input id="dollName" value="${esc(doll.name)}" maxlength="12">
-    <label>身高：<span id="hVal">${doll.height}</span> cm</label>
-    <input type="range" id="dollHeight" min="140" max="200" value="${doll.height}">
-    <label>身形（纖細 ←→ 豐腴）</label>
-    <input type="range" id="dollBody" min="0" max="100" value="${doll.body}">
-    ${sel("dollExpr","表情",["開心","害羞","平靜","俏皮"],doll.expression)}
+    <button class="small" id="randomLook" style="margin-top:8px">🎲 隨機外觀</button></div>
   </div>
   <div class="customSection" data-custom-section="face">
-    <h3>🎭 五官捏臉</h3>
-    ${sel("dollFaceShape","臉型",["鵝蛋臉","圓臉","瓜子臉","方臉"],doll.faceShape)}
-    ${sel("dollEyes","眼睛形狀",["圓眼","杏眼","笑眼","眨眼","星星眼"],doll.eyes)}
+    <h3>💇 髮型與頭飾</h3>
+    ${roRow("hairStyle","髮型",HAIRS)}
+    <label>髮色</label>${swRow("hairColors",hairs,doll.hairColor,"hairCustom")}
+    ${roRow("headgear","頭飾",RO_OPTS.headgear)}
+  </div>
+  <div class="customSection" data-custom-section="eyes">
+    <h3>👀 五官捏臉</h3>
+    ${roRow("eyes","眼睛",RO_OPTS.eyes)}
+    <label>眼珠顏色</label>${swRow("eyeColors",eyeCols,doll.eyeColor||"#4c3421","eyeCustom")}
     <label>眼睛大小：<span id="eyeSizeVal">${doll.eyeSize}</span>%</label>
-    <input type="range" id="dollEyeSize" min="70" max="140" step="5" value="${doll.eyeSize}">
-    ${sel("dollBrows","眉毛",["自然","彎眉","粗眉"],doll.brows)}
-    ${sel("dollNose","鼻子",["自然","小巧","高挺","圓潤"],doll.nose)}
-    ${sel("dollMouth","嘴巴",["微笑","大笑","平嘴","嘟嘴"],doll.mouth)}
+    <input type="range" id="dollEyeSize" min="70" max="160" step="5" value="${doll.eyeSize}">
+    ${roRow("brows","眉毛",RO_OPTS.brows)}
+    ${roRow("nose","鼻子",RO_OPTS.nose)}
+    ${roRow("mouth","嘴巴",RO_OPTS.mouth)}
+    ${roRow("expression","表情",RO_OPTS.expression)}
+    ${roRow("faceShape","臉型",RO_OPTS.faceShape)}
     <label>唇色</label>${swRow("lipColors",lips,doll.lipColor,"lipCustom")}
     <label>腮紅：<span id="blushVal">${doll.blush}</span>%</label>
     <input type="range" id="dollBlush" min="0" max="100" step="5" value="${doll.blush}">
@@ -730,10 +747,13 @@ function openDollSheet(kind="body"){
     <h3>🎨 膚色</h3>
     <label>膚色</label>${swRow("skinColors",skins,doll.skin,"skinCustom")}
   </div>
-  <div class="customSection" data-custom-section="hair">
-    <h3>💇 頭髮</h3>
-    ${sel("dollHair","髮型",["短髮","長髮","丸子頭","捲髮","馬尾","光頭"],doll.hairStyle)}
-    <label>髮色</label>${swRow("hairColors",hairs,doll.hairColor,"hairCustom")}
+  <div class="customSection" data-custom-section="body">
+    <h3>🧍 身材與名字</h3>
+    <label>角色名字</label><input id="dollName" value="${esc(doll.name)}" maxlength="12">
+    <label>身高：<span id="hVal">${doll.height}</span> cm</label>
+    <input type="range" id="dollHeight" min="140" max="200" value="${doll.height}">
+    <label>身形（纖細 ←→ 豐腴）</label>
+    <input type="range" id="dollBody" min="0" max="100" value="${doll.body}">
   </div>
   <div class="row" style="margin-top:16px"><button class="grow" onclick="closeModal()">完成</button></div>`);
   const g=id=>document.getElementById(id);
@@ -742,8 +762,27 @@ function openDollSheet(kind="body"){
     const n=g("cpName");if(n)n.textContent=doll.name;
     const sub=g("cpSub");if(sub)sub.textContent=`${doll.height} cm・${doll.expression}`;
     const av=document.getElementById("avatarBtn");if(av)av.textContent=(doll.name||"衣").slice(0,1);
+    Object.keys(RO_OPTS).forEach(f=>{const el=g("ro-"+f);if(el)el.textContent=doll[f]});
   };
   const upd=async()=>{await saveDoll();preview();renderAll();preview()};
+  const exprMap={"開心":{eyes:"笑眼",mouth:"大笑",brows:"自然"},"害羞":{eyes:"圓眼",mouth:"嘟嘴",brows:"彎眉"},"平靜":{eyes:"圓眼",mouth:"平嘴",brows:"自然"},"俏皮":{eyes:"眨眼",mouth:"微笑",brows:"彎眉"}};
+  document.querySelectorAll("[data-ro]").forEach(b=>b.onclick=()=>{
+    const f=b.dataset.ro,opts=RO_OPTS[f],dir=+b.dataset.dir;
+    let i=opts.indexOf(doll[f]); if(i<0)i=0;
+    doll[f]=opts[(i+dir+opts.length)%opts.length];
+    if(f==="expression")Object.assign(doll,exprMap[doll.expression]||{});
+    upd();
+  });
+  g("randomLook").onclick=()=>{
+    const pick=a=>a[Math.floor(Math.random()*a.length)];
+    doll.hairStyle=pick(HAIRS);doll.headgear=pick(RO_OPTS.headgear);
+    doll.eyes=pick(RO_OPTS.eyes);doll.brows=pick(RO_OPTS.brows);
+    doll.mouth=pick(RO_OPTS.mouth);doll.faceShape=pick(RO_OPTS.faceShape);
+    doll.hairColor=pick(hairs);doll.eyeColor=pick(eyeCols);
+    doll.skin=pick(skins);doll.lipColor=pick(lips);
+    doll.blush=30+Math.floor(Math.random()*60);
+    upd();toast("🎲 新造型誕生！");
+  };
   g("dollName").onchange=e=>{doll.name=e.target.value.trim()||"小衣";upd()};
   g("dollHeight").oninput=e=>{doll.height=+e.target.value;g("hVal").textContent=doll.height;preview()};
   g("dollHeight").onchange=upd;
@@ -753,15 +792,6 @@ function openDollSheet(kind="body"){
   g("dollEyeSize").onchange=upd;
   g("dollBlush").oninput=e=>{doll.blush=+e.target.value;g("blushVal").textContent=doll.blush;preview()};
   g("dollBlush").onchange=upd;
-  const exprMap={"開心":{eyes:"笑眼",mouth:"大笑",brows:"自然"},"害羞":{eyes:"圓眼",mouth:"嘟嘴",brows:"彎眉"},"平靜":{eyes:"圓眼",mouth:"平嘴",brows:"自然"},"俏皮":{eyes:"眨眼",mouth:"微笑",brows:"彎眉"}};
-  g("dollExpr").onchange=e=>{doll.expression=e.target.value;Object.assign(doll,exprMap[doll.expression]||{});
-    g("dollEyes").value=doll.eyes;g("dollMouth").value=doll.mouth;g("dollBrows").value=doll.brows;upd()};
-  g("dollFaceShape").onchange=e=>{doll.faceShape=e.target.value;upd()};
-  g("dollEyes").onchange=e=>{doll.eyes=e.target.value;upd()};
-  g("dollBrows").onchange=e=>{doll.brows=e.target.value;upd()};
-  g("dollNose").onchange=e=>{doll.nose=e.target.value;upd()};
-  g("dollMouth").onchange=e=>{doll.mouth=e.target.value;upd()};
-  g("dollHair").onchange=e=>{doll.hairStyle=e.target.value;upd()};
   const bindSwatches=(rowId,apply)=>document.querySelectorAll(`#${rowId} .swatch`).forEach(b=>b.onclick=()=>{
     document.querySelectorAll(`#${rowId} .swatch`).forEach(x=>x.classList.toggle("sel",x===b));
     apply(b.dataset.c);upd();
@@ -769,12 +799,14 @@ function openDollSheet(kind="body"){
   bindSwatches("lipColors",c=>doll.lipColor=c);
   bindSwatches("skinColors",c=>doll.skin=c);
   bindSwatches("hairColors",c=>doll.hairColor=c);
+  bindSwatches("eyeColors",c=>doll.eyeColor=c);
   g("lipCustom").onchange=e=>{doll.lipColor=e.target.value;upd()};
   g("skinCustom").onchange=e=>{doll.skin=e.target.value;upd()};
   g("hairCustom").onchange=e=>{doll.hairColor=e.target.value;upd()};
+  g("eyeCustom").onchange=e=>{doll.eyeColor=e.target.value;upd()};
   const sheet=document.getElementById("sheet");
   const target=sheet.querySelector(`[data-custom-section="${kind}"]`);
-  if(target&&kind!=="body")requestAnimationFrame(()=>{sheet.scrollTop=Math.max(0,target.offsetTop-185)});
+  if(target&&kind!=="face")requestAnimationFrame(()=>{sheet.scrollTop=Math.max(0,target.offsetTop-185)});
 }
 function openAdjustSheet(){
   const worn=wornIds.map(itemById).filter(Boolean);
@@ -845,7 +877,7 @@ function renderCalendar(){
     const firstItem=o?o.itemIds.map(itemById).filter(Boolean)[0]:null;
     cells+=`<button class="calcell ${ds===todayStr()?"today":""} ${ds===calSelected?"sel":""}" data-caldate="${ds}">
       <span>${d}</span>
-      ${firstItem?`<img src="${firstItem.image}" alt="${esc(o.name)}" style="filter:hue-rotate(${firstItem.hue||0}deg)">`
+      ${o&&o.aiPhoto?`<img src="${o.aiPhoto}" alt="AI 試穿照">`:firstItem?`<img src="${firstItem.image}" alt="${esc(o.name)}" style="filter:hue-rotate(${firstItem.hue||0}deg)">`
         :o?`<span class="dotmark"></span>`:""}
     </button>`;
   }
@@ -858,7 +890,7 @@ function renderCalendar(){
   </div>
   <div class="card" style="margin-top:14px">
     <h2>${calSelected}${calSelected===todayStr()?"（今天）":""}</h2>
-    ${selOutfit?`<p class="muted">排定穿搭：<b>${esc(selOutfit.name)}</b>${selOutfit.isCover?"（封面）":""}</p>${thumbs(selOutfit.itemIds)}
+    ${selOutfit?`<p class="muted">排定穿搭：<b>${esc(selOutfit.name)}</b>${selOutfit.isCover?"（封面）":""}</p>${selOutfit.aiPhoto?`<img class="aiTryImg" src="${selOutfit.aiPhoto}" style="margin-bottom:10px">`:""}${thumbs(selOutfit.itemIds)}
       <div class="row"><button class="small" id="calWear">穿上看看</button>
       <button class="secondary small" id="calMark">今天就穿它（記錄）</button>
       <button class="secondary small" id="calUnschedule">取消排定</button></div>`
@@ -1133,6 +1165,113 @@ async function aiRecognize(dataUrl){
   if(Array.isArray(j.occasions))out.occasions=j.occasions.filter(o=>OCCASIONS.includes(o));
   return out;
 }
+/* ============ AI 試穿照（Gemini 圖片模型，自備金鑰） ============ */
+function dataUrlParts(u){const m=/^data:([^;]+);base64,(.*)$/.exec(u||"");return m?{mimeType:m[1],data:m[2]}:null}
+function geminiTryOnRequest(ids,photo){
+  const worn=ids.map(itemById).filter(Boolean);
+  const parts=[];
+  const list=worn.map(i=>`${i.category}「${i.name}」（${i.color}）`).join("、");
+  parts.push({text:(photo
+    ?`Photorealistic full-body fashion try-on photo. The first image is a person. Dress this exact person in the clothing items shown in the following images: ${list}. Preserve the person's face, hairstyle, body shape and pose exactly. Reproduce each garment's design, color, pattern and details faithfully, worn naturally with realistic fabric drape, folds and lighting. Full body visible head to shoes, standing in a bright walk-in closet, natural light, high detail, no text, no watermark.`
+    :`Photorealistic full-body fashion photo of a young East Asian woman model wearing the clothing items shown in the images: ${list}. Reproduce each garment's design, color, pattern and details faithfully, worn naturally with realistic fabric drape, folds and lighting. Full body visible head to shoes, standing in a bright walk-in closet, natural light, high detail, no text, no watermark.`)});
+  if(photo){const p=dataUrlParts(photo);if(p)parts.push({inlineData:p})}
+  worn.forEach(i=>{const p=dataUrlParts(i.image);if(p)parts.push({inlineData:p})});
+  return {contents:[{parts}],generationConfig:{responseModalities:["IMAGE","TEXT"]}};
+}
+function geminiErr(status,body){
+  const msg=(body&&body.error&&body.error.message)||"";
+  if(status===400&&/API key/i.test(msg))return "Gemini 金鑰不正確，請到設定檢查（aistudio.google.com/apikey 取得）";
+  if(status===401||status===403)return "Gemini 金鑰無效或未啟用付費：請確認金鑰正確，並在 Google AI Studio 連結帳單、預付額度後再試";
+  if(status===429)return "Gemini 額度不足或太頻繁：圖片生成需付費額度，請在 Google AI Studio 檢查帳單與預付餘額，稍後再試";
+  if(status===404)return "找不到圖片模型「"+(settings.geminiModel||"")+"」，模型可能已改名，請到設定更新模型名稱";
+  return "AI 試穿失敗（"+status+"）"+(msg?"："+msg.slice(0,120):"");
+}
+async function geminiTryOn(ids,photo){
+  const model=(settings.geminiModel||"gemini-2.5-flash-image").trim();
+  let r;
+  try{
+    r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","x-goog-api-key":settings.geminiKey},
+      body:JSON.stringify(geminiTryOnRequest(ids,photo))});
+  }catch(e){throw new Error("連不上 Google AI 服務，請檢查網路後再試")}
+  const j=await r.json().catch(()=>null);
+  if(!r.ok)throw new Error(geminiErr(r.status,j));
+  const parts=j?.candidates?.[0]?.content?.parts||[];
+  const img=parts.find(p=>p.inlineData&&p.inlineData.data);
+  if(!img)throw new Error("AI 沒有回傳圖片，可能被安全過濾擋下，請換一張照片或穿搭再試");
+  return "data:"+(img.inlineData.mimeType||"image/png")+";base64,"+img.inlineData.data;
+}
+let aiTryState={ids:[],result:"",busy:false};
+function openAiTryOn(ids){
+  ids=(ids||[]).filter(id=>itemById(id));
+  if(!ids.length)return toast("先穿上一套衣服，再來 AI 試穿");
+  aiTryState={ids:[...ids],result:"",busy:false};
+  renderAiTrySheet();
+}
+function renderAiTrySheet(){
+  const worn=aiTryState.ids.map(itemById).filter(Boolean);
+  const hasKey=!!settings.geminiKey;
+  openModal(`<h2>✨ AI 試穿照</h2>
+  <p class="muted">用 Google Gemini 把這套衣服生成真人試穿照：${worn.map(i=>esc(i.name)).join("、")}。每張約 US$0.03–0.04（依 Google 定價，從你的預付額度扣）。</p>
+  ${hasKey?"":`<div class="card" style="margin:10px 0"><b>還沒設定 Gemini 金鑰</b>
+    <p class="muted">到 <b>aistudio.google.com/apikey</b> 用 Google 帳號建立 API 金鑰，連結帳單預付最低 US$5 後，貼到「設定 → AI 試穿照」。</p>
+    <button id="aiGoSettings">去設定金鑰</button></div>`}
+  <label>你的全身照（選填，有照片會穿在你身上；沒有則生成真人模特兒）</label>
+  ${tryOnPhoto?`<img class="aiTryImg" src="${tryOnPhoto}" style="max-height:220px;object-fit:cover">
+    <div class="row" style="margin-top:8px"><button class="secondary small" id="aiPhotoChange">換一張</button>
+    <button class="danger small" id="aiPhotoDel">刪除照片</button></div>`
+  :`<button class="secondary" id="aiPhotoAdd">📷 上傳我的全身照</button>`}
+  <input type="file" id="aiPhotoInput" accept="image/*" hidden>
+  <p class="muted">照片只存在這台裝置；按下生成時，照片與衣服圖片會送到 Google AI 產生試穿照。</p>
+  <div id="aiTryResult">${aiTryState.result?`<img class="aiTryImg" src="${aiTryState.result}">
+    <div class="row" style="margin-top:10px;flex-wrap:wrap">
+      <button class="small" id="aiSaveCal">存到日曆今天</button>
+      <button class="secondary small" id="aiDownload">下載圖片</button>
+      <button class="secondary small" id="aiShare">分享</button>
+    </div>`:""}</div>
+  <div class="row" style="margin-top:14px">
+    <button class="grow" id="aiGenBtn" ${hasKey&&!aiTryState.busy?"":"disabled"}>${aiTryState.busy?'<span class="spin">✨</span> 生成中…約 10–30 秒':(aiTryState.result?"重新生成一張":"✨ 生成 AI 試穿照")}</button>
+    <button class="secondary" onclick="closeModal()">關閉</button>
+  </div>`);
+  const g=id=>document.getElementById(id);
+  if(g("aiGoSettings"))g("aiGoSettings").onclick=()=>{closeModal();switchView("settings")};
+  const pick=()=>g("aiPhotoInput").click();
+  if(g("aiPhotoAdd"))g("aiPhotoAdd").onclick=pick;
+  if(g("aiPhotoChange"))g("aiPhotoChange").onclick=pick;
+  if(g("aiPhotoDel"))g("aiPhotoDel").onclick=async()=>{tryOnPhoto="";await kvSet("tryOnPhoto","");renderAiTrySheet();toast("已刪除全身照")};
+  g("aiPhotoInput").onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;
+    tryOnPhoto=await compressImage(f);await kvSet("tryOnPhoto",tryOnPhoto);
+    renderAiTrySheet();toast("全身照已儲存（只存在這台裝置）");
+  };
+  g("aiGenBtn").onclick=async()=>{
+    aiTryState.busy=true;renderAiTrySheet();
+    try{
+      aiTryState.result=await geminiTryOn(aiTryState.ids,tryOnPhoto);
+      toast("✨ AI 試穿照完成！");
+    }catch(e){toast(e.message)}
+    aiTryState.busy=false;renderAiTrySheet();
+  };
+  if(g("aiDownload"))g("aiDownload").onclick=()=>{
+    const a=document.createElement("a");a.href=aiTryState.result;
+    a.download="AI試穿照-"+todayStr()+".png";a.click();
+  };
+  if(g("aiShare"))g("aiShare").onclick=async()=>{
+    try{
+      const blob=await(await fetch(aiTryState.result)).blob();
+      const file=new File([blob],"AI試穿照.png",{type:blob.type});
+      if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],title:"AI 試穿照"});
+      else toast("此裝置不支援直接分享，請先下載圖片");
+    }catch(e){if(e.name!=="AbortError")toast("分享失敗，請先下載圖片")}
+  };
+  if(g("aiSaveCal"))g("aiSaveCal").onclick=async()=>{
+    const o={id:uid(),name:"AI 試穿照",itemIds:[...aiTryState.ids],scheduledDate:todayStr(),
+      wardrobeId:currentWardrobeId,createdAt:todayStr(),aiPhoto:aiTryState.result};
+    outfits.push(o);await dbPut("outfits",o);renderAll();renderAiTrySheet();
+    toast("已存到日曆今天，打開日曆就能看到");
+  };
+}
 /* ============ 穿搭頁 ============ */
 function saveOutfitPrompt(ids,existing){
   if(!ids.length)return toast("目前沒有穿任何單品");
@@ -1160,6 +1299,7 @@ function renderOutfits(){
     ${thumbs(o.itemIds)}
     <div class="row">
       <button class="small" data-wear="${o.id}">穿上人偶</button>
+      <button class="small" data-aitry="${o.id}">✨ AI 試穿</button>
       <button class="secondary small" data-mark="${o.id}">今天就穿它（記錄）</button>
       <button class="secondary small" data-edit="${o.id}">編輯／排定</button>
       <button class="danger small" data-del="${o.id}">刪除</button>
@@ -1168,6 +1308,7 @@ function renderOutfits(){
   </div>`;
   const byId=id=>outfits.find(o=>o.id===id);
   el.querySelectorAll("[data-wear]").forEach(b=>b.onclick=()=>{wearIds(byId(b.dataset.wear).itemIds);switchView("doll")});
+  el.querySelectorAll("[data-aitry]").forEach(b=>b.onclick=()=>openAiTryOn(byId(b.dataset.aitry).itemIds));
   el.querySelectorAll("[data-mark]").forEach(b=>b.onclick=()=>markWorn(byId(b.dataset.mark).itemIds));
   el.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{const o=byId(b.dataset.edit);saveOutfitPrompt(o.itemIds,o)});
   el.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
@@ -1240,6 +1381,12 @@ function renderSettings(){
     <label>模型名稱</label><input id="apiModel" value="${esc(settings.model)}">
     <button id="saveAi">儲存 AI 設定</button>
   </div>
+  <div class="card"><h2>✨ AI 試穿照（Gemini，自備金鑰）</h2>
+    <p class="muted">把穿好的衣服生成真人試穿照。到 <b>aistudio.google.com/apikey</b> 建立 Gemini API 金鑰並連結帳單預付（最低 US$5），每張約 US$0.03–0.04。金鑰只存在這台裝置，不會進備份或 Firebase。</p>
+    <label>Gemini API 金鑰</label><input id="geminiKey" type="password" value="${esc(settings.geminiKey||"")}" placeholder="AIza…" autocomplete="off">
+    <label>圖片模型名稱</label><input id="geminiModel" value="${esc(settings.geminiModel||"gemini-2.5-flash-image")}">
+    <button id="saveGemini">儲存 Gemini 設定</button>
+  </div>
   
   <div class="card"><h2>☁️ Firebase 雲端備份</h2>
     <p class="muted">把資料備份到<b>你自己的</b> Firebase 專案，換手機、清掉 Safari 資料也不怕。
@@ -1279,6 +1426,11 @@ function renderSettings(){
     settings.apiBase=g("apiBase").value.trim()||"https://api.openai.com/v1";
     settings.model=g("apiModel").value.trim()||"gpt-4o-mini";
     await saveSettings();renderAll();toast(settings.apiKey?"AI 設定已儲存":"已清除 AI 金鑰");
+  };
+  g("saveGemini").onclick=async()=>{
+    settings.geminiKey=g("geminiKey").value.trim();
+    settings.geminiModel=g("geminiModel").value.trim()||"gemini-2.5-flash-image";
+    await saveSettings();renderAll();toast(settings.geminiKey?"Gemini 設定已儲存，去換裝按「AI 試穿」":"已清除 Gemini 金鑰");
   };
   g("fbSaveConfig").onclick=async()=>{
     const v=g("fbConfigInput").value.trim();
@@ -1476,7 +1628,7 @@ async function fbConnect(){
   finally{fbBusy=false;renderSettings()}
 }
 function buildBackupData(){
-  const s={...settings};delete s.apiKey;delete s.fbConfig;delete s.city;delete s.lat;delete s.lon;
+  const s={...settings};delete s.apiKey;delete s.geminiKey;delete s.fbConfig;delete s.city;delete s.lat;delete s.lon;
   return {app:"electronic-wardrobe",version:1,exportedAt:new Date().toISOString(),
     items,outfits,wardrobes,doll,currentWardrobeId,settings:s};
 }
@@ -1491,7 +1643,7 @@ async function applyBackupData(data){
     for(const o of outfits)await dbPut("outfits",o);
     if(data.wardrobes?.length){wardrobes=data.wardrobes;await kvSet("wardrobes",wardrobes)}
     if(data.doll){doll={...doll,...data.doll};await saveDoll()}
-    if(data.settings){const keep={apiKey:settings.apiKey,fbConfig:settings.fbConfig,fbAuto:settings.fbAuto,fbLastBackup:settings.fbLastBackup,fbEmail:settings.fbEmail};
+    if(data.settings){const keep={apiKey:settings.apiKey,geminiKey:settings.geminiKey,fbConfig:settings.fbConfig,fbAuto:settings.fbAuto,fbLastBackup:settings.fbLastBackup,fbEmail:settings.fbEmail};
       settings={...settings,...data.settings,...keep};await saveSettings()}
     currentWardrobeId=wardrobes.find(w=>w.id===data.currentWardrobeId)?.id||wardrobes[0].id;
     await kvSet("currentWardrobeId",currentWardrobeId);
