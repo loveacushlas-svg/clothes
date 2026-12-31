@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>電子衣帽間 V2.0</title>
+<title>電子衣帽間 V2.1</title>
 <meta name="theme-color" content="#e86a92">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -128,6 +128,10 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
 .note{font-size:12.5px;color:var(--muted);line-height:1.65}
 .row{display:flex;gap:8px}.row>*{flex:1}
 .panelTitle{font-size:15.5px;font-weight:800;color:#7c4258;margin:2px 0 4px}
+.secTitle{font-size:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--pink),var(--pinkD));border-radius:12px;padding:6px 12px;margin:16px 0 6px}
+.secTitle:first-of-type{margin-top:6px}
+#drawer.tall.open{height:min(60dvh,540px)}
+.panelHead{display:flex;align-items:center;justify-content:space-between}
 #uploadPreview{max-width:100%;max-height:200px;border-radius:14px;background:repeating-conic-gradient(#f6e3ec 0 25%,#fff 0 50%) 0 0/16px 16px;display:none;margin-top:8px}
 .sheet{position:fixed;inset:0;background:rgba(90,45,65,.45);display:none;align-items:flex-end;justify-content:center;z-index:60}
 .sheet.open{display:flex}
@@ -144,7 +148,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
  <header>
   <div class="hrow">
    <button class="iconBtn" id="menuBtn" aria-label="選單">☰</button>
-   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V2.0</span></div></div>
+   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V2.1</span></div></div>
    <button class="iconBtn" id="dotsBtn" aria-label="更多">⋯</button>
   </div>
   <nav id="tabs"><div class="capsule">
@@ -155,14 +159,11 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
  <!-- 換裝 -->
  <section class="view on" id="viewDress">
   <div id="stageRow">
-   <div class="rail" id="railL"><button class="pill" data-panel="adjust">調整</button></div>
    <div id="stage"><div id="dollWrap"><div id="floorShadow"></div><div id="dollSway"><div id="dollHost"></div><div id="wornHost"></div></div></div></div>
    <div class="rail" id="railR">
     <button class="pill" id="randomBtn">隨機搭</button>
     <button class="pill" id="undressBtn">脫下</button>
-    <button class="pill" data-panel="body">身材</button>
-    <button class="pill" data-panel="skin">膚色</button>
-    <button class="pill" data-panel="hair">頭髮</button>
+    <button class="pill" data-panel="person">人物調整</button>
     <button class="pill" data-panel="save">存一套</button>
     <button class="pill pink" id="coverBtn">存封面</button>
    </div>
@@ -177,36 +178,34 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
     <input type="search" id="drawerSearch" placeholder="🔍 搜尋衣物…">
     <div class="grid4" id="drawerGrid"></div>
    </div>
-   <div id="panelBody" hidden>
-    <div class="panelTitle">身材調整</div>
+   <div id="panelPerson" hidden>
+    <div class="panelHead"><div class="panelTitle">👧 人物調整（全部設定都在這裡）</div>
+    <button class="btn small" id="personDone">完成</button></div>
+    <div class="secTitle">名字</div>
+    <label class="f">人偶名字</label><input type="text" id="dollName" maxlength="12">
+    <div class="secTitle">表情（16 種）</div>
+    <div class="chips" id="exprChips"></div>
+    <div class="secTitle">五官</div>
+    <label class="f">眼睛（8 種）</label><div class="chips" id="eyeChips"></div>
+    <label class="f">眉毛（6 種）</label><div class="chips" id="browChips"></div>
+    <label class="f">鼻子（5 種）</label><div class="chips" id="noseChips"></div>
+    <label class="f">腮紅（6 種）</label><div class="chips" id="blushChips"></div>
+    <label class="f">瞳色</label><div class="chips" id="irisChips"></div>
+    <label class="f">唇色</label><div class="chips" id="lipChips"></div>
+    <div class="secTitle">頭髮（16 種髮型）</div>
+    <div class="chips" id="hairChips"></div>
+    <label class="f">髮色</label><div class="chips" id="hairColorChips"></div>
+    <label class="f"><input type="checkbox" id="elfEar" style="width:auto"> 精靈尖耳</label>
+    <div class="secTitle">膚色</div>
+    <div class="chips" id="skinChips"></div>
+    <div class="secTitle">身材（衣服自動貼合）</div>
     <label class="f">身高 <span id="vHeight"></span></label><input type="range" id="sHeight" min="85" max="108">
     <label class="f">身形（纖細 ↔ 豐腴）</label><input type="range" id="sSlim" min="78" max="130">
     <label class="f">肩寬</label><input type="range" id="sShoulder" min="80" max="125">
     <label class="f">腰圍</label><input type="range" id="sWaist" min="75" max="135">
     <label class="f">臀圍</label><input type="range" id="sHip" min="80" max="135">
     <label class="f">腿長比例</label><input type="range" id="sLeg" min="88" max="112">
-    <p class="note">衣服會自動貼合身形，不需要拖曳調整。</p>
-   </div>
-   <div id="panelSkin" hidden>
-    <div class="panelTitle">膚色與妝容</div>
-    <label class="f">膚色</label><div class="chips" id="skinChips"></div>
-    <label class="f">唇色</label><div class="chips" id="lipChips"></div>
-    <label class="f">瞳色</label><div class="chips" id="irisChips"></div>
-    <label class="f">腮紅</label><div class="chips" id="blushChips"></div>
-   </div>
-   <div id="panelHair" hidden>
-    <div class="panelTitle">頭髮（16 種髮型）</div>
-    <div class="chips" id="hairChips"></div>
-    <label class="f">髮色</label><div class="chips" id="hairColorChips"></div>
-    <label class="f"><input type="checkbox" id="elfEar" style="width:auto"> 精靈尖耳</label>
-   </div>
-   <div id="panelAdjust" hidden>
-    <div class="panelTitle">調整（名字・表情・五官）</div>
-    <label class="f">人偶名字</label><input type="text" id="dollName" maxlength="12">
-    <label class="f">表情（16 種）</label><div class="chips" id="exprChips"></div>
-    <label class="f">眼睛（8 種）</label><div class="chips" id="eyeChips"></div>
-    <label class="f">眉毛（6 種）</label><div class="chips" id="browChips"></div>
-    <label class="f">鼻子（5 種）</label><div class="chips" id="noseChips"></div>
+    <p class="note">調整身材時，衣服會依脖子、肩膀、手臂、腰臀與腿部自動重新貼合，不需要拖曳。</p>
    </div>
    <div id="panelSave" hidden>
     <div class="panelTitle">存一套穿搭</div>
@@ -217,7 +216,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
    </div>
    <div id="panelUpload" hidden>
     <div class="panelTitle">📷 上傳衣物照片</div>
-    <p class="note">拍下衣服／褲子／內衣褲等照片，App 自動去背（純色背景效果最好），再依分類剪裁貼合身形穿上身。</p>
+    <p class="note">拍下衣服／褲子／內衣褲等照片，App 自動去背（純色背景效果最好），照片會當作布料紋理，依分類做成貼合脖子、手臂、腰臀與腿部的衣片穿上身。</p>
     <input type="file" id="fileInput" accept="image/*"><img id="uploadPreview" alt="去背預覽">
     <label class="f">去背強度（容差）<span id="vTol"></span></label><input type="range" id="tol" min="10" max="140" value="55">
     <label class="f">名稱</label><input type="text" id="upName" placeholder="例如：粉色針織上衣">
@@ -262,7 +261,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
 </div></div>
 
 <div class="sheet" id="menuSheet"><div class="sheetCard">
- <h3 style="margin:2px 0">電子衣帽間 V2.0</h3>
+ <h3 style="margin:2px 0">電子衣帽間 V2.1</h3>
  <p class="note">衣櫃與穿搭資料存在這台裝置的瀏覽器裡（IndexedDB），不會上傳。換手機或清瀏覽器前，請先匯出備份。</p>
  <button class="btn ghost" id="exportBtn">匯出備份 JSON</button>
  <label class="btn ghost" style="cursor:pointer">匯入備份<input type="file" id="importInput" accept="application/json" hidden></label>
@@ -278,14 +277,6 @@ const DRAWER_CATS=["上裝","下裝","連衣裙","外搭","鞋靴","配飾","內
 const SEASONS=["四季","春","夏","秋","冬"];
 const COLORS=[["黑色","#333333"],["白色","#f5f5f5"],["灰色","#9a9a9a"],["紅色","#d94f5c"],["粉色","#f2a7c3"],["橘色","#f2994a"],["黃色","#f2d24b"],["綠色","#6fbf73"],["藍色","#5b8dd9"],["紫色","#9b7ed9"],["棕色","#a9744f"],["米色","#e3d3b8"],["其他","#c9b8c4"]];
 const colorHex=n=>(COLORS.find(c=>c[0]===n)||["","#c9b8c4"])[1];
-const ANCHOR={
- "上裝":{t:15.5,w:58,h:27,clip:"polygon(28% 0,72% 0,88% 6%,100% 30%,86% 38%,84% 100%,16% 100%,14% 38%,0 30%,12% 6%)",z:30,fit:"top"},
- "下裝":{t:39,w:50,h:47,clip:"polygon(12% 0,88% 0,94% 100%,58% 100%,50% 42%,42% 100%,6% 100%)",z:25,fit:"hip"},
- "連衣裙":{t:15.5,w:62,h:52,clip:"polygon(30% 0,70% 0,80% 10%,72% 34%,96% 100%,4% 100%,28% 34%,20% 10%)",z:28,fit:"dress"},
- "外搭":{t:14.5,w:70,h:40,clip:"polygon(26% 0,74% 0,90% 8%,100% 62%,86% 66%,84% 100%,16% 100%,14% 66%,0 62%,10% 8%)",z:35,fit:"top"},
- "內衣褲":{t:17,w:46,h:30,clip:"polygon(18% 0,82% 0,88% 34%,76% 52%,82% 100%,18% 100%,24% 52%,12% 34%)",z:20,fit:"dress"},
- "鞋靴":{t:89,w:52,h:10.5,clip:"polygon(2% 30%,34% 30%,40% 78%,48% 78%,52% 30%,88% 30%,98% 82%,98% 100%,2% 100%)",z:40,fit:"fixed"},
- "配飾":{t:0.5,w:44,h:17,clip:"polygon(50% 0,92% 30%,100% 62%,0 62%,8% 30%)",z:45,fit:"fixed"}};
 const HAIRS=["鉑金長直髮","浪漫大波浪","姬髮式","中分長髮","側分長髮","及肩鮑伯","短鮑伯","高馬尾","低馬尾","雙馬尾","低雙馬尾","丸子頭","蓬鬆丸子","麻花辮","半扎髮","俏麗短髮"];
 const EXPRS=["溫柔微笑","開心大笑","甜笑","眨眼","害羞","驚訝","嘟嘴","冷酷","想睡","生氣","難過","飛吻","吐舌","心動","壞笑","平靜"];
 const EYES=["杏眼","圓眼","垂眼","銳利眼","笑眼","貓眼","大眼","細長眼"];
@@ -310,6 +301,305 @@ function esc(s){return String(s||"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&l
 function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=(n>>16)+amt,g=((n>>8)&255)+amt,b=(n&255)+amt;r=Math.max(0,Math.min(255,r));g=Math.max(0,Math.min(255,g));b=Math.max(0,Math.min(255,b));return "#"+((r<<16)|(g<<8)|b).toString(16).padStart(6,"0")}
 let toastT=null;
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2200)}
+/* ---------- body-conforming garments (V2.1) ----------
+   Worn items are NOT pasted photos. Each garment is built from body-conforming
+   pieces (torso panel, sleeves wrapping the arms, two pant legs, shoe shapes
+   on the feet...) derived from the same landmarks as the doll, so body
+   sliders reshape the clothing. An uploaded photo is only the fabric texture
+   filling those pieces. Nothing is drawn over the face zone. */
+const F=n=>Math.round(n*10)/10;
+function bodyParams(){
+ const d=doll,slim=d.slim/100;
+ const shH=70*(d.shoulder/100)*Math.sqrt(slim),waH=34*(d.waist/100)*slim,
+       hipH=58*(d.hip/100)*slim,bustH=52*slim;
+ const hipY=386-(d.leg-100)*1.6,ankY=732,kneeY=hipY+(ankY-hipY)*.52;
+ const lc=26+hipH*.09,lw=Math.sqrt(slim)*(.86+.14*(d.hip/100));
+ const armC=(s,y)=>{ /* arm centreline x at height y */
+  const pts=[[166,200+s*(shH-8)],[334,200+s*(hipH+21)],[424,200+s*(hipH+15)],[486,200+s*(hipH+15)]];
+  for(let i=0;i<pts.length-1;i++){const[y0,x0]=pts[i],[y1,x1]=pts[i+1];
+   if(y<=y1)return x0+(x1-x0)*Math.max(0,(y-y0)/(y1-y0))}
+  return pts[pts.length-1][1]};
+ return {d,slim,shH,waH,hipH,bustH,hipY,ankY,kneeY,lc,lw,armC,
+  neckY:150,shY:162,bustY:228,waistY:302};
+}
+function itemKind(it){
+ if(it.kind)return it.kind;
+ const s=SEED_DEFS.find(x=>x.name===it.name);return s?s.kind:null;
+}
+const SEED_PALETTE={dress:"#e88cae",dress2:"#b79ae0",blouse:"#fdf6ee",knit:"#f2a7c3",
+ jeans:"#5b7fb8",skirt:"#fdfafc",coat:"#c49a72",heels:"#e86a92",bag:"#fdf6ee",headband:"#e8cf9a"};
+function garmentBase(it){const k=itemKind(it);return (k&&SEED_PALETTE[k])||colorHex(it.color)}
+/* sleeve wrapping one arm from shoulder to endY (elbow 348 / 3-4 378 / wrist 420) */
+function sleevePiece(B,s,endY){
+ const wAt=y=>{const t=Math.min(1,Math.max(0,(y-166)/254));
+  return (32-11*t)*Math.sqrt(B.slim)};
+ const ys=[];for(let y=170;y<endY;y+=34)ys.push(y);ys.push(endY);
+ const outer=ys.map(y=>[B.armC(s,y)+s*wAt(y)/2,y]);
+ const inner=ys.map(y=>[B.armC(s,y)-s*wAt(y)/2,y]);
+ let d=`M${F(200+s*(B.shH-36))} 154 Q${F(200+s*(B.shH+6))} 150 ${F(outer[0][0])} ${outer[0][1]} `;
+ outer.slice(1).forEach(([x,y])=>d+=`L${F(x)} ${y} `);
+ d+=`Q${F(B.armC(s,endY))} ${endY+9} ${F(inner[inner.length-1][0])} ${endY} `;
+ [...inner].reverse().slice(1).forEach(([x,y])=>d+=`L${F(x)} ${y} `);
+ d+=`Q${F(200+s*(B.shH-30))} 168 ${F(200+s*(B.shH-36))} 154Z`;
+ const cx=B.armC(s,(170+endY)/2);
+ return {d,box:[Math.min(cx-24,cx+24)-6,150,60,endY-140],sample:s<0?"left":"right",
+  cuff:[inner[inner.length-1],outer[outer.length-1]]};
+}
+function torsoPiece(B,hemY,neckDip,waistY,hemHalf){
+ const{shH,bustH,waH,hipH}=B;hemHalf=hemHalf||hipH+5;
+ const d=`M${F(200-shH+4)} 158 Q${F(200-32)} 156 200 ${neckDip} Q${F(200+32)} 156 ${F(200+shH-4)} 158
+  C${F(200+shH+2)} 182 ${F(200+bustH+5)} 204 ${F(200+bustH+3)} 232
+  C${F(200+bustH)} 262 ${F(200+waH+7)} 276 ${F(200+waH+5)} ${waistY}
+  C${F(200+waH+6)} ${F((waistY+hemY)/2)} ${F(200+hemHalf+1)} ${F(hemY-26)} ${F(200+hemHalf)} ${hemY}
+  Q200 ${hemY+13} ${F(200-hemHalf)} ${hemY}
+  C${F(200-hemHalf-1)} ${F(hemY-26)} ${F(200-waH-6)} ${F((waistY+hemY)/2)} ${F(200-waH-5)} ${waistY}
+  C${F(200-waH-7)} 276 ${F(200-bustH)} 262 ${F(200-bustH-3)} 232
+  C${F(200-bustH-5)} 204 ${F(200-shH-2)} 182 ${F(200-shH+4)} 158Z`;
+ return {d,box:[200-hemHalf-6,150,(hemHalf+6)*2,hemY-138],sample:"center"};
+}
+function skirtPiece(B,topY,hemY,flare){
+ const{waH,hipH}=B,hemH=hipH+flare;
+ const d=`M${F(200-waH-6)} ${topY} Q200 ${topY+10} ${F(200+waH+6)} ${topY}
+  C${F(200+hipH+8)} ${F(topY+(hemY-topY)*.34)} ${F(200+hemH)} ${F(topY+(hemY-topY)*.72)} ${F(200+hemH-2)} ${hemY}
+  Q200 ${hemY+16} ${F(200-hemH+2)} ${hemY}
+  C${F(200-hemH)} ${F(topY+(hemY-topY)*.72)} ${F(200-hipH-8)} ${F(topY+(hemY-topY)*.34)} ${F(200-waH-6)} ${topY}Z`;
+ return {d,box:[200-hemH-4,topY,(hemH+4)*2,hemY-topY+18],sample:"bottom"};
+}
+function pantLegPiece(B,s){
+ const{hipY,kneeY,ankY,lc,lw}=B,cx=200+s*lc,hemY=ankY-4;
+ const wT=33*lw,wK=23.5*lw,wC=24*lw,wA=18*lw;
+ const d=`M${F(cx-s*wT)} ${hipY+18}
+  C${F(cx-s*(wT-2))} ${hipY+70} ${F(cx-s*(wK+3))} ${kneeY-52} ${F(cx-s*wK)} ${kneeY}
+  C${F(cx-s*(wK-1))} ${kneeY+44} ${F(cx-s*wC)} ${kneeY+84} ${F(cx-s*(wA+2))} ${ankY-58}
+  L${F(cx-s*wA)} ${hemY} Q${F(cx)} ${hemY+7} ${F(cx+s*wA)} ${hemY}
+  L${F(cx+s*(wA+2))} ${ankY-58}
+  C${F(cx+s*wC)} ${kneeY+84} ${F(cx+s*(wK-1))} ${kneeY+44} ${F(cx+s*wK)} ${kneeY}
+  C${F(cx+s*(wK+3))} ${kneeY-52} ${F(cx+s*(wT-2))} ${hipY+70} ${F(cx+s*wT)} ${hipY+18}
+  Q${F(cx)} ${hipY+2} ${F(cx-s*wT)} ${hipY+18}Z`;
+ return {d,box:[cx-38,hipY,76,hemY-hipY+10],sample:s<0?"left":"right"};
+}
+function pantsHipPiece(B){
+ const{waH,hipH,hipY}=B,topY=330;
+ const d=`M${F(200-waH-11)} ${topY} Q200 ${topY+9} ${F(200+waH+11)} ${topY}
+  C${F(200+hipH+2)} ${topY+26} ${F(200+hipH+1)} ${hipY+8} ${F(200+hipH-4)} ${hipY+42}
+  Q${F(200+24)} ${hipY+30} 200 ${hipY+58} Q${F(200-24)} ${hipY+30} ${F(200-hipH+4)} ${hipY+42}
+  C${F(200-hipH-1)} ${hipY+8} ${F(200-hipH-2)} ${topY+26} ${F(200-waH-11)} ${topY}Z`;
+ return {d,box:[200-hipH-8,topY,(hipH+8)*2,hipY+62-topY],sample:"top"};
+}
+function outerPanelPiece(B,s){
+ const{shH,bustH,waH,hipH,hipY}=B,hemY=hipY+96;
+ const d=`M${F(200+s*24)} 154 Q${F(200+s*(shH-8))} 150 ${F(200+s*(shH+2))} 164
+  C${F(200+s*(shH+8))} 196 ${F(200+s*(bustH+9))} 220 ${F(200+s*(bustH+7))} 248
+  C${F(200+s*(waH+12))} 292 ${F(200+s*(hipH+8))} 344 ${F(200+s*(hipH+7))} ${hemY}
+  Q${F(200+s*(hipH*.6))} ${hemY+10} ${F(200+s*(hipH*.58))} ${hemY-6}
+  C${F(200+s*(waH*.62))} 360 ${F(200+s*(bustH*.5))} 268 ${F(200+s*30)} 196
+  Q${F(200+s*24)} 172 ${F(200+s*24)} 154Z`;
+ const x0=Math.min(200+s*20,200+s*(hipH+12));
+ return {d,box:[x0,148,Math.abs(hipH-8)+22,hemY-140],sample:s<0?"left":"right"};
+}
+function shoePiece(B,s,style){
+ const{ankY,lc,lw}=B,cx=200+s*lc,w=17*lw;
+ if(style==="boots"){
+  const topY=ankY-96,tw=21*lw;
+  const d=`M${F(cx-tw)} ${topY} Q${F(cx)} ${topY-7} ${F(cx+tw)} ${topY}
+   L${F(cx+w+2)} ${ankY+22} C${F(cx+w+5)} ${ankY+42} ${F(cx+w+4)} ${ankY+52} ${F(cx+w-2)} ${ankY+56}
+   Q${F(cx)} ${ankY+60} ${F(cx-w+2)} ${ankY+56} C${F(cx-w-4)} ${ankY+52} ${F(cx-w-5)} ${ankY+42} ${F(cx-w-2)} ${ankY+22}Z`;
+  return {d,box:[cx-26,topY-8,52,ankY+62-topY],sample:s<0?"left":"right",wrinkle:false};
+ }
+ const openY=ankY+ (style==="heels"?30:22);
+ const d=`M${F(cx-w+2)} ${openY}
+  C${F(cx-w-4)} ${ankY+40} ${F(cx-w-3)} ${ankY+52} ${F(cx-w+3)} ${ankY+56}
+  Q${F(cx)} ${ankY+60} ${F(cx+w-3)} ${ankY+56}
+  C${F(cx+w+3)} ${ankY+52} ${F(cx+w+4)} ${ankY+40} ${F(cx+w-2)} ${openY}
+  Q${F(cx)} ${openY+13} ${F(cx-w+2)} ${openY}Z`;
+ return {d,box:[cx-24,openY-4,48,ankY+62-openY],sample:s<0?"left":"right",wrinkle:false};
+}
+function handSvg(B,s){
+ const{hipH}=B,wx=200+s*(hipH+15),wy=424;
+ return `<path d="M${F(wx-8.5)} ${wy+4} C${F(wx-8.5)} ${wy+22} ${F(wx-8)} ${wy+38} ${F(wx-7.5)} ${wy+44}
+  Q${F(wx-7)} ${wy+55} ${F(wx)} ${wy+55} Q${F(wx+7)} ${wy+55} ${F(wx+7.5)} ${wy+44}
+  C${F(wx+8)} ${wy+38} ${F(wx+8.5)} ${wy+22} ${F(wx+8.5)} ${wy+4} Q${F(wx)} ${wy-2} ${F(wx-8.5)} ${wy+4}Z" fill="url(#skinG${s>0?"R":""})"/>
+  ${[-4.5,0,4.5].map((o,i)=>`<path d="M${F(wx+o)} ${wy+36} L${F(wx+o)} ${wy+47-(i===1?0:3)}" stroke="rgba(120,70,55,.4)" stroke-width="1.5" stroke-linecap="round"/>`).join("")}
+  <path d="M${F(wx-s*7.5)} ${wy+16} Q${F(wx-s*11.5)} ${wy+28} ${F(wx-s*7.5)} ${wy+38}" stroke="rgba(120,70,55,.35)" stroke-width="1.6" fill="none"/>`;
+}
+/* build pieces + details for one item */
+function garmentParts(it,B){
+ const kind=itemKind(it),name=it.name||"";
+ const base=garmentBase(it),dark=shade(base,-46),darker=shade(base,-74);
+ const line=`stroke="${dark}" stroke-width="2.4" fill="none" opacity=".5" stroke-linecap="round"`;
+ const stitch=`stroke="${darker}" stroke-width="1.8" fill="none" opacity=".45" stroke-dasharray="5 4" stroke-linecap="round"`;
+ let pieces=[],details="",front=false;
+ const cuffBand=p=>`<path d="M${F(p.cuff[0][0])} ${p.cuff[0][1]-11} Q${F((p.cuff[0][0]+p.cuff[1][0])/2)} ${p.cuff[0][1]-3} ${F(p.cuff[1][0])} ${p.cuff[1][1]-11}" ${line}/>`;
+ if(it.cat==="上裝"){
+  const endY=(kind==="knit"||/長袖|毛衣|針織|衛衣/.test(name))?420:(/短袖|T恤|t恤/.test(name)?256:356);
+  const sl=sleevePiece(B,-1,endY),sr=sleevePiece(B,1,endY);
+  const hemY=B.hipY+4,torso=torsoPiece(B,hemY,184,302);
+  if(kind==="knit")torso.inner=[-3,-2,-1,0,1,2,3].map(i=>`<path d="M${200+i*15} 196 L${200+i*17} ${hemY-8}" stroke="rgba(255,255,255,.3)" stroke-width="5"/>`).join("")
+   +`<path d="M200 236 l11 20 22 3 -16 15 4 22 -21 -10 -21 10 4 -22 -16 -15 22 -3Z" fill="#fff0f5" opacity=".9"/>`;
+  pieces=[sl,sr,torso];
+  details=`<path d="M${F(200-B.shH+16)} 160 Q200 198 ${F(200+B.shH-16)} 160" ${line}/>
+   ${cuffBand(sl)}${cuffBand(sr)}
+   <path d="M${F(200-B.hipH+2)} ${hemY-7} Q200 ${hemY+5} ${F(200+B.hipH-2)} ${hemY-7}" ${stitch}/>`;
+  if(kind==="blouse"||/襯衫|開衫/.test(name)){
+   details+=`<path d="M182 170 L200 192 L191 206 L176 182Z M218 170 L200 192 L209 206 L224 182Z" fill="${shade(base,-16)}" stroke="${dark}" stroke-width="1.6" opacity=".9"/>
+    <path d="M200 198 L200 ${hemY-4}" ${line}/>`
+    +[226,262,298,334,368].filter(y=>y<hemY-12).map(y=>`<circle cx="200" cy="${y}" r="3.6" fill="${dark}" opacity=".75"/>`).join("");
+  }
+  if(kind==="knit")details+=`<path d="M172 162 Q200 192 228 162 L228 176 Q200 204 172 176Z" fill="${dark}" opacity=".55"/>`;
+ }
+ else if(it.cat==="連衣裙"){
+  const waistY=300,hemY=B.hipY+168;
+  const bodice=torsoPiece(B,waistY+8,186,waistY,B.waH+9);
+  const skirt=skirtPiece(B,waistY,hemY,54);
+  const folds=[-2.4,-1.2,0,1.2,2.4].map(t=>`<path d="M${F(200+t*B.waH*.5)} ${waistY+16} Q${F(200+t*(B.hipH+18))} ${(waistY+hemY)/2} ${F(200+t*(B.hipH+30))} ${hemY-12}" stroke="rgba(90,30,55,.18)" stroke-width="6" fill="none" stroke-linecap="round"/>
+   <path d="M${F(200+t*B.waH*.5+9)} ${waistY+16} Q${F(200+t*(B.hipH+18)+11)} ${(waistY+hemY)/2} ${F(200+t*(B.hipH+30)+12)} ${hemY-14}" stroke="rgba(255,255,255,.28)" stroke-width="5" fill="none" stroke-linecap="round"/>`).join("");
+  skirt.inner=folds+(kind?[-70,-42,-14,14,42,70].map((o,i)=>`<circle cx="${200+o}" cy="${hemY-44-(i%2)*30}" r="5.5" fill="#fff" opacity=".5"/><circle cx="${200+o}" cy="${hemY-44-(i%2)*30}" r="2" fill="${dark}" opacity=".55"/>`).join(""):"");
+  pieces=[skirt,bodice];
+  const strap=s=>`<path d="M${F(200+s*(B.shH-30))} 154 L${F(200+s*(B.bustH-4))} 202 L${F(200+s*(B.bustH-16))} 206 L${F(200+s*(B.shH-42))} 160Z" fill="${base}" stroke="${dark}" stroke-width="1.4"/>`;
+  details=strap(-1)+strap(1)
+   +`<path d="M${F(200-B.shH+22)} 166 Q200 202 ${F(200+B.shH-22)} 166" ${line}/>`
+   +[-36,-18,0,18,36].map(o=>`<circle cx="${200+o}" cy="${188-Math.abs(o)*.42}" r="3" fill="#fff" opacity=".75"/>`).join("")
+   +`<path d="M${F(200-B.waH-8)} ${waistY-4} Q200 ${waistY+8} ${F(200+B.waH+8)} ${waistY-4} L${F(200+B.waH+8)} ${waistY+16} Q200 ${waistY+28} ${F(200-B.waH-8)} ${waistY+16}Z" fill="${dark}" opacity=".8"/>
+     <path d="M200 ${waistY+7} L${200-24} ${waistY-6} Q${200-30} ${waistY+8} ${200-22} ${waistY+20}Z M200 ${waistY+7} L${200+24} ${waistY-6} Q${200+30} ${waistY+8} ${200+22} ${waistY+20}Z" fill="${base}" stroke="${dark}" stroke-width="1.8"/>
+     <circle cx="200" cy="${waistY+7}" r="6.5" fill="#fff" opacity=".9" stroke="${dark}" stroke-width="1.6"/>
+     <path d="M${F(200-B.hipH-48)} ${hemY-9} Q200 ${hemY+7} ${F(200+B.hipH+48)} ${hemY-9}" ${stitch}/>`;
+ }
+ else if(it.cat==="下裝"){
+  if(kind==="skirt"||(/裙/.test(name)&&kind!=="jeans")){
+   const topY=322,hemY=B.hipY+150,skirt=skirtPiece(B,topY,hemY,46);
+   skirt.inner=[-2.6,-1.8,-.9,0,.9,1.8,2.6].map(t=>`<path d="M${F(200+t*B.waH*.52)} ${topY+14} L${F(200+t*(B.hipH+34))} ${hemY-10}" stroke="rgba(120,80,100,.22)" stroke-width="6" stroke-linecap="round"/>
+    <path d="M${F(200+t*B.waH*.52+8)} ${topY+14} L${F(200+t*(B.hipH+34)+9)} ${hemY-12}" stroke="rgba(255,255,255,.4)" stroke-width="4" stroke-linecap="round"/>`).join("");
+   pieces=[skirt];
+   details=`<path d="M${F(200-B.waH-9)} ${topY-8} Q200 ${topY+3} ${F(200+B.waH+9)} ${topY-8} L${F(200+B.waH+9)} ${topY+13} Q200 ${topY+24} ${F(200-B.waH-9)} ${topY+13}Z" fill="${kind==="skirt"?"#f2a7c3":dark}" opacity=".9"/>
+    <circle cx="200" cy="${topY+3}" r="5.5" fill="#fff" stroke="${dark}" stroke-width="1.4"/>
+    <path d="M${F(200-B.hipH-40)} ${hemY-8} Q200 ${hemY+8} ${F(200+B.hipH+40)} ${hemY-8}" ${stitch}/>`;
+  }else{
+   const hip=pantsHipPiece(B),ll=pantLegPiece(B,-1),lr=pantLegPiece(B,1);
+   if(kind==="jeans"){ll.inner=`<ellipse cx="${F(200-B.lc)}" cy="${B.hipY+120}" rx="17" ry="52" fill="rgba(255,255,255,.09)"/>`;
+    lr.inner=`<ellipse cx="${F(200+B.lc)}" cy="${B.hipY+120}" rx="17" ry="52" fill="rgba(255,255,255,.09)"/>`}
+   pieces=[ll,lr,hip];
+   const legStitch=s=>{const cx=200+s*B.lc;
+    return `<path d="M${F(cx+s*29*B.lw)} ${B.hipY+34} Q${F(cx+s*21*B.lw)} ${B.kneeY} ${F(cx+s*15.5*B.lw)} ${B.ankY-16}" ${stitch}/>
+     <path d="M${F(cx-16*B.lw)} ${B.ankY-22} Q${F(cx)} ${B.ankY-15} ${F(cx+16*B.lw)} ${B.ankY-22}" ${line}/>`};
+   details=`<path d="M${F(200-B.waH-12)} 330 Q200 340 ${F(200+B.waH+12)} 330 L${F(200+B.waH+12)} 356 Q200 366 ${F(200-B.waH-12)} 356Z" fill="${dark}" opacity=".65"/>
+    <circle cx="200" cy="344" r="4.6" fill="#e8cf9a" stroke="${darker}" stroke-width="1.2"/>
+    <path d="M200 352 L200 ${B.hipY+34}" ${line}/>
+    <path d="M${F(200-B.hipH+2)} 358 Q${F(200-B.waH-2)} 392 ${F(200-16)} 374 M${F(200+B.hipH-2)} 358 Q${F(200+B.waH+2)} 392 ${F(200+16)} 374" ${stitch}/>
+    <path d="M${F(200-13)} ${B.hipY+40} Q200 ${B.hipY+52} ${F(200+13)} ${B.hipY+40}" ${line}/>
+    ${legStitch(-1)}${legStitch(1)}`;
+  }
+ }
+ else if(it.cat==="外搭"){
+  const sl=sleevePiece(B,-1,420),sr=sleevePiece(B,1,420);
+  pieces=[sl,sr,outerPanelPiece(B,-1),outerPanelPiece(B,1)];
+  const hemY=B.hipY+96;
+  details=`${cuffBand(sl)}${cuffBand(sr)}
+   <path d="M${F(200-24)} 154 L${F(200-30)} 206 L${F(200-B.bustH*.5)} 252 L${F(200-34)} 196Z M${F(200+24)} 154 L${F(200+30)} 206 L${F(200+B.bustH*.5)} 252 L${F(200+34)} 196Z" fill="${dark}" opacity=".7"/>
+   <path d="M${F(200-B.hipH-6)} 344 Q200 358 ${F(200+B.hipH+6)} 344 L${F(200+B.hipH+6)} 368 Q200 382 ${F(200-B.hipH-6)} 368Z" fill="${darker}" opacity=".55"/>
+   <rect x="186" y="346" width="28" height="22" rx="4" fill="none" stroke="#e8cf9a" stroke-width="3.4"/>
+   <circle cx="${F(200-B.bustH*.52)}" cy="286" r="4" fill="${darker}"/><circle cx="${F(200+B.bustH*.52)}" cy="286" r="4" fill="${darker}"/>
+   <path d="M${F(200-B.hipH-4)} ${hemY-8} Q${F(200-B.hipH*.62)} ${hemY+2} ${F(200-B.hipH*.58)} ${hemY-14} M${F(200+B.hipH+4)} ${hemY-8} Q${F(200+B.hipH*.62)} ${hemY+2} ${F(200+B.hipH*.58)} ${hemY-14}" ${stitch}/>`;
+ }
+ else if(it.cat==="內衣褲"){
+  const{ bustH,waH,hipH,hipY}=B;
+  const cup=s=>{const cx=200+s*bustH*.44;
+   return {d:`M${F(200+s*4)} 238 Q${F(cx)} 262 ${F(200+s*(bustH+2))} 236 Q${F(200+s*(bustH-2))} 200 ${F(cx)} 196 Q${F(200+s*8)} 200 ${F(200+s*4)} 238Z`,
+    box:[Math.min(cx-30,cx+30),192,60,74],sample:s<0?"left":"right"}};
+  const brief={d:`M${F(200-hipH+1)} ${hipY-40} Q200 ${hipY-26} ${F(200+hipH-1)} ${hipY-40}
+    Q${F(200+hipH-4)} ${hipY-2} ${F(200+hipH-22)} ${hipY+13} Q${F(200+20)} ${hipY-2} 200 ${hipY+4}
+    Q${F(200-20)} ${hipY-2} ${F(200-hipH+22)} ${hipY+13} Q${F(200-hipH+4)} ${hipY-2} ${F(200-hipH+1)} ${hipY-40}Z`,
+   box:[200-hipH,hipY-44,hipH*2,62],sample:"bottom"};
+  pieces=[brief,cup(-1),cup(1)];
+  details=`<path d="M${F(200-bustH+8)} 202 L${F(200-bustH+18)} 162 M${F(200+bustH-8)} 202 L${F(200+bustH-18)} 162" stroke="${base}" stroke-width="7" stroke-linecap="round"/>
+   <path d="M${F(200-bustH)} 242 Q200 262 ${F(200+bustH)} 242 L${F(200+waH+4)} 268 Q200 280 ${F(200-waH-4)} 268Z" fill="${base}" stroke="${dark}" stroke-width="1.4"/>
+   <path d="M200 240 L186 230 Q180 242 188 250Z M200 240 L214 230 Q220 242 212 250Z" fill="${dark}" opacity=".8"/>
+   <path d="M${F(200-hipH+1)} ${hipY-38} Q200 ${hipY-24} ${F(200+hipH-1)} ${hipY-38}" ${line}/>`;
+ }
+ else if(it.cat==="鞋靴"){
+  const style=/靴/.test(name)?"boots":((kind==="heels"||/高跟/.test(name))?"heels":"flats");
+  pieces=[shoePiece(B,-1,style),shoePiece(B,1,style)];
+  details=[-1,1].map(s=>{const cx=200+s*B.lc;
+   let h=`<path d="M${F(cx-16*B.lw)} ${B.ankY+50} Q${F(cx)} ${B.ankY+57} ${F(cx+16*B.lw)} ${B.ankY+50}" stroke="${darker}" stroke-width="3.4" fill="none" opacity=".7"/>
+    <ellipse cx="${F(cx-5)}" cy="${B.ankY+40}" rx="7" ry="10" fill="#fff" opacity=".28"/>`;
+   if(style==="heels")h+=`<path d="M${F(cx-13*B.lw)} ${B.ankY+24} Q${F(cx)} ${B.ankY+36} ${F(cx+13*B.lw)} ${B.ankY+24}" ${line}/>
+    <path d="M${F(cx)} ${B.ankY+30} L${F(cx-13)} ${B.ankY+19} Q${F(cx-16)} ${B.ankY+31} ${F(cx-8)} ${B.ankY+36}Z M${F(cx)} ${B.ankY+30} L${F(cx+13)} ${B.ankY+19} Q${F(cx+16)} ${B.ankY+31} ${F(cx+8)} ${B.ankY+36}Z" fill="#fff0f5" stroke="${dark}" stroke-width="1.5"/>
+    <path d="M${F(cx-12*B.lw)} ${B.ankY+56} L${F(cx-9*B.lw)} ${B.ankY+56} L${F(cx-8*B.lw)} ${B.ankY+64} L${F(cx-12*B.lw)} ${B.ankY+64}Z M${F(cx+9*B.lw)} ${B.ankY+56} L${F(cx+12*B.lw)} ${B.ankY+56} L${F(cx+12*B.lw)} ${B.ankY+64} L${F(cx+8*B.lw)} ${B.ankY+64}Z" fill="${darker}"/>`;
+   if(style==="boots")h+=`<path d="M${F(cx-20*B.lw)} ${B.ankY-88} Q${F(cx)} ${B.ankY-95} ${F(cx+20*B.lw)} ${B.ankY-88}" ${line}/>
+    <path d="M${F(cx)} ${B.ankY-84} L${F(cx)} ${B.ankY+18}" ${stitch}/>`;
+   if(style==="flats")h+=`<path d="M${F(cx-14*B.lw)} ${B.ankY+22} Q${F(cx)} ${B.ankY+35} ${F(cx+14*B.lw)} ${B.ankY+22}" ${line}/>`;
+   return h}).join("");
+ }
+ else if(it.cat==="配飾"){
+  front=true;
+  if(kind==="headband"||/髮箍|髮飾|頭飾/.test(name)){
+   details=`<path d="M164 72 Q168 30 200 27 Q232 30 236 72" fill="none" stroke="${dark}" stroke-width="7" stroke-linecap="round"/>
+    ${[0,1,2,3,4,5,6,7,8].map(i=>{const a=Math.PI*(.12+.76*i/8);
+     const x=200+37*Math.cos(a),y=71-43*Math.sin(a);
+     return `<circle cx="${F(x)}" cy="${F(y)}" r="4.6" fill="#fffaf2" stroke="#d9c4a8" stroke-width="1.2"/><circle cx="${F(x-1.4)}" cy="${F(y-1.4)}" r="1.3" fill="#fff"/>`}).join("")}
+    <path d="M232 44 L214 32 Q210 46 220 52Z M232 44 L248 34 Q252 48 240 54Z" fill="#f7c8d8" stroke="#e86a92" stroke-width="1.6"/>
+    <circle cx="232" cy="45" r="4.4" fill="#e86a92"/>`;
+  }else if(/項鍊|項鏈|吊墜/.test(name)){
+   details=`<path d="M184 148 Q200 182 216 148" fill="none" stroke="#c9a45b" stroke-width="2.6"/>
+    <circle cx="200" cy="176" r="6" fill="${base}" stroke="#c9a45b" stroke-width="2"/>
+    <circle cx="198" cy="174" r="1.8" fill="#fff" opacity=".8"/>`;
+  }else if(/耳環|耳釘/.test(name)){
+   details=[-1,1].map(s=>`<circle cx="${200+s*41}" cy="98" r="3.4" fill="${base}" stroke="#c9a45b" stroke-width="1.4"/>
+    <path d="M${200+s*41} 102 L${200+s*41} 114" stroke="#c9a45b" stroke-width="1.8"/>
+    <circle cx="${200+s*41}" cy="119" r="4.6" fill="${base}" stroke="#c9a45b" stroke-width="1.4"/>`).join("");
+  }else{ /* bag hanging at the side, strap over the shoulder */
+   const bx=200+B.hipH+34,by=B.hipY+46,bw=76,bh=94;
+   pieces=[{d:`M${F(bx-bw/2)} ${by} L${F(bx+bw/2)} ${by} L${F(bx+bw/2-6)} ${by+bh} Q${F(bx)} ${by+bh+12} ${F(bx-bw/2+6)} ${by+bh}Z`,
+    box:[bx-bw/2,by,bw,bh+12],sample:"center",wrinkle:false}];
+   details=`<path d="M${F(200+B.shH-18)} 162 Q${F(bx+6)} ${B.hipY-40} ${F(bx+16)} ${by+4}" fill="none" stroke="${dark}" stroke-width="8" stroke-linecap="round"/>
+    <path d="M${F(200+B.shH-18)} 162 Q${F(bx+6)} ${B.hipY-40} ${F(bx+16)} ${by+4}" fill="none" stroke="${base}" stroke-width="4.6" stroke-linecap="round"/>
+    <path d="M${F(bx-bw/2)} ${by} L${F(bx+bw/2)} ${by} L${F(bx+bw/2-3)} ${by+40} Q${F(bx)} ${by+54} ${F(bx-bw/2+3)} ${by+40}Z" fill="${kind==="bag"?"#f2a7c3":dark}" opacity=".92"/>
+    <circle cx="${F(bx)}" cy="${by+46}" r="8" fill="#e8cf9a" stroke="#c9a45b" stroke-width="2.4"/>
+    <path d="M${F(bx)} ${by+72} l5 10 11 1.6 -8 7.6 2 11 -10 -5.4 -10 5.4 2 -11 -8 -7.6 11 -1.6Z" fill="${kind==="bag"?"#f2a7c3":dark}" opacity=".85"/>`;
+  }
+ }
+ return {pieces,details,front,base,dark};
+}
+function renderPiece(it,p,idx,base){
+ const kind=itemKind(it);
+ const cid=("gc-"+it.id+"-"+idx).replace(/[^a-zA-Z0-9_-]/g,"");
+ const[x,y,w,h]=p.box;
+ let img="";
+ if(!kind){
+  let ix,iy,iw,ih;
+  if(p.sample==="left"){iw=w*3.1;ix=x-w*.08;ih=h*1.25;iy=y-h*.1}
+  else if(p.sample==="right"){iw=w*3.1;ix=x-w*2.02;ih=h*1.25;iy=y-h*.1}
+  else if(p.sample==="top"){iw=w*1.5;ix=x-w*.25;ih=h*2.6;iy=y-h*.08}
+  else if(p.sample==="bottom"){iw=w*1.5;ix=x-w*.25;ih=h*2.2;iy=y-h*1.12}
+  else{iw=w*1.7;ix=x-w*.35;ih=h*1.3;iy=y-h*.15}
+  img=`<image href="${it.img}" x="${F(ix)}" y="${F(iy)}" width="${F(iw)}" height="${F(ih)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${cid})"/>`;
+ }
+ const wrinkles=(p.wrinkle===false)?"":[-.28,0,.28].map(t=>
+  `<path d="M${F(x+w*(.5+t))} ${F(y+h*.14)} Q${F(x+w*(.5+t*1.25))} ${F(y+h*.52)} ${F(x+w*(.5+t))} ${F(y+h*.88)}" stroke="rgba(70,30,45,.13)" stroke-width="${Math.max(2.4,w*.045)}" fill="none" stroke-linecap="round"/>
+   <path d="M${F(x+w*(.5+t)+w*.07)} ${F(y+h*.16)} Q${F(x+w*(.5+t*1.25)+w*.07)} ${F(y+h*.52)} ${F(x+w*(.5+t)+w*.07)} ${F(y+h*.86)}" stroke="rgba(255,255,255,.20)" stroke-width="${Math.max(2,w*.038)}" fill="none" stroke-linecap="round"/>`).join("");
+ return `<clipPath id="${cid}"><path d="${p.d}"/></clipPath>
+  <path d="${p.d}" fill="${base}"/>
+  ${img}
+  <g clip-path="url(#${cid})">${wrinkles}${p.inner||""}
+   <path d="${p.d}" fill="url(#cylG)" opacity=".55"/>
+   ${it.tint?`<rect x="${F(x)}" y="${F(y)}" width="${F(w)}" height="${F(h)}" fill="${it.tintColor||"#e88cae"}" opacity="${(it.tint/220).toFixed(3)}" style="mix-blend-mode:color"/>`:""}
+  </g>
+  <path d="${p.d}" fill="none" stroke="rgba(80,40,55,.28)" stroke-width="1.6"/>`;
+}
+function garmentSvg(it,B){
+ B=B||bodyParams();
+ const{pieces,details,front,base}=garmentParts(it,B);
+ const body=pieces.map((p,i)=>renderPiece(it,p,i,base)).join("");
+ return {front,svg:`<g class="garment" data-cat="${it.cat}" data-id="${it.id}" style="filter:${filterCss(it)} drop-shadow(0 3px 3px rgba(90,40,60,.30))">${body}${details}</g>`};
+}
+const GARMENT_ORDER={"內衣褲":1,"下裝":2,"連衣裙":3,"上裝":3,"外搭":4,"鞋靴":5,"配飾":6};
+function garmentLayer(B){
+ const list=worn.map(id=>items.find(i=>i.id===id)).filter(Boolean)
+  .sort((a,b)=>(GARMENT_ORDER[a.cat]||3)-(GARMENT_ORDER[b.cat]||3));
+ let main="",front="";
+ list.forEach(it=>{const g=garmentSvg(it,B);if(g.front)front+=g.svg;else main+=g.svg});
+ return {main,front};
+}
+
 function renderDoll(){
  const d=doll,skin=d.skin,skinD=shade(skin,-30),skinDD=shade(skin,-52),skinL=shade(skin,18);
  const slim=d.slim/100,shH=70*(d.shoulder/100)*Math.sqrt(slim),waH=34*(d.waist/100)*slim,hipH=58*(d.hip/100)*slim,bustH=52*slim;
@@ -480,6 +770,10 @@ function renderDoll(){
   C${200+waH+7} 272 ${200+bustH-3} 256 ${200+bustH} 228
   C${200+bustH+5} 202 ${200+shH+2} 178 ${200+shH} 160
   Q${200+shH-14} 148 213 144 Q200 154 187 144Z`;
+ const B=bodyParams(),garments=garmentLayer(B);
+ const wornCats=worn.map(id=>{const it=items.find(i=>i.id===id);return it&&it.cat});
+ const showBaseTop=!wornCats.some(c=>["上裝","連衣裙","外搭","內衣褲"].includes(c));
+ const showBaseBrief=!wornCats.some(c=>["下裝","連衣裙","內衣褲"].includes(c));
  $("dollHost").innerHTML=`<svg class="doll" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax meet" aria-label="人偶">
  <defs>
   <linearGradient id="skinG" x1="0" x2="1"><stop offset="0" stop-color="${skinD}"/><stop offset=".16" stop-color="${skin}"/><stop offset=".5" stop-color="${skinL}"/><stop offset=".84" stop-color="${skin}"/><stop offset="1" stop-color="${skinD}"/></linearGradient>
@@ -487,10 +781,12 @@ function renderDoll(){
   <linearGradient id="hairG" x1="0" x2="1"><stop offset="0" stop-color="${hcD}"/><stop offset=".28" stop-color="${hc}"/><stop offset=".5" stop-color="${hcL}"/><stop offset=".74" stop-color="${hc}"/><stop offset="1" stop-color="${hcD}"/></linearGradient>
   <linearGradient id="hairV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hc}"/><stop offset=".2" stop-color="${hcL}"/><stop offset=".48" stop-color="${hc}"/><stop offset="1" stop-color="${hcD}"/></linearGradient>
   <radialGradient id="blushG"><stop offset="0" stop-color="${blushCols[d.blush]||"#f0aebb"}" stop-opacity="${d.blush===3?.5:.42}"/><stop offset="1" stop-color="${blushCols[d.blush]||"#f0aebb"}" stop-opacity="0"/></radialGradient>
+  <linearGradient id="cylG" x1="0" x2="1"><stop offset="0" stop-color="rgba(60,25,40,.42)"/><stop offset=".18" stop-color="rgba(255,255,255,.26)"/><stop offset=".48" stop-color="rgba(255,255,255,.05)"/><stop offset=".74" stop-color="rgba(255,255,255,.18)"/><stop offset="1" stop-color="rgba(60,25,40,.44)"/></linearGradient>
   <radialGradient id="faceG" cx=".5" cy=".36" r=".78"><stop offset="0" stop-color="${skinL}"/><stop offset=".62" stop-color="${skin}"/><stop offset="1" stop-color="${skinD}"/></radialGradient>
  </defs>
  <g transform="translate(200 792) scale(1 ${d.height/100}) translate(-200 -792)">
- ${backHair}
+ ${backHair}${sideLocks}
+ <ellipse cx="200" cy="788" rx="86" ry="10" fill="rgba(110,50,75,.28)"/>
  <path d="${legPath(-1)}" fill="url(#skinG)"/><path d="${legPath(1)}" fill="url(#skinGR)"/>
  ${legShade(-1)}${legShade(1)}
  ${footPath(-1)}${footPath(1)}
@@ -506,12 +802,14 @@ function renderDoll(){
  <path d="M${200-bustH+8} 250 Q${200-bustH*0.44} 264 ${200-8} 254 M${200+bustH-8} 250 Q${200+bustH*0.44} 264 ${200+8} 254" stroke="${skinDD}" stroke-width="4" fill="none" opacity=".18" stroke-linecap="round"/>
  <path d="M196 160 Q${200-30} 152 ${200-shH+22} 158 M204 160 Q${200+30} 152 ${200+shH-22} 158" stroke="${skinDD}" stroke-width="2.2" fill="none" opacity=".18" stroke-linecap="round"/>
  <ellipse cx="200" cy="324" rx="2.6" ry="4.4" fill="${skinDD}" opacity=".22"/>
- <path d="M${200-bustH+6} 196 Q${200-bustH*0.45} 216 200 210 Q${200+bustH*0.45} 216 ${200+bustH-6} 196 L${200+waH+6} 300 Q200 312 ${200-waH-6} 300Z" fill="#f6e3e6"/>
+ ${showBaseTop?`<path d="M${200-bustH+6} 196 Q${200-bustH*0.45} 216 200 210 Q${200+bustH*0.45} 216 ${200+bustH-6} 196 L${200+waH+6} 300 Q200 312 ${200-waH-6} 300Z" fill="#f6e3e6"/>
  <path d="M${200-bustH+6} 196 Q${200-bustH*0.45} 216 200 210 Q${200+bustH*0.45} 216 ${200+bustH-6} 196" stroke="#e3b7c2" stroke-width="3.4" fill="none"/>
  <path d="M${200-bustH+12} 198 L${200-bustH+20} 166 M${200+bustH-12} 198 L${200+bustH-20} 166" stroke="#f6e3e6" stroke-width="7" stroke-linecap="round"/>
- <path d="M${200-waH-6} 300 Q200 312 ${200+waH+6} 300" stroke="#e3b7c2" stroke-width="3" fill="none"/>
- <path d="M${200-hipH+3} ${hipY-38} Q200 ${hipY-24} ${200+hipH-3} ${hipY-38} Q${200+hipH-7} ${hipY} ${200+hipH-20} ${hipY+12} Q${200+22} ${hipY-4} 200 ${hipY+2} Q${200-22} ${hipY-4} ${200-hipH+20} ${hipY+12} Q${200-hipH+7} ${hipY} ${200-hipH+3} ${hipY-38}Z" fill="#f6e3e6"/>
- <path d="M${200-hipH+3} ${hipY-36} Q200 ${hipY-22} ${200+hipH-3} ${hipY-36}" stroke="#e3b7c2" stroke-width="4" fill="none"/>
+ <path d="M${200-waH-6} 300 Q200 312 ${200+waH+6} 300" stroke="#e3b7c2" stroke-width="3" fill="none"/>`:""}
+ ${showBaseBrief?`<path d="M${200-hipH+3} ${hipY-38} Q200 ${hipY-24} ${200+hipH-3} ${hipY-38} Q${200+hipH-7} ${hipY} ${200+hipH-20} ${hipY+12} Q${200+22} ${hipY-4} 200 ${hipY+2} Q${200-22} ${hipY-4} ${200-hipH+20} ${hipY+12} Q${200-hipH+7} ${hipY} ${200-hipH+3} ${hipY-38}Z" fill="#f6e3e6"/>
+ <path d="M${200-hipH+3} ${hipY-36} Q200 ${hipY-22} ${200+hipH-3} ${hipY-36}" stroke="#e3b7c2" stroke-width="4" fill="none"/>`:""}
+ ${garments.main}
+ ${handSvg(B,-1)}${handSvg(B,1)}
  ${ears}
  <path d="M200 27 C226 27 240 46 239 76 C238 100 229 115 215 124 C207 130 193 130 185 124 C171 115 162 100 161 76 C160 46 174 27 200 27Z" fill="url(#faceG)"/>
  <ellipse cx="168" cy="94" rx="7" ry="17" fill="${skinD}" opacity=".18"/>
@@ -519,15 +817,11 @@ function renderDoll(){
  <ellipse cx="200" cy="58" rx="21" ry="13" fill="${skinL}" opacity=".4"/>
  <ellipse cx="200" cy="126" rx="9" ry="4.6" fill="${skinD}" opacity=".16"/>
  ${blushSvg}${brow(183,-1)}${brow(217,1)}${eye(183,-1)}${eye(217,1)}${noses[d.nose]}${mouths[expr]}
- <path d="M164 62 Q200 50 236 62 L236 70 Q200 58 164 70Z" fill="${hcDD}" opacity=".1"/>
- ${bangs}${sideLocks}
-  <ellipse cx="200" cy="788" rx="86" ry="10" fill="rgba(110,50,75,.28)"/>
- <path d="M138 210 Q128 330 140 470" stroke="rgba(255,255,255,.35)" stroke-width="7" fill="none" stroke-linecap="round"/>
- <path d="M262 210 Q272 330 260 470" stroke="rgba(120,60,85,.16)" stroke-width="7" fill="none" stroke-linecap="round"/>
+ ${bangs}
+ ${garments.front}
 </g></svg>`;
  $("dollNameLabel").textContent=d.name||"人偶";
  localStorage.setItem("wardrobeDoll",JSON.stringify(d));
- if(typeof renderWorn==="function"&&document.getElementById("wornHost"))renderWorn();
 }
 function seedImg(kind){
  const defs=`<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="rgba(0,0,0,.28)"/><stop offset=".3" stop-color="rgba(255,255,255,.25)"/><stop offset=".6" stop-color="rgba(0,0,0,0)"/><stop offset="1" stop-color="rgba(0,0,0,.3)"/></linearGradient></defs>`;
@@ -539,7 +833,7 @@ function seedImg(kind){
   <path d="M280 100 Q264 148 262 196 Q316 300 342 448 Q312 460 288 464 Q300 318 252 202 Q256 142 270 96Z" fill="rgba(120,30,60,.15)"/>
   <path d="M178 212 Q166 326 150 458 M201 216 Q199 338 197 466 M223 212 Q233 326 251 458" stroke="rgba(255,255,255,.26)" stroke-width="10" fill="none" stroke-linecap="round"/>
   <path d="M160 208 Q146 318 118 452 M241 208 Q256 318 284 452 M189 214 Q184 338 176 462 M213 214 Q218 338 226 462" stroke="rgba(130,35,65,.2)" stroke-width="6" fill="none" stroke-linecap="round"/>
-  <path d="M150 84 Q200 112 250 84 Q244 140 252 188 L148 188 Q156 140 150 84Z" fill="rgba(255,255,255,.16)"/>
+  <path d="M150 84 Q200 112 250 84 Q244 140 252 188 L148 188 Q156 140 150 84Z" fill="rgba(255,255,255,.09)"/>
   <path d="M134 18 Q146 12 158 16 Q200 62 242 16 Q254 12 266 18 L262 34 Q200 84 138 34Z" fill="#fff0f5"/>
   <path d="M138 34 Q200 84 262 34" stroke="#e7b3c6" stroke-width="4" fill="none"/>
   <path d="M140 188 Q200 204 260 188 L264 222 Q200 240 136 222Z" fill="#c95d86"/>
@@ -575,7 +869,7 @@ const SEED_DEFS=[
 async function seedIfNeeded(){
  if(localStorage.getItem("wardrobeSeededV2"))return;
  for(const s of SEED_DEFS){if(items.some(i=>i.name===s.name))continue;
-  const it={id:uid(),name:s.name,cat:s.cat,color:s.color,season:s.season,img:seedImg(s.kind),hue:0,tint:0,tintColor:colorHex(s.color),added:today()};
+  const it={id:uid(),name:s.name,cat:s.cat,color:s.color,season:s.season,img:seedImg(s.kind),kind:s.kind,hue:0,tint:0,tintColor:colorHex(s.color),added:today()};
   await put("items",it);items.push(it)}
  localStorage.setItem("wardrobeSeededV2","1");
  if(!worn.length){const d=items.find(i=>i.name==="粉色碎花洋裝");if(d){worn=[d.id];saveWorn()}}
@@ -583,27 +877,8 @@ async function seedIfNeeded(){
 /* ---------- worn: auto-fit, no dragging ---------- */
 function saveWorn(){localStorage.setItem("wardrobeWorn",JSON.stringify(worn))}
 function filterCss(it){return `hue-rotate(${it.hue||0}deg) saturate(${1+(it.tint||0)/130})`}
-function anchorFor(cat){
- const a=ANCHOR[cat]||ANCHOR["上裝"],d=doll;
- const slimF=Math.sqrt(d.slim/100);
- let fx=1;
- if(a.fit==="top")fx=((d.shoulder+d.waist)/200)*slimF;
- else if(a.fit==="hip")fx=(d.hip/100)*slimF;
- else if(a.fit==="dress")fx=((d.waist+d.hip)/200)*slimF;
- const w=Math.min(96,a.w*fx),hf=d.height/100;
- let h=a.h*hf,t=100-(100-a.t)*hf;
- if(cat==="下裝")h=a.h*hf*(0.82+0.18*(d.leg/100));
- return {l:50-w/2,t,w,h,clip:a.clip,z:a.z};
-}
-function renderWorn(){
- const host=$("wornHost");if(!host)return;host.innerHTML="";
- worn.forEach(id=>{const it=items.find(i=>i.id===id);if(!it)return;
-  const a=anchorFor(it.cat),el=document.createElement("div");el.className="worn";
-  el.style.cssText=`left:${a.l}%;top:${a.t}%;width:${a.w}%;height:${a.h}%;z-index:${a.z}`;
-  el.innerHTML=`<div class="clip" style="clip-path:${a.clip}"><img src="${it.img}" style="filter:${filterCss(it)}" alt=""><div class="shade"></div><div class="edge"></div>${it.tint?`<div class="tintLayer" style="position:absolute;inset:0;background:${it.tintColor||"#e88cae"};opacity:${it.tint/220};mix-blend-mode:color"></div>`:""}</div>`;
-  el.querySelectorAll(".shade,.edge,.tintLayer").forEach(n=>{n.style.webkitMaskImage=`url("${it.img}")`;n.style.maskImage=`url("${it.img}")`});
-  host.appendChild(el)});
-}
+/* garments live inside the doll SVG (correct layering, face always clear) */
+function renderWorn(){renderDoll()}
 function toggleWear(id){
  const it=items.find(i=>i.id===id);if(!it)return;
  if(worn.includes(id)){worn=worn.filter(x=>x!==id)}
@@ -649,8 +924,9 @@ function setDrawer(open,mode){
  drawerOpen=open;if(mode)drawerMode=mode;
  $("drawer").classList.toggle("open",open);
  $("drawerBtn").textContent=open?"▲":"▼";
- ["Clothes","Body","Skin","Hair","Adjust","Save","Upload"].forEach(p=>{
+ ["Clothes","Person","Save","Upload"].forEach(p=>{
   $("panel"+p).hidden=drawerMode!==p.toLowerCase()});
+ $("drawer").classList.toggle("tall",drawerMode==="person");
  document.querySelectorAll("[data-panel]").forEach(b=>b.classList.toggle("on",open&&b.dataset.panel===drawerMode));
  if(drawerMode==="clothes")renderDrawerGrid();
  if(drawerMode==="save")renderOutfits();
@@ -661,6 +937,7 @@ document.querySelectorAll("[data-panel]").forEach(b=>b.onclick=()=>{
  const m=b.dataset.panel;
  if(drawerOpen&&drawerMode===m)setDrawer(false);else setDrawer(true,m);
 });
+$("personDone").onclick=()=>setDrawer(true,"clothes");
 $("randomBtn").onclick=randomOutfit;
 $("undressBtn").onclick=()=>{worn=[];saveWorn();renderWorn();renderDrawerGrid();renderWardrobe();toast("已脫下全部衣物")};
 $("panBtn").onclick=()=>{panMode=!panMode;$("panBtn").classList.toggle("on",panMode);toast(panMode?"左右滑動看衣帽間":"已固定背景");if(!panMode){panX=0;$("bg").style.transform=""}};
@@ -797,15 +1074,8 @@ $("editDelete").onclick=async()=>{
 };
 /* ---------- outfits + calendar ---------- */
 function outfitThumb(){
- const dollSvg=$("dollHost").innerHTML;
- const inner=dollSvg.replace(/^<svg[^>]*>/,"").replace(/<\/svg>$/,"");
- let clips="",imgs="";
- worn.forEach((id,i)=>{const it=items.find(x=>x.id===id);if(!it)return;
-  const a=anchorFor(it.cat),x=a.l*4,y=a.t*8,w=a.w*4,h=a.h*8;
-  const pts=a.clip.replace("polygon(","").replace(")","").split(",").map(p=>{const[px,py]=p.trim().split(/\s+/);return (x+parseFloat(px)/100*w)+","+(y+parseFloat(py)/100*h)}).join(" ");
-  clips+=`<clipPath id="c${i}"><polygon points="${pts}"/></clipPath>`;
-  imgs+=`<image href="${it.img}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${i})"/>`});
- const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800"><rect width="400" height="800" fill="#f9e3ec"/><defs>${clips}</defs>${inner}${imgs}</svg>`;
+ const inner=$("dollHost").innerHTML.replace(/^<svg[^>]*>/,"").replace(/<\/svg>$/,"");
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800"><rect width="400" height="800" fill="#f9e3ec"/>${inner}</svg>`;
  return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
 }
 function renderOutfits(){
@@ -876,18 +1146,6 @@ $("coverBtn").onclick=async()=>{
   const dh=H*0.92,dw=dh/2,dx=(W-dw)/2,dy=H-dh;
   const dollImg=await loadImg("data:image/svg+xml;charset=utf-8,"+encodeURIComponent($("dollHost").innerHTML.replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg"')));
   ctx.drawImage(dollImg,dx,dy,dw,dh);
-  for(const id of worn){const it=items.find(i=>i.id===id);if(!it)continue;
-   const a=anchorFor(it.cat),x=dx+a.l/100*dw,y=dy+a.t/100*dh,w=a.w/100*dw,h=a.h/100*dh;
-   const pts=a.clip.replace("polygon(","").replace(")","").split(",").map(p=>{const[px,py]=p.trim().split(/\s+/);return[x+parseFloat(px)/100*w,y+parseFloat(py)/100*h]});
-   ctx.save();ctx.beginPath();pts.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));ctx.closePath();ctx.clip();
-   const gi=await loadImg(it.img);
-   const gs=Math.max(w/gi.width,h/gi.height);
-   ctx.filter=filterCss(it);
-   ctx.drawImage(gi,x+(w-gi.width*gs)/2,y+(h-gi.height*gs)/2,gi.width*gs,gi.height*gs);
-   ctx.filter="none";
-   const grad=ctx.createLinearGradient(x,0,x+w,0);
-   grad.addColorStop(0,"rgba(0,0,0,.30)");grad.addColorStop(.25,"rgba(255,255,255,.18)");grad.addColorStop(.55,"rgba(0,0,0,0)");grad.addColorStop(1,"rgba(0,0,0,.32)");
-   ctx.fillStyle=grad;ctx.fillRect(x,y,w,h);ctx.restore();}
   ctx.fillStyle="rgba(255,255,255,.92)";ctx.font="bold 40px sans-serif";ctx.textAlign="center";
   ctx.shadowColor="rgba(160,60,100,.6)";ctx.shadowBlur=12;
   ctx.fillText(doll.name||"小雪",W/2,74);
@@ -961,6 +1219,7 @@ renderDrawerCats();
  syncDollControls();renderDoll();renderWorn();renderDrawerGrid();renderWardrobe();renderOutfits();renderCal();
  fitDoll();setTimeout(fitDoll,300);
 })();
+window.WardrobeApp={garmentSvg,garmentParts,bodyParams,renderDoll,renderWorn,toggleWear,randomOutfit,setDrawer,switchView,get doll(){return doll},get worn(){return worn},get items(){return items},get outfits(){return outfits},get calendar(){return calendar}};
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
