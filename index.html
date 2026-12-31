@@ -277,6 +277,65 @@ box-shadow:0 8px 24px rgba(190,90,120,.18)}
 .aiTryImg{width:100%;border-radius:18px;display:block}
 .spin{display:inline-block;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .customSection h3{font-size:16px;font-weight:700;color:var(--pink);margin:20px 0 4px}
+/* ===== 精靈遊戲風：捏臉工坊／調整模式／貼紙去背 ===== */
+.elfTitle{background:linear-gradient(120deg,#7a5fb0,#e75480 55%,#d9a441);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tplRow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 4px}
+.tplCard{background:linear-gradient(165deg,#fff5f7,#f3ecff);border:2px solid var(--border);border-radius:16px;
+padding:10px 4px 8px;color:var(--text);text-align:center;box-shadow:var(--shadow)}
+@media(prefers-color-scheme:dark){.tplCard{background:linear-gradient(165deg,#432b38,#33263f)}}
+.tplCard .tplEmoji{font-size:26px;display:block}
+.tplCard b{font-size:13px;display:block;margin-top:3px;line-height:1.3}
+.tplCard small{font-size:11px;color:var(--muted);display:block;line-height:1.35;margin-top:2px}
+.tplCard:active{border-color:var(--pink)}
+.exprGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:8px 0 4px}
+.exprBtn{background:var(--card2);color:var(--text);border:2px solid transparent;border-radius:14px;
+padding:7px 1px 5px;font-size:11.5px;font-weight:600;line-height:1.3}
+.exprBtn .exprEmoji{font-size:21px;display:block}
+.exprBtn.sel{border-color:var(--pink);background:var(--pinksoft);box-shadow:0 3px 10px rgba(231,84,128,.3)}
+.earSeg{display:flex;gap:8px;margin:8px 0 4px}
+.earSeg button{flex:1;background:var(--card2);color:var(--text);border:2px solid transparent;font-size:15px;padding:11px 4px}
+.earSeg button.sel{border-color:var(--pink);background:var(--pinksoft);color:var(--pink)}
+.bodySliderRow label{display:flex;justify-content:space-between}
+.bodySliderRow label b{color:var(--pink)}
+/* 調整模式 */
+#adjustBtn.adjusting{background:var(--pink);color:#fff}
+.adjustBanner{position:absolute;left:50%;transform:translateX(-50%);top:calc(118px + env(safe-area-inset-top));z-index:9;
+background:rgba(91,58,52,.92);color:#fff;font-size:13px;font-weight:700;padding:7px 16px;border-radius:999px;
+box-shadow:0 6px 18px rgba(90,40,60,.4);white-space:nowrap;pointer-events:none}
+#adjustLayer{position:absolute;inset:0;z-index:5;touch-action:none;cursor:move}
+.adjustFrame{position:absolute;border:2.5px dashed var(--pink);border-radius:10px;pointer-events:none;
+box-shadow:0 0 0 2px rgba(255,255,255,.75),inset 0 0 0 2px rgba(255,255,255,.5)}
+.adjustFrame::after{content:"✥";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+color:var(--pink);font-size:22px;text-shadow:0 1px 4px #fff}
+.adjustPanel{position:absolute;left:10px;right:10px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:9;
+background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);
+border:1px solid var(--glass-border);border-radius:22px;padding:10px 14px 12px;box-shadow:0 12px 34px rgba(150,70,100,.35)}
+.adjustChips{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:8px}
+.adjustChips::-webkit-scrollbar{display:none}
+.adjustChips button{flex:none;background:#fff;color:var(--brown);font-size:13.5px;font-weight:600;padding:7px 14px;
+border:2px solid transparent;box-shadow:0 2px 8px rgba(190,90,120,.16)}
+@media(prefers-color-scheme:dark){.adjustChips button{background:#4a2f3c}}
+.adjustChips button.sel{background:var(--pink);color:#fff;border-color:#fff}
+.adjustSliders{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.adjustSliders label{display:flex;justify-content:space-between}
+.adjustSliders input[type=range]{margin:0;height:28px}
+.adjustBtns{display:flex;gap:8px;margin-top:8px}
+.adjustBtns button{flex:1;padding:10px 4px;font-size:14.5px}
+#spinBtn:disabled{opacity:.4}
+/* 抽屜已穿標記 */
+.ditem{position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.ditem .wornbadge{position:absolute;top:2px;right:2px;z-index:2;background:var(--pink);color:#fff;
+font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;box-shadow:0 2px 8px rgba(231,84,128,.5)}
+.drawertabs button small{opacity:.75;font-weight:500;margin-left:3px}
+.ditem img.stickerImg,.wcard img.stickerImg,.item img.stickerImg,.outfitthumbs img.stickerImg{object-fit:contain}
+/* 貼紙去背預覽 */
+.checker{background:repeating-conic-gradient(#e9e2ea 0% 25%,#ffffff 0% 50%) 50%/22px 22px;border-radius:18px;
+padding:12px;display:flex;align-items:center;justify-content:center;min-height:220px}
+@media(prefers-color-scheme:dark){.checker{background:repeating-conic-gradient(#3a2a36 0% 25%,#2c1f2a 0% 50%) 50%/22px 22px}}
+.checker img{max-width:100%;max-height:300px;object-fit:contain;display:block}
+.stickerSeg{display:flex;gap:8px;margin:12px 0 4px}
+.stickerSeg button{flex:1;background:var(--card2);color:var(--text);border:2px solid transparent;font-size:15px}
+.stickerSeg button.sel{border-color:var(--pink);background:var(--pinksoft);color:var(--pink)}
 </style>
 </head>
 <body data-view="doll">
@@ -309,6 +368,114 @@ box-shadow:0 8px 24px rgba(190,90,120,.18)}
 const CATEGORIES=["上衣","下著","洋裝/連身","外套","內衣褲","鞋子","配件","運動裝備","其他"];
 const COLORS=[["黑色","#222222"],["白色","#f5f5f5"],["灰色","#9a9a9a"],["紅色","#d64545"],["粉色","#f2a7c3"],["橘色","#ef8f3c"],["黃色","#f2c94c"],["綠色","#4caf7d"],["藍色","#4a7fd6"],["紫色","#8e6cc8"],["棕色","#9a6a4a"],["米色","#e3d3b8"],["其他","#bdbdbd"]];
 const OCCASIONS=["日常","上班","約會","運動","正式"];
+/*__PURE_START__*/
+/* 純函數區（不碰 DOM，供單元測試抽取）：表情表、拖曳數學、貼紙去背像素處理 */
+const EXPRESSIONS=[["微笑","🙂"],["大笑","😆"],["眨眼","😉"],["害羞","🥰"],["生氣","😠"],["驚訝","😲"],
+["難過","😢"],["哭泣","😭"],["得意","😏"],["困倦","🥱"],["愛心眼","😍"],["星星眼","🤩"],
+["吐舌","😛"],["嘟嘴","😗"],["冷酷","😎"],["溫柔","☺️"],["戰鬥","⚔️"],["開心","😄"]];
+const clampNum=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+/* 拖曳：offset 單位為 %舞台寬/高（與 overlayStyle 一致），回傳夾限後的新 offset */
+function dragOffset(start,dxPx,dyPx,stageW,stageH){
+  if(!stageW||!stageH)return{offsetX:start.offsetX||0,offsetY:start.offsetY||0};
+  return{offsetX:clampNum((start.offsetX||0)+dxPx/stageW*100,-45,45),
+         offsetY:clampNum((start.offsetY||0)+dyPx/stageH*100,-45,45)};
+}
+function pinchScale(startScale,startDist,curDist){
+  if(!startDist)return startScale||1;
+  return clampNum((startScale||1)*curDist/startDist,0.3,2.5);
+}
+const colorDist=(r1,g1,b1,r2,g2,b2)=>{const dr=r1-r2,dg=g1-g2,db=b1-b2;return Math.sqrt(dr*dr+dg*dg+db*db)};
+/* 去背：從四邊 flood-fill，只移除「與邊界取樣色相近且與邊界連通」的像素（衣服內部同色不誤刪）。
+   tolerance 10–80（UI 滑桿）→ RGB 距離門檻 tolerance*1.6；邊緣依距離做 alpha 羽化。
+   輸入/輸出皆為 RGBA 像素陣列，不依賴 canvas。 */
+function removeBgPixels(src,w,h,tolerance){
+  const out=new Uint8ClampedArray(src);
+  const thr=clampNum(tolerance||40,10,80)*1.6;
+  /* 邊界取樣色（量化去重，最多 28 色） */
+  const samples=[],seen=new Set();
+  const addSample=(x,y)=>{const i=(y*w+x)*4,r=src[i],g=src[i+1],b=src[i+2];
+    const k=((r>>4)<<8)|((g>>4)<<4)|(b>>4);
+    if(!seen.has(k)&&samples.length<28){seen.add(k);samples.push([r,g,b])}};
+  const stepX=Math.max(1,Math.floor(w/24)),stepY=Math.max(1,Math.floor(h/24));
+  for(let x=0;x<w;x+=stepX){addSample(x,0);addSample(x,h-1)}
+  for(let y=0;y<h;y+=stepY){addSample(0,y);addSample(w-1,y)}
+  /* 每像素到最近邊界色的距離 */
+  const dist=new Float32Array(w*h);
+  for(let p=0;p<w*h;p++){const i=p*4;let m=1e9;
+    for(const[r,g,b]of samples){const d=colorDist(src[i],src[i+1],src[i+2],r,g,b);if(d<m)m=d}
+    dist[p]=m}
+  /* flood-fill（stack，避免遞迴爆掉） */
+  const bg=new Uint8Array(w*h),stack=[];
+  const seed=p=>{if(!bg[p]&&dist[p]<=thr){bg[p]=1;stack.push(p)}};
+  for(let x=0;x<w;x++){seed(x);seed((h-1)*w+x)}
+  for(let y=0;y<h;y++){seed(y*w);seed(y*w+w-1)}
+  let removed=0;
+  while(stack.length){const p=stack.pop();removed++;
+    const x=p%w,y=(p/w)|0;
+    if(x>0)seed(p-1);if(x<w-1)seed(p+1);if(y>0)seed(p-w);if(y<h-1)seed(p+w)}
+  /* 套用 alpha：背景全透明；前景邊緣依距離羽化（越接近門檻越半透明） */
+  let minX=w,minY=h,maxX=-1,maxY=-1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x,i=p*4;
+    if(bg[p]){out[i+3]=0;continue}
+    const nearBg=(x>0&&bg[p-1])||(x<w-1&&bg[p+1])||(y>0&&bg[p-w])||(y<h-1&&bg[p+w]);
+    if(nearBg){const f=clampNum((dist[p]-thr)/(thr*0.55),0.18,1);out[i+3]=Math.round(src[i+3]*f)}
+    if(out[i+3]>10){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y}}
+  const bbox=maxX<0?null:{x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1};
+  return{data:out,width:w,height:h,bbox,removed};
+}
+function autoCropPixels(src,w,h,pad){
+  pad=pad==null?6:pad;
+  let minX=w,minY=h,maxX=-1,maxY=-1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)
+    if(src[(y*w+x)*4+3]>10){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y}
+  if(maxX<0)return{data:new Uint8ClampedArray(src),width:w,height:h,bbox:null};
+  const x0=Math.max(0,minX-pad),y0=Math.max(0,minY-pad);
+  const x1=Math.min(w-1,maxX+pad),y1=Math.min(h-1,maxY+pad);
+  const cw=x1-x0+1,ch=y1-y0+1,out=new Uint8ClampedArray(cw*ch*4);
+  for(let y=0;y<ch;y++)out.set(src.subarray(((y+y0)*w+x0)*4,((y+y0)*w+x1+1)*4),y*cw*4);
+  return{data:out,width:cw,height:ch,bbox:{x:x0,y:y0,w:cw,h:ch}};
+}
+/* 貼紙白邊 + 柔影：alpha 形態膨脹出白邊輪廓，影子為下移+模糊的深色輪廓 */
+function stickerOutlinePixels(src,w,h,radius){
+  radius=radius==null?6:radius;
+  const pad=radius+8,nw=w+pad*2,nh=h+pad*2;
+  let mask=new Uint8Array(nw*nh);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)
+    if(src[(y*w+x)*4+3]>24)mask[(y+pad)*nw+x+pad]=1;
+  for(let r=0;r<radius;r++){const prev=mask;mask=new Uint8Array(nw*nh);
+    for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){const p=y*nw+x;
+      if(prev[p]||(x>0&&prev[p-1])||(x<nw-1&&prev[p+1])||(y>0&&prev[p-nw])||(y<nh-1&&prev[p+nw]))mask[p]=1}}
+  /* 影子：輪廓下移 5px 後 box blur */
+  let shadow=new Float32Array(nw*nh);
+  for(let y=0;y<nh-5;y++)for(let x=0;x<nw;x++)if(mask[y*nw+x])shadow[(y+5)*nw+x]=1;
+  for(let pass=0;pass<2;pass++){const prev=shadow;shadow=new Float32Array(nw*nh);
+    for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){let sum=0,n=0;
+      for(let dy=-3;dy<=3;dy+=3)for(let dx=-3;dx<=3;dx+=3){
+        const xx=x+dx,yy=y+dy;if(xx>=0&&xx<nw&&yy>=0&&yy<nh){sum+=prev[yy*nw+xx];n++}}
+      shadow[y*nw+x]=sum/n}}
+  const out=new Uint8ClampedArray(nw*nh*4);
+  for(let p=0;p<nw*nh;p++){const i=p*4,sa=shadow[p]*0.30;
+    if(sa>0.004){out[i]=70;out[i+1]=40;out[i+2]=55;out[i+3]=Math.round(sa*255)}
+    if(mask[p]){out[i]=255;out[i+1]=255;out[i+2]=255;out[i+3]=255}}
+  /* 原圖疊上（source-over） */
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const si=(y*w+x)*4,di=((y+pad)*nw+x+pad)*4;
+    const a=src[si+3]/255;if(a<=0)continue;
+    out[di]=Math.round(src[si]*a+out[di]*(1-a));
+    out[di+1]=Math.round(src[si+1]*a+out[di+1]*(1-a));
+    out[di+2]=Math.round(src[si+2]*a+out[di+2]*(1-a));
+    out[di+3]=Math.max(out[di+3],src[si+3])}
+  return{data:out,width:nw,height:nh};
+}
+function processStickerPixels(src,w,h,opts){
+  opts=opts||{};
+  const cut=removeBgPixels(src,w,h,opts.tolerance==null?40:opts.tolerance);
+  if(!cut.bbox)return{data:cut.data,width:w,height:h,bbox:null,removed:cut.removed};
+  const cropped=autoCropPixels(cut.data,w,h,opts.outline?2:6);
+  if(opts.outline){const o=stickerOutlinePixels(cropped.data,cropped.width,cropped.height,opts.radius);
+    return{data:o.data,width:o.width,height:o.height,bbox:cut.bbox,removed:cut.removed}}
+  return{data:cropped.data,width:cropped.width,height:cropped.height,bbox:cut.bbox,removed:cut.removed};
+}
+/*__PURE_END__*/
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -336,7 +503,7 @@ const dbDel=(s,k)=>tx(s,"readwrite",o=>o.delete(k)).then(r=>{scheduleAutoBackup(
 const kvGet=async k=>{const r=await tx("kv","readonly",o=>o.get(k));return r?r.value:undefined};
 const kvSet=(k,v)=>dbPut("kv",{key:k,value:v});
 let items=[],outfits=[],wardrobes=[],currentWardrobeId=null;
-let doll={name:"獵人",expression:"開心",eyes:"杏眼",eyeSize:100,eyeColor:"#4c3421",brows:"自然",nose:"自然",mouth:"微笑",lipColor:"#b5654d",faceShape:"鵝蛋臉",blush:28,hairStyle:"長髮",hairColor:"#3a2a20",skin:"#f3cfae",height:168,body:48,headgear:"無",facePaint:"條紋",facePaintColor:"#b03a2e",scar:"無",makeup:"自然"};
+let doll={name:"精靈",ears:"精靈耳",expression:"微笑",eyes:"杏眼",eyeSize:100,eyeColor:"#5b8fd6",brows:"彎眉",nose:"小巧",mouth:"微笑",lipColor:"#d98a94",faceShape:"瓜子臉",blush:32,hairStyle:"長髮",hairColor:"#e8e0cc",skin:"#ffe3c9",height:170,body:35,shoulder:92,waist:90,hip:95,leg:108,headgear:"花環",facePaint:"無",facePaintColor:"#b03a2e",scar:"無",makeup:"自然"};
 let settings={apiKey:"",apiBase:"https://api.openai.com/v1",model:"gpt-4o-mini",geminiKey:"",geminiModel:"gemini-2.5-flash-image",fbConfig:"",fbAuto:false,fbLastBackup:"",fbEmail:"",presetsSeeded:false};
 let tryOnPhoto="";
 let wornIds=[];
@@ -370,6 +537,13 @@ function migrateDoll(){
   if(!doll.makeup)doll.makeup="自然";
   doll.eyeSize=Math.max(80,Math.min(125,doll.eyeSize||100));
   doll.blush=Math.max(0,Math.min(80,doll.blush??28));
+  /* 精靈遊戲風新欄位：舊使用者只補預設，不動名字/物品/設定 */
+  if(doll.ears!=="精靈耳"&&doll.ears!=="人類耳")doll.ears="精靈耳";
+  const exprLegacy={"平靜":"溫柔","俏皮":"眨眼"};
+  if(exprLegacy[doll.expression])doll.expression=exprLegacy[doll.expression];
+  if(!EXPRESSIONS.some(([n])=>n===doll.expression))doll.expression="微笑";
+  for(const f of["shoulder","waist","hip","leg"])
+    doll[f]=clampNum(Math.round(+doll[f])||100,80,120);
 }
 const saveDoll=()=>kvSet("doll",doll);
 const saveSettings=()=>kvSet("settings",settings);
@@ -391,9 +565,9 @@ function dollSVG(viewBox="0 0 200 480"){
   const hs=0.86+(doll.height-140)/60*0.28;    // 身高縮放 140–200cm
   const skin=doll.skin,skinD=shade(skin,-9),skinDD=shade(skin,-19),skinL=shade(skin,24);
   const hair=doll.hairColor,hairD=shade(hair,-28),hairL=shade(hair,30);
-  const sw=30+body*0.14;    // 肩半寬 30–44
-  const ww=17+body*0.20;    // 腰半寬 17–37
-  const hw=24+body*0.22;    // 臀半寬 24–46
+  const sw=(30+body*0.14)*((doll.shoulder||100)/100);  // 肩半寬 × 肩寬滑桿
+  const ww=(17+body*0.20)*((doll.waist||100)/100);     // 腰半寬 × 腰圍滑桿
+  const hw=(24+body*0.22)*((doll.hip||100)/100);       // 臀半寬 × 臀圍滑桿
   const bust=5+body*0.05;
   const armW=7.5+body*0.045, thighW=11+body*0.09, calfW=7+body*0.05;
   const cx=100;
@@ -435,7 +609,7 @@ function dollSVG(viewBox="0 0 200 480"){
     if(!open)inner=`<path d="M${ex-6.5} ${eyeY} Q${ex} ${eyeY+3.4} ${ex+6.5} ${eyeY}" stroke="#3a2c26" stroke-width="1.9" fill="none" stroke-linecap="round"/>
       ${[-4,0,4].map(dx=>`<path d="M${ex+dx} ${eyeY+2.6} l${dx*.22} 2.6" stroke="#3a2c26" stroke-width="1.2" stroke-linecap="round"/>`).join("")}`;
     else{
-    const iris=sparkle?"#7a4a21":"#4a3220";
+    const iris=/^#[0-9a-fA-F]{6}$/.test(doll.eyeColor||"")?doll.eyeColor:"#4a3220";
     inner=`<path d="M${ex-6.8} ${eyeY} Q${ex} ${eyeY-5.6} ${ex+6.8} ${eyeY} Q${ex} ${eyeY+4.4} ${ex-6.8} ${eyeY}Z" fill="#fff"/>
     <circle cx="${ex}" cy="${eyeY-.4}" r="${sparkle?3.6:3.1}" fill="${iris}"/>
     <circle cx="${ex}" cy="${eyeY-.4}" r="1.55" fill="#17110d"/>
@@ -482,20 +656,87 @@ function dollSVG(viewBox="0 0 200 480"){
   else if(doll.mouth==="嘟嘴")mouth=`<ellipse cx="${cx}" cy="81.4" rx="4.6" ry="3.9" fill="${lip}"/>
     <ellipse cx="${cx}" cy="81.4" rx="1.9" ry="1.6" fill="${lipD}"/>
     <ellipse cx="${cx-1.4}" cy="79.4" rx="1.7" ry=".9" fill="${lipL}"/>`;
-  const blushOp=Math.min(.85,((doll.blush??40)/100)*(doll.expression==="害羞"?1.45:1));
+  /* ---- 18 種表情（2D fallback：眼/眉/嘴變化；未知表情走舊 eyes/brows/mouth） ---- */
+  const EXPR=doll.expression;
+  const heartEye=ex=>`<path d="M${ex} ${eyeY+4.6} C${ex-7.4} ${eyeY-1.6} ${ex-4.6} ${eyeY-7.2} ${ex} ${eyeY-3.4} C${ex+4.6} ${eyeY-7.2} ${ex+7.4} ${eyeY-1.6} ${ex} ${eyeY+4.6}Z" fill="#e75480"/>`;
+  const starEye=ex=>{let pts="";for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?2.7:6.4;
+      pts+=`${(ex+r*Math.cos(a)).toFixed(1)},${(eyeY+r*Math.sin(a)).toFixed(1)} `}
+    return `<polygon points="${pts}" fill="#e8a91c" stroke="#c98a10" stroke-width=".8"/>`};
+  const arcEye=(ex,happy)=>`<path d="M${ex-6.4} ${eyeY+1.6} Q${ex} ${eyeY+(happy?-5.4:4.8)} ${ex+6.4} ${eyeY+1.6}" stroke="#3a2c26" stroke-width="2.1" fill="none" stroke-linecap="round"/>`;
+  const halfEye=ex=>`<path d="M${ex-6.6} ${eyeY-1} Q${ex} ${eyeY-4.6} ${ex+6.6} ${eyeY-1} Q${ex} ${eyeY+3.8} ${ex-6.6} ${eyeY-1}Z" fill="#fff"/>
+    <circle cx="${ex}" cy="${eyeY+.6}" r="2.9" fill="${/^#[0-9a-fA-F]{6}$/.test(doll.eyeColor||"")?doll.eyeColor:"#4a3220"}"/><circle cx="${ex}" cy="${eyeY+.6}" r="1.4" fill="#17110d"/>
+    <path d="M${ex-6.8} ${eyeY-1.2} Q${ex} ${eyeY-5.4} ${ex+6.8} ${eyeY-1.2}" stroke="#2e211b" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  const tearDrops=`<path d="M${cx-13.5} ${eyeY+6} q-2.6 5 0 7.4 q2.6-2.4 0-7.4Z" fill="#7fc4e8"/>
+    <path d="M${cx+13.5} ${eyeY+6} q-2.6 5 0 7.4 q2.6-2.4 0-7.4Z" fill="#7fc4e8"/>`;
+  const exprEyes={
+    "微笑":()=>eye(cx-eyeDX,true,false,true)+eye(cx+eyeDX,true,false,true),
+    "大笑":()=>arcEye(cx-eyeDX,true)+arcEye(cx+eyeDX,true),
+    "眨眼":()=>eye(cx-eyeDX,true)+arcEye(cx+eyeDX,true),
+    "害羞":()=>eye(cx-eyeDX,true,false,true)+eye(cx+eyeDX,true,false,true),
+    "生氣":()=>halfEye(cx-eyeDX)+halfEye(cx+eyeDX),
+    "驚訝":()=>eye(cx-eyeDX,true,true)+eye(cx+eyeDX,true,true),
+    "難過":()=>halfEye(cx-eyeDX)+halfEye(cx+eyeDX),
+    "哭泣":()=>arcEye(cx-eyeDX,false)+arcEye(cx+eyeDX,false)+tearDrops,
+    "得意":()=>halfEye(cx-eyeDX)+halfEye(cx+eyeDX),
+    "困倦":()=>arcEye(cx-eyeDX,false)+arcEye(cx+eyeDX,false),
+    "愛心眼":()=>heartEye(cx-eyeDX)+heartEye(cx+eyeDX),
+    "星星眼":()=>starEye(cx-eyeDX)+starEye(cx+eyeDX),
+    "吐舌":()=>arcEye(cx-eyeDX,true)+eye(cx+eyeDX,true),
+    "嘟嘴":()=>eye(cx-eyeDX,true,false,true)+eye(cx+eyeDX,true,false,true),
+    "冷酷":()=>halfEye(cx-eyeDX)+halfEye(cx+eyeDX),
+    "溫柔":()=>eye(cx-eyeDX,true,false,true)+eye(cx+eyeDX,true,false,true),
+    "戰鬥":()=>halfEye(cx-eyeDX)+halfEye(cx+eyeDX),
+    "開心":()=>arcEye(cx-eyeDX,true)+arcEye(cx+eyeDX,true)};
+  const browExpr=(bx,flip)=>{const s=flip?-1:1;
+    if(EXPR==="生氣"||EXPR==="戰鬥")return `<path d="M${bx-7.4*s} 42.6 L${bx+6.6*s} 47.8" stroke="${browC}" stroke-width="2.7" stroke-linecap="round"/>`;
+    if(EXPR==="難過"||EXPR==="哭泣")return `<path d="M${bx-7.4*s} 47.4 Q${bx} 41.6 ${bx+7*s} 43.4" stroke="${browC}" stroke-width="2.3" fill="none" stroke-linecap="round"/>`;
+    if(EXPR==="驚訝")return `<path d="M${bx-7.2*s} 41.8 Q${bx} 37.8 ${bx+7.2*s} 41.4" stroke="${browC}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+    if(EXPR==="冷酷")return `<path d="M${bx-7.4*s} 44.6 L${bx+7.4*s} 44.2" stroke="${browC}" stroke-width="2.6" stroke-linecap="round"/>`;
+    if(EXPR==="困倦")return `<path d="M${bx-7.2*s} 45.8 Q${bx} 43.6 ${bx+7.2*s} 45.6" stroke="${browC}" stroke-width="2.1" fill="none" stroke-linecap="round" opacity=".85"/>`;
+    if(EXPR==="得意"&&flip)return `<path d="M${bx-7.2*s} 41.6 Q${bx} 38.4 ${bx+7.2*s} 41" stroke="${browC}" stroke-width="2.3" fill="none" stroke-linecap="round"/>`;
+    return brow(bx,flip)};
+  const mouthSmile=(w,open)=>`<path d="M${cx-w} 79.6 Q${cx-w*.45} 76.9 ${cx} 78.4 Q${cx+w*.45} 76.9 ${cx+w} 79.6 Q${cx+w*.52} ${open} ${cx} ${open+.3} Q${cx-w*.52} ${open} ${cx-w} 79.6Z" fill="${lip}"/>
+    <path d="M${cx-w} 79.6 Q${cx} 82.2 ${cx+w} 79.6" stroke="${lipD}" stroke-width="1.3" fill="none"/>`;
+  const mouthOpen=(w,bot)=>`<path d="M${cx-w} 78.8 Q${cx} 76.4 ${cx+w} 78.8 Q${cx+w*.8} ${bot} ${cx} ${bot+.8} Q${cx-w*.8} ${bot} ${cx-w} 78.8Z" fill="#7c3532"/>
+    <path d="M${cx-w*.88} 79.2 Q${cx} 77.2 ${cx+w*.88} 79.2 L${cx+w*.78} 82.4 Q${cx} 80.8 ${cx-w*.78} 82.4Z" fill="#fff"/>
+    <path d="M${cx-w} 78.8 Q${cx} 76.2 ${cx+w} 78.8" stroke="${lipD}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+  const exprMouth={
+    "微笑":()=>mouthSmile(8.6,85.6),"溫柔":()=>mouthSmile(7.4,84.6),
+    "大笑":()=>mouthOpen(9.4,89.6),"開心":()=>mouthOpen(8.8,88.8),
+    "眨眼":()=>mouthSmile(8,85.8),"害羞":()=>mouthSmile(5.6,83.6),
+    "生氣":()=>`<path d="M${cx-6.4} 84.6 Q${cx} 80.4 ${cx+6.4} 84.6" stroke="${lipD}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+    "驚訝":()=>`<ellipse cx="${cx}" cy="82.6" rx="4.4" ry="5.6" fill="#7c3532"/><ellipse cx="${cx}" cy="85.6" rx="2.7" ry="2.2" fill="#c96a68"/>`,
+    "難過":()=>`<path d="M${cx-6.8} 85 Q${cx} 80.8 ${cx+6.8} 85" stroke="${lipD}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
+    "哭泣":()=>mouthOpen(7.6,89.8),
+    "得意":()=>`<path d="M${cx-6.6} 82.4 Q${cx+1} 85.6 ${cx+8.2} 79.8" stroke="${lipD}" stroke-width="2.3" fill="none" stroke-linecap="round"/>`,
+    "困倦":()=>`<ellipse cx="${cx}" cy="82.8" rx="4.8" ry="4.2" fill="#7c3532"/><ellipse cx="${cx}" cy="84.8" rx="3" ry="1.9" fill="#c96a68"/>
+      <text x="${cx+17}" y="38" font-size="11" font-weight="700" fill="#8e6cc8">z</text><text x="${cx+23}" y="29" font-size="14" font-weight="700" fill="#8e6cc8">Z</text>`,
+    "愛心眼":()=>mouthSmile(7.6,85.2),"星星眼":()=>mouthOpen(8.2,88.2),
+    "吐舌":()=>mouthSmile(8,84.4)+`<path d="M${cx-3.6} 83.4 L${cx-3.6} 90.4 Q${cx} 93.4 ${cx+3.6} 90.4 L${cx+3.6} 83.4Z" fill="#ef8fa5"/><path d="M${cx} 84.6 L${cx} 90.6" stroke="#d96a8d" stroke-width="1.2"/>`,
+    "嘟嘴":()=>`<ellipse cx="${cx}" cy="81.4" rx="4.6" ry="3.9" fill="${lip}"/><ellipse cx="${cx}" cy="81.4" rx="1.9" ry="1.6" fill="${lipD}"/><ellipse cx="${cx-1.4}" cy="79.4" rx="1.7" ry=".9" fill="${lipL}"/>`,
+    "冷酷":()=>`<path d="M${cx-6.8} 81.8 L${cx+6.8} 81.8" stroke="${lipD}" stroke-width="2.3" stroke-linecap="round"/>`,
+    "戰鬥":()=>`<rect x="${cx-7.6}" y="78.6" width="15.2" height="6.4" rx="2.6" fill="#fff" stroke="${lipD}" stroke-width="1.5"/>
+      <path d="M${cx-3.8} 78.6 L${cx-3.8} 85 M${cx} 78.6 L${cx} 85 M${cx+3.8} 78.6 L${cx+3.8} 85 M${cx-7.6} 81.8 L${cx+7.6} 81.8" stroke="#cbb" stroke-width="1"/>`};
+  const hasExpr=!!exprEyes[EXPR];
+  const faceEyes=hasExpr?exprEyes[EXPR]():eyes;
+  const faceBrows=hasExpr?(browExpr(cx-eyeDX,false)+browExpr(cx+eyeDX,true)):brows;
+  const faceMouth=hasExpr?exprMouth[EXPR]():mouth;
+  const blushOp=Math.min(.85,((doll.blush??40)/100)*(EXPR==="害羞"||EXPR==="愛心眼"?1.5:1));
   const paintC=/^#[0-9a-fA-F]{6}$/.test(doll.facePaintColor||"")?doll.facePaintColor:"#b03a2e";
-  const paintSVG=doll.facePaint==="條紋"?`<path d="M${cx+9} 62 L${cx+20} 70 M${cx+8} 68 L${cx+18} 75" stroke="${paintC}" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>`
-    :doll.facePaint==="圖騰"?`<path d="M${cx-14} 42 Q${cx} 36 ${cx+14} 42 M${cx-18} 62 L${cx-13} 72 M${cx+18} 62 L${cx+13} 72" stroke="${paintC}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".9"/><circle cx="${cx}" cy="40" r="2.2" fill="${paintC}"/>`
-    :doll.facePaint==="眼罩紋"?`<path d="M${cx-20} 47 Q${cx} 42 ${cx+20} 47 M${cx-19} 63 Q${cx} 68 ${cx+19} 63" stroke="${paintC}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>`
-    :doll.facePaint==="戰紋"?`<path d="M${cx+8} 58 L${cx+15} 72 M${cx+13} 57 L${cx+20} 70 M${cx+18} 58 L${cx+24} 68" stroke="${paintC}" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>`:"";
+  const paintSVG=doll.facePaint==="條紋"?`<path d="M${cx+9} 62 L${cx+20} 70 M${cx+8} 68 L${cx+18} 75" stroke="${paintC}" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>`
+    :doll.facePaint==="圖騰"?`<path d="M${cx-14} 42 Q${cx} 36 ${cx+14} 42 M${cx-18} 62 L${cx-13} 72 M${cx+18} 62 L${cx+13} 72" stroke="${paintC}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".9"/><circle cx="${cx}" cy="40" r="2.2" fill="${paintC}"/>`
+    :doll.facePaint==="眼罩紋"?`<path d="M${cx-20} 47 Q${cx} 42 ${cx+20} 47 M${cx-19} 63 Q${cx} 68 ${cx+19} 63" stroke="${paintC}" stroke-width="1.9" fill="none" stroke-linecap="round" opacity=".9"/>`
+    :doll.facePaint==="戰紋"?`<path d="M${cx+8} 58 L${cx+15} 72 M${cx+13} 57 L${cx+20} 70 M${cx+18} 58 L${cx+24} 68" stroke="${paintC}" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>`:"";
   const scarSVG=doll.scar==="臉頰"?`<path d="M${cx+11} 60 L${cx+18} 74" stroke="#c98a7a" stroke-width="1.8" stroke-linecap="round"/>`
     :doll.scar==="額頭"?`<path d="M${cx-12} 40 L${cx+6} 38" stroke="#c98a7a" stroke-width="1.8" stroke-linecap="round"/>`
     :doll.scar==="下巴"?`<path d="M${cx+4} 84 L${cx+8} 90" stroke="#c98a7a" stroke-width="1.8" stroke-linecap="round"/>`:"";
   const face=`<ellipse cx="${cx-16.5}" cy="68" rx="7.5" ry="4.6" fill="#ef9a8e" opacity="${blushOp}"/>
   <ellipse cx="${cx+16.5}" cy="68" rx="7.5" ry="4.6" fill="#ef9a8e" opacity="${blushOp}"/>
-  ${brows}${eyes}${nose}${mouth}${paintSVG}${scarSVG}`;
+  ${faceBrows}${faceEyes}${nose}${faceMouth}${paintSVG}${scarSVG}`;
   /* ---- 身體 ---- */
-  const shoulderY=112,waistY=178,hipY=222,kneeY=332,ankleY=450;
+  const shoulderY=112,waistY=178,hipY=222;
+  const legF=0.85+0.15*((doll.leg||100)/100);          // 腿長滑桿（壓縮映射避免超出畫布）
+  const kneeY=hipY+(332-hipY)*legF,ankleY=hipY+(450-hipY)*legF;
   const arm=(s)=>{ // s=-1 左, +1 右
     const sx=cx+s*(sw-3),ex=cx+s*(sw+8),wx=cx+s*(hw+5);
     return `<path d="M${sx} ${shoulderY+4} Q${ex} 176 ${wx} 240" stroke="url(#skinGrad)" stroke-width="${armW*1.72}" fill="none" stroke-linecap="round"/>
@@ -538,9 +779,15 @@ function dollSVG(viewBox="0 0 200 480"){
     "瓜子臉":`M${cx-24} 46 Q${cx-25} 14 ${cx} 13 Q${cx+25} 14 ${cx+24} 46 Q${cx+22} 70 ${cx+9} 86 Q${cx} 95 ${cx-9} 86 Q${cx-22} 70 ${cx-24} 46Z`,
     "方臉":`M${cx-25} 46 Q${cx-26} 14 ${cx} 13 Q${cx+26} 14 ${cx+25} 46 Q${cx+25} 74 ${cx+17} 87 L${cx-17} 87 Q${cx-25} 74 ${cx-25} 46Z`};
   const earX=doll.faceShape==="圓臉"?27.5:25.5;
-  const head=`<path d="${facePaths[doll.faceShape]||facePaths["鵝蛋臉"]}" fill="url(#faceGrad)"/>
-  <ellipse cx="${cx-earX}" cy="56" rx="3.6" ry="6.4" fill="${skinD}"/>
-  <ellipse cx="${cx+earX}" cy="56" rx="3.6" ry="6.4" fill="${skinD}"/>`;
+  const elfEar=s=>`<path d="M${cx+s*(earX-3)} 44 Q${cx+s*(earX+13)} 36 ${cx+s*(earX+23)} 26
+      Q${cx+s*(earX+12)} 50 ${cx+s*(earX-2)} 66 Q${cx+s*(earX-6)} 55 ${cx+s*(earX-3)} 44Z" fill="${skin}"/>
+    <path d="M${cx+s*(earX+1)} 47 Q${cx+s*(earX+11)} 41 ${cx+s*(earX+17)} 33
+      Q${cx+s*(earX+10)} 49 ${cx+s*(earX+1)} 59Z" fill="#ef9a8e" opacity=".65"/>`;
+  const earsSVG=doll.ears==="人類耳"
+    ?`<ellipse cx="${cx-earX}" cy="56" rx="3.6" ry="6.4" fill="${skinD}"/>
+      <ellipse cx="${cx+earX}" cy="56" rx="3.6" ry="6.4" fill="${skinD}"/>`
+    :elfEar(-1)+elfEar(1);
+  const head=`${earsSVG}<path d="${facePaths[doll.faceShape]||facePaths["鵝蛋臉"]}" fill="url(#faceGrad)"/>`;
   return `<svg viewBox="${viewBox}" role="img" aria-label="人偶 ${esc(doll.name)}">
   <defs>
     <linearGradient id="skinGrad" x1="0" x2="1">
@@ -579,17 +826,23 @@ const POS={
  "配件":{l:126,w:66,y:228,h:66,op:"50% 0%"},
  "運動裝備":{l:40,w:120,y:102,h:110,op:"50% 0%"},
  "其他":{l:56,w:88,y:140,h:110,op:"50% 50%"}};
-function overlayStyle(i){
+function overlayBox(i){ // 回傳衣物在舞台上的 % 框（調整模式虛線框共用）
   const p=POS[i.category]||POS["其他"],sc=i.scale||1;
   const hs=0.86+(doll.height-140)/60*0.28;              // 與 dollSVG 相同的身高縮放（繞腳底472）
   const wf=0.88+(doll.body||45)*0.0027;                 // 身形越豐腴衣物略寬
   const w=p.w*wf*sc, cx=p.l+p.w/2+(i.offsetX||0)*2;     // offsetX 單位：%舞台寬 -> viewBox 單位 x2
   const topY=472+(p.y-472)*hs+(i.offsetY||0)*4.8;       // offsetY 單位：%舞台高 -> x4.8
   const h=p.h*hs*sc*(i.scaleY||1);
-  const f=n=>n.toFixed(2);
-  return `left:${f((cx-w/2)/2)}%;top:${f(topY/4.8)}%;width:${f(w/2)}%;height:${f(h/4.8)}%;`+
-    `object-fit:${i.preset?"fill":"contain"};object-position:${p.op};z-index:${LAYER[i.category]||3};filter:hue-rotate(${i.hue||0}deg)`;
+  return{left:(cx-w/2)/2,top:topY/4.8,width:w/2,height:h/4.8,op:p.op};
 }
+function overlayStyle(i){
+  const b=overlayBox(i),f=n=>n.toFixed(2);
+  return `left:${f(b.left)}%;top:${f(b.top)}%;width:${f(b.width)}%;height:${f(b.height)}%;`+
+    `object-fit:${i.preset?"fill":"contain"};object-position:${b.op};z-index:${LAYER[i.category]||3};`+
+    `transform:rotate(${i.rotation||0}deg);transform-origin:50% 50%;`+
+    `filter:hue-rotate(${i.hue||0}deg)${i.sticker?" drop-shadow(0 4px 6px rgba(120,60,90,.35))":""}`;
+}
+const stickerCls=i=>i.sticker?' class="stickerImg"':"";
 function stageInner(){
   const overlays=wornIds.map(itemById).filter(Boolean)
     .sort((a,b)=>(LAYER[a.category]||3)-(LAYER[b.category]||3))
@@ -601,11 +854,11 @@ function dollHTML(){
   return dollStageHTML()+
   `<p style="text-align:center;margin:8px 0 0"><b>${esc(doll.name)}</b> <span class="muted">${doll.height} cm</span></p>`;
 }
-function thumbs(ids){return `<div class="outfitthumbs">${ids.map(itemById).filter(Boolean).map(i=>`<img src="${i.image}" alt="${esc(i.name)}" title="${esc(i.name)}" style="filter:hue-rotate(${i.hue||0}deg)">`).join("")}</div>`}
+function thumbs(ids){return `<div class="outfitthumbs">${ids.map(itemById).filter(Boolean).map(i=>`<img${stickerCls(i)} src="${i.image}" alt="${esc(i.name)}" title="${esc(i.name)}" style="filter:hue-rotate(${i.hue||0}deg)">`).join("")}</div>`}
 function itemCard(i){
   const c=cpw(i);
   return `<div class="item ${wornIds.includes(i.id)?"worn":""}" data-item="${i.id}">
-    <img src="${i.image}" alt="${esc(i.name)}" style="filter:hue-rotate(${i.hue||0}deg)">
+    <img${stickerCls(i)} src="${i.image}" alt="${esc(i.name)}" style="filter:hue-rotate(${i.hue||0}deg)">
     <div class="meta"><b>${esc(i.name)}</b>${esc(i.category)}・${esc(i.color)}<br>穿 ${i.wearCount||0} 次${c?`・CPW ${money(c)}`:""}</div></div>`;
 }
 function emptyState(){
@@ -650,15 +903,23 @@ const catLabelOf=i=>(CATMAP.find(([,cs])=>cs.includes(i.category))||["其他"])[
 const seasonOf=i=>i.season||"四季";
 const colorHex=n=>(COLORS.find(c=>c[0]===n)||["","#cbb"])[1];
 let drawerOpen=false,drawerCat="上裝",panX=50;
+let adjustMode=false,adjustId=null;   // 調整模式：拖曳移動／雙指縮放已穿單品
+let suppressDrawerClickUntil=0;       // 長按進調整後抑制隨後的 click
 let calCursor=null,calSelected=todayStr();
 function renderDoll(){
   const el=document.getElementById("view-doll");
   const pool=myItems();
   const drawerItems=pool.filter(i=>catLabelOf(i)===drawerCat);
-  el.innerHTML=`<div class="roomScene ${drawerOpen?"drawer-open":""}" id="roomScene">
+  const wornItems=wornIds.map(itemById).filter(Boolean);
+  if(adjustMode&&!wornItems.length)adjustMode=false;
+  if(adjustMode&&!wornItems.some(i=>i.id===adjustId))adjustId=wornItems[0].id;
+  const adjItem=adjustMode?itemById(adjustId):null;
+  const adjBox=adjItem?overlayBox(adjItem):null;
+  el.innerHTML=`<div class="roomScene ${drawerOpen?"drawer-open":""} ${adjustMode?"adjust-mode":""}" id="roomScene">
     <div class="bg" id="roomBg" style="background-position:${panX}% 40%"></div>
     <div class="pinkwash"></div>
-    <button class="pillbtn leftbtn" id="adjustBtn">調整</button>
+    <button class="pillbtn leftbtn ${adjustMode?"adjusting":""}" id="adjustBtn">${adjustMode?"✓ 完成調整":"✥ 調整"}</button>
+    ${adjustMode?`<div class="adjustBanner">✥ 調整模式：拖曳移動「${esc(adjItem.name)}」・雙指縮放</div>`:""}
     <div class="sidebtns">
       <button class="pillbtn" id="randomBtn2">隨機搭</button>
       <button class="pillbtn" id="undressBtn">脫下</button>
@@ -668,21 +929,39 @@ function renderDoll(){
       <button class="pillbtn pink" id="saveCoverBtn">存封面</button>
     </div>
     <div class="groundshadow"></div>
-    <div class="stage"><div id="doll3dWrap"></div></div>
+    <div class="stage"><div id="doll3dWrap"></div>
+      ${adjustMode?`<div id="adjustLayer"><div class="adjustFrame" id="adjustFrame"
+        style="left:${adjBox.left.toFixed(2)}%;top:${adjBox.top.toFixed(2)}%;width:${adjBox.width.toFixed(2)}%;height:${adjBox.height.toFixed(2)}%;transform:rotate(${adjItem.rotation||0}deg)"></div></div>`:""}
+    </div>
+    ${adjustMode?`<div class="adjustPanel">
+      <div class="adjustChips">${wornItems.map(i=>`<button data-adjchip="${i.id}" class="${i.id===adjustId?"sel":""}">${esc(i.name)}</button>`).join("")}</div>
+      <div class="adjustSliders">
+        <div><label>大小 <b id="adjScaleVal">${Math.round((adjItem.scale||1)*100)}%</b></label>
+        <input type="range" id="adjScale" min="0.3" max="2.5" step="0.02" value="${adjItem.scale||1}"></div>
+        <div><label>旋轉 <b id="adjRotVal">${Math.round(adjItem.rotation||0)}°</b></label>
+        <input type="range" id="adjRot" min="-45" max="45" step="1" value="${adjItem.rotation||0}"></div>
+      </div>
+      <div class="adjustBtns">
+        <button class="secondary" id="adjReset">↺ 重置位置</button>
+        <button class="secondary" id="adjSliders">滑桿微調</button>
+        <button id="adjDone">完成</button>
+      </div>
+    </div>`:""}
     <div class="roomBottom">
       <div class="rowbtns">
-        <button class="circbtn" id="spinBtn" aria-label="360 度自動旋轉">360°</button>
+        <button class="circbtn" id="spinBtn" aria-label="360 度自動旋轉" ${adjustMode?"disabled":""}>360°</button>
         <button class="circbtn white" id="drawerBtn" aria-label="打開衣物抽屜">${drawerOpen?"▲":"▼"}</button>
       </div>
-      <span class="panhint">拖曳旋轉 360° 展示・雙指縮放・${esc(doll.name)} ${doll.height}cm${wornIds.length?`・已穿 ${wornIds.length} 件`:""}</span>
+      <span class="panhint">${adjustMode?"調整中：360° 旋轉已停用，拖曳人偶移動單品":`拖曳旋轉 360° 展示・雙指縮放・${esc(doll.name)} ${doll.height}cm${wornIds.length?`・已穿 ${wornIds.length} 件`:""}`}</span>
     </div>
     <div class="drawer" id="clothDrawer">
       <div class="grab"></div>
       <button class="drawerclose" id="drawerClose" aria-label="收起抽屜">${esc((doll.name||"衣").slice(0,1))}</button>
-      <div class="drawertabs">${CATMAP.map(([label])=>`<button data-dcat="${label}" class="${label===drawerCat?"active":""}">${label}</button>`).join("")}</div>
+      <div class="drawertabs">${CATMAP.map(([label])=>`<button data-dcat="${label}" aria-pressed="${label===drawerCat}" class="${label===drawerCat?"active":""}">${label}<small>${pool.filter(i=>catLabelOf(i)===label).length}</small></button>`).join("")}</div>
       ${drawerItems.length?`<div class="drawergrid">${drawerItems.map(i=>`
-        <button class="ditem ${wornIds.includes(i.id)?"sel":""}" data-drawer="${i.id}">
-          <span class="tile" style="display:block"><img src="${i.image}" alt="${esc(i.name)}" style="filter:hue-rotate(${i.hue||0}deg)"></span>
+        <button class="ditem ${wornIds.includes(i.id)?"sel":""}" data-drawer="${i.id}" aria-pressed="${wornIds.includes(i.id)}" title="點一下穿上/脫下，長按調整位置">
+          ${wornIds.includes(i.id)?`<span class="wornbadge">✓ 穿著中</span>`:""}
+          <span class="tile" style="display:block"><img${stickerCls(i)} src="${i.image}" alt="${esc(i.name)}" style="filter:hue-rotate(${i.hue||0}deg)"></span>
           <span>${esc(i.name)}</span></button>`).join("")}</div>`
       :`<div class="empty"><p class="muted">${pool.length?`「${drawerCat}」還沒有單品，去衣櫃加一件吧。`:"衣櫃還是空的，上傳第一件衣服就能開始換裝。"}</p>
         <div class="row" style="justify-content:center"><button class="small" id="drawerAdd">+ 加衣服</button>
@@ -694,23 +973,115 @@ function renderDoll(){
   on("drawerClose",()=>{drawerOpen=false;renderDoll()});
   on("drawerAdd",()=>{drawerOpen=false;switchView("items")});
   on("drawerPresets",async()=>{await seedPresets();renderAll();toast("已加入 3 套預設穿搭，可隨時刪除")});
-  on("spinBtn",()=>{const on2=window.toggleDoll3DAuto?toggleDoll3DAuto():false;
+  on("spinBtn",()=>{if(adjustMode)return toast("調整模式中，先按「完成調整」再旋轉");
+    const on2=window.toggleDoll3DAuto?toggleDoll3DAuto():false;
     const b=document.getElementById("spinBtn");if(b)b.classList.toggle("on",on2);
     toast(on2?"360° 自動旋轉中，再按一次停止":"已停止自動旋轉，拖曳也能轉")});
   on("randomBtn2",()=>{if(!pool.length)return toast("衣櫃是空的，先加衣服或加入預設穿搭");const r=randomOutfit();if(r)wearIds(r.ids)});
   on("undressBtn",async()=>{wornIds=[];await saveWorn();renderAll();toast("已全部脫下")});
   on("bodyBtn",()=>openDollSheet("face"));
   on("aiTryBtn",()=>openAiTryOn(wornIds));
-  on("adjustBtn",openAdjustSheet);
+  on("adjustBtn",()=>{
+    if(adjustMode){adjustMode=false;renderDoll();return}
+    if(!wornItems.length)return toast("先穿上單品，再來調整位置");
+    adjustMode=true;drawerOpen=false;adjustId=wornItems[wornItems.length-1].id;renderDoll();
+  });
   on("saveSetBtn",()=>saveOutfitPrompt(wornIds));
   on("saveCoverBtn",saveCover);
   el.querySelectorAll("[data-dcat]").forEach(b=>b.onclick=()=>{drawerCat=b.dataset.dcat;renderDoll()});
-  el.querySelectorAll("[data-drawer]").forEach(n=>n.onclick=async()=>{
-    const id=n.dataset.drawer;
-    wornIds=wornIds.includes(id)?wornIds.filter(x=>x!==id):[...wornIds,id];
-    await saveWorn();renderAll();
+  el.querySelectorAll("[data-drawer]").forEach(n=>{
+    let pressTimer=null;
+    n.addEventListener("pointerdown",()=>{pressTimer=setTimeout(async()=>{
+      suppressDrawerClickUntil=Date.now()+600;
+      const id=n.dataset.drawer;
+      if(!wornIds.includes(id)){wornIds=[...wornIds,id];await saveWorn()}
+      adjustMode=true;drawerOpen=false;adjustId=id;renderAll();
+      toast("✥ 調整模式：拖曳移動單品");
+    },550)});
+    ["pointerup","pointerleave","pointercancel"].forEach(ev=>
+      n.addEventListener(ev,()=>clearTimeout(pressTimer)));
+    n.onclick=async()=>{
+      if(Date.now()<suppressDrawerClickUntil)return;
+      const id=n.dataset.drawer;
+      wornIds=wornIds.includes(id)?wornIds.filter(x=>x!==id):[...wornIds,id];
+      await saveWorn();renderAll();
+    };
   });
+  if(adjustMode)bindAdjustControls();
   if(window.mountDoll3D)mountDoll3D();
+}
+/* 調整模式控制：拖曳移動、雙指 pinch 縮放、滑桿大小/旋轉、重置；即時更新不重繪整個場景 */
+function syncAdjustUI(){
+  const i=itemById(adjustId);if(!i)return;
+  const frame=document.getElementById("adjustFrame");
+  if(frame){const b=overlayBox(i);
+    frame.style.left=b.left+"%";frame.style.top=b.top+"%";
+    frame.style.width=b.width+"%";frame.style.height=b.height+"%";
+    frame.style.transform=`rotate(${i.rotation||0}deg)`}
+  const sv=document.getElementById("adjScaleVal"),rv=document.getElementById("adjRotVal");
+  if(sv)sv.textContent=Math.round((i.scale||1)*100)+"%";
+  if(rv)rv.textContent=Math.round(i.rotation||0)+"°";
+  const ss=document.getElementById("adjScale"),rs=document.getElementById("adjRot");
+  if(ss&&document.activeElement!==ss)ss.value=i.scale||1;
+  if(rs&&document.activeElement!==rs)rs.value=i.rotation||0;
+  refreshDollOnly();   // 2D overlay + updateDoll3D()
+}
+function bindAdjustControls(){
+  const layer=document.getElementById("adjustLayer");
+  const item=()=>itemById(adjustId);
+  document.querySelectorAll("[data-adjchip]").forEach(b=>b.onclick=()=>{adjustId=b.dataset.adjchip;renderDoll()});
+  const done=()=>{adjustMode=false;renderDoll()};
+  const on=(id,fn)=>{const n=document.getElementById(id);if(n)n.onclick=fn};
+  on("adjDone",done);
+  on("adjSliders",openAdjustSheet);
+  on("adjReset",async()=>{const i=item();if(!i)return;
+    i.offsetX=0;i.offsetY=0;i.scale=1;i.rotation=0;syncAdjustUI();await dbPut("items",i);toast("已重置位置")});
+  const scaleEl=document.getElementById("adjScale"),rotEl=document.getElementById("adjRot");
+  if(scaleEl){scaleEl.oninput=()=>{const i=item();if(i){i.scale=+scaleEl.value;syncAdjustUI()}};
+    scaleEl.onchange=async()=>{const i=item();if(i)await dbPut("items",i)}}
+  if(rotEl){rotEl.oninput=()=>{const i=item();if(i){i.rotation=+rotEl.value;syncAdjustUI()}};
+    rotEl.onchange=async()=>{const i=item();if(i)await dbPut("items",i)}}
+  if(!layer)return;
+  const pointers=new Map();
+  let dragStart=null,pinchStart=null;
+  layer.addEventListener("pointerdown",e=>{
+    layer.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const i=item();if(!i)return;
+    if(pointers.size===1)dragStart={x:e.clientX,y:e.clientY,offsetX:i.offsetX||0,offsetY:i.offsetY||0};
+    if(pointers.size===2){const[a,b]=[...pointers.values()];
+      pinchStart={dist:Math.hypot(a.x-b.x,a.y-b.y),scale:i.scale||1,
+        midX:(a.x+b.x)/2,midY:(a.y+b.y)/2,offsetX:i.offsetX||0,offsetY:i.offsetY||0};
+      dragStart=null}
+    e.preventDefault();
+  });
+  layer.addEventListener("pointermove",e=>{
+    if(!pointers.has(e.pointerId))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const i=item();if(!i)return;
+    const rect=layer.getBoundingClientRect();
+    if(pointers.size>=2&&pinchStart){
+      const[a,b]=[...pointers.values()];
+      i.scale=pinchScale(pinchStart.scale,pinchStart.dist,Math.hypot(a.x-b.x,a.y-b.y));
+      const o=dragOffset(pinchStart,(a.x+b.x)/2-pinchStart.midX,(a.y+b.y)/2-pinchStart.midY,rect.width,rect.height);
+      i.offsetX=o.offsetX;i.offsetY=o.offsetY;
+    }else if(dragStart){
+      const o=dragOffset(dragStart,e.clientX-dragStart.x,e.clientY-dragStart.y,rect.width,rect.height);
+      i.offsetX=o.offsetX;i.offsetY=o.offsetY;
+    }else return;
+    syncAdjustUI();
+    e.preventDefault();
+  });
+  const endPointer=async e=>{
+    const wasActive=pointers.delete(e.pointerId);
+    if(pointers.size<2)pinchStart=null;
+    if(pointers.size===0){dragStart=null;
+      const i=item();if(wasActive&&i)await dbPut("items",i)}   // 放手才存檔
+    else{const i=item(),[pt]=[...pointers.values()];           // pinch 剩一指：接續拖曳不跳位
+      if(i&&pt)dragStart={x:pt.x,y:pt.y,offsetX:i.offsetX||0,offsetY:i.offsetY||0}}
+  };
+  layer.addEventListener("pointerup",endPointer);
+  layer.addEventListener("pointercancel",endPointer);
 }
 async function saveCover(){
   if(!wornIds.length)return toast("先穿上一套，再存封面");
@@ -720,9 +1091,24 @@ async function saveCover(){
   outfits.push(o);await dbPut("outfits",o);
   renderAll();toast("已存為封面，並排定在日曆的今天");
 }
+const DOLL_TEMPLATES=[
+ {id:"mage",emoji:"🧝‍♀️",name:"精靈法師",desc:"白金長髮・尖耳",fields:{ears:"精靈耳",hairStyle:"長髮",hairColor:"#e8e0cc",skin:"#ffe3c9",expression:"微笑",eyes:"杏眼",eyeColor:"#5b8fd6",brows:"彎眉",nose:"小巧",mouth:"微笑",faceShape:"瓜子臉",lipColor:"#d98a94",blush:32,makeup:"自然",headgear:"花環",facePaint:"無",scar:"無",height:170,body:35,shoulder:92,waist:90,hip:95,leg:108}},
+ {id:"ranger",emoji:"🏹",name:"精靈遊俠",desc:"薄荷馬尾・得意",fields:{ears:"精靈耳",hairStyle:"高馬尾",hairColor:"#7fd6c2",skin:"#f3cfae",expression:"得意",eyes:"杏眼",eyeColor:"#4caf7d",brows:"自然",nose:"自然",mouth:"微笑",faceShape:"鵝蛋臉",lipColor:"#c96a68",blush:20,makeup:"自然",headgear:"羽毛髮飾",facePaint:"條紋",facePaintColor:"#3f7d74",scar:"無",height:168,body:38,shoulder:95,waist:92,hip:94,leg:106}},
+ {id:"hunter",emoji:"🪓",name:"獵人",desc:"戰紋・戰鬥臉",fields:{ears:"人類耳",hairStyle:"長髮",hairColor:"#3a2a20",skin:"#e0ac82",expression:"戰鬥",eyes:"杏眼",eyeColor:"#4c3421",brows:"粗眉",nose:"高挺",mouth:"平嘴",faceShape:"鵝蛋臉",lipColor:"#b5654d",blush:12,makeup:"無妝",headgear:"皮帽",facePaint:"戰紋",facePaintColor:"#b03a2e",scar:"臉頰",height:168,body:48,shoulder:105,waist:100,hip:102,leg:100}},
+ {id:"daily",emoji:"🌸",name:"日常少女",desc:"雙辮・開心",fields:{ears:"人類耳",hairStyle:"雙辮",hairColor:"#6b4423",skin:"#ffe3c9",expression:"開心",eyes:"笑眼",eyeColor:"#4c3421",brows:"彎眉",nose:"小巧",mouth:"大笑",faceShape:"圓臉",lipColor:"#e58aa5",blush:45,makeup:"自然",headgear:"花環",facePaint:"無",scar:"無",height:162,body:45,shoulder:98,waist:96,hip:100,leg:98}}];
+/* 表情同步舊 eyes/mouth/brows（3D 讀 expression 為主，這是相容保險） */
+const EXPR_SYNC={"微笑":{eyes:"杏眼",mouth:"微笑",brows:"彎眉"},"大笑":{eyes:"笑眼",mouth:"大笑",brows:"彎眉"},
+"眨眼":{eyes:"眨眼",mouth:"微笑",brows:"彎眉"},"害羞":{eyes:"杏眼",mouth:"嘟嘴",brows:"彎眉"},
+"生氣":{eyes:"杏眼",mouth:"平嘴",brows:"粗眉"},"驚訝":{eyes:"圓眼",mouth:"嘟嘴",brows:"彎眉"},
+"難過":{eyes:"杏眼",mouth:"平嘴",brows:"彎眉"},"哭泣":{eyes:"笑眼",mouth:"大笑",brows:"彎眉"},
+"得意":{eyes:"杏眼",mouth:"微笑",brows:"自然"},"困倦":{eyes:"笑眼",mouth:"嘟嘴",brows:"自然"},
+"愛心眼":{eyes:"星星眼",mouth:"微笑",brows:"彎眉"},"星星眼":{eyes:"星星眼",mouth:"大笑",brows:"彎眉"},
+"吐舌":{eyes:"眨眼",mouth:"微笑",brows:"彎眉"},"嘟嘴":{eyes:"杏眼",mouth:"嘟嘴",brows:"彎眉"},
+"冷酷":{eyes:"杏眼",mouth:"平嘴",brows:"粗眉"},"溫柔":{eyes:"杏眼",mouth:"微笑",brows:"彎眉"},
+"戰鬥":{eyes:"杏眼",mouth:"平嘴",brows:"粗眉"},"開心":{eyes:"笑眼",mouth:"大笑",brows:"彎眉"}};
 function openDollSheet(kind="face"){
-  const skins=["#ffe3c9","#f3cfae","#e0ac82","#b97a52","#7c4a2d"];
-  const hairs=["#1c1c1c","#3a2a20","#6b4423","#b07d4f","#d9b26a","#e58aa5","#b03a3a","#5b7fd6","#8e6cc8","#7fd6c2","#e8e8e8","#9a9a9a"];
+  const skins=["#fff0e0","#ffe3c9","#f3cfae","#e0ac82","#b97a52","#7c4a2d"];
+  const hairs=["#e8e0cc","#1c1c1c","#3a2a20","#6b4423","#b07d4f","#d9b26a","#e58aa5","#b03a3a","#5b7fd6","#8e6cc8","#7fd6c2","#e8e8e8","#9a9a9a"];
   const lips=["#c96a68","#e58aa5","#d64545","#a94f50","#e79a94","#b5654d","#8e4a5b"];
   const eyeCols=["#4c3421","#1c1c1c","#5b7fd6","#4caf7d","#8e6cc8","#d64545","#e58aa5","#d9b26a"];
   const HAIRS=["長髮","高馬尾","辮子","丸子頭","短髮","刺蝟頭","狼尾","公主切","鮑伯","雙辮","側分","光頭"];
@@ -736,17 +1122,32 @@ function openDollSheet(kind="face"){
     <button class="roArrow" data-ro="${field}" data-dir="1" aria-label="下一個${label}">›</button></div>`;
   const RO_OPTS={hairStyle:HAIRS,headgear:["無","皮帽","羽毛髮飾","花環","兜帽","頭巾","角飾"],
     eyes:["杏眼","圓眼","笑眼","眨眼","星星眼"],brows:["自然","彎眉","粗眉"],
-    mouth:["微笑","大笑","平嘴","嘟嘴"],expression:["開心","害羞","平靜","俏皮"],
+    mouth:["微笑","大笑","平嘴","嘟嘴"],
     faceShape:["鵝蛋臉","圓臉","瓜子臉","方臉"],nose:["自然","小巧","高挺","圓潤"],
     facePaint:["無","條紋","圖騰","眼罩紋","戰紋"],scar:["無","臉頰","額頭","下巴"],
     makeup:["無妝","自然","濃妝"]};
-  openModal(`<h2>🎭 獵人捏臉</h2>
+  openModal(`<h2 class="elfTitle">🧝‍♀️ 精靈捏臉工坊</h2>
   <div class="customPreview">
     <div class="customFace" id="dollFacePreview">${dollSVG("68 4 64 92")}</div>
     <div class="dollStage">${stageInner()}</div>
     <div><div class="cpname" id="cpName">${esc(doll.name)}</div>
-    <div class="muted" id="cpSub">${doll.height} cm・${esc(doll.expression)}</div>
+    <div class="muted" id="cpSub">${doll.height} cm・${esc(doll.ears)}・${esc(doll.expression)}</div>
     <button class="small" id="randomLook" style="margin-top:8px">🎲 隨機外觀</button></div>
+  </div>
+  <div class="customSection" data-custom-section="template">
+    <h3>✨ 人物模板（一鍵套用）</h3>
+    <div class="tplRow">${DOLL_TEMPLATES.map(t=>`<button class="tplCard" data-template="${t.id}">
+      <span class="tplEmoji">${t.emoji}</span><b>${t.name}</b><small>${t.desc}</small></button>`).join("")}</div>
+    <h3>👂 耳朵</h3>
+    <div class="earSeg" id="earSeg">
+      <button data-ears="精靈耳" class="${doll.ears==="精靈耳"?"sel":""}">🧝 精靈耳（尖耳）</button>
+      <button data-ears="人類耳" class="${doll.ears==="人類耳"?"sel":""}">👂 人類耳</button>
+    </div>
+    <h3>😊 表情（18 種）</h3>
+    <div class="exprGrid" id="exprGrid">${EXPRESSIONS.map(([n,e])=>
+      `<button class="exprBtn ${doll.expression===n?"sel":""}" data-expr="${n}" aria-pressed="${doll.expression===n}">
+        <span class="exprEmoji">${e}</span>${n}</button>`).join("")}</div>
+    <p class="muted">表情會蓋過下方眼睛／嘴巴的呈現；換表情即時生效。</p>
   </div>
   <div class="customSection" data-custom-section="face">
     <h3>💇 髮型與頭飾</h3>
@@ -763,7 +1164,6 @@ function openDollSheet(kind="face"){
     ${roRow("brows","眉毛",RO_OPTS.brows)}
     ${roRow("nose","鼻子",RO_OPTS.nose)}
     ${roRow("mouth","嘴巴",RO_OPTS.mouth)}
-    ${roRow("expression","表情",RO_OPTS.expression)}
     ${roRow("faceShape","臉型",RO_OPTS.faceShape)}
     <label>唇色</label>${swRow("lipColors",lips,doll.lipColor,"lipCustom")}
     <label>腮紅：<span id="blushVal">${doll.blush}</span>%</label>
@@ -781,27 +1181,53 @@ function openDollSheet(kind="face"){
   <div class="customSection" data-custom-section="body">
     <h3>🧍 身材與名字</h3>
     <label>角色名字</label><input id="dollName" value="${esc(doll.name)}" maxlength="12">
-    <label>身高：<span id="hVal">${doll.height}</span> cm</label>
+    <div class="bodySliderRow">
+    <label>身高 <b><span id="hVal">${doll.height}</span> cm</b></label>
     <input type="range" id="dollHeight" min="140" max="200" value="${doll.height}">
-    <label>身形（纖細 ←→ 豐腴）</label>
+    <label>胖瘦（纖細 ←→ 豐腴） <b id="bodyVal">${doll.body}</b></label>
     <input type="range" id="dollBody" min="0" max="100" value="${doll.body}">
+    <label>肩寬 <b><span id="shoulderVal">${doll.shoulder}</span>%</b></label>
+    <input type="range" id="dollShoulder" min="80" max="120" step="1" value="${doll.shoulder}">
+    <label>腰圍 <b><span id="waistVal">${doll.waist}</span>%</b></label>
+    <input type="range" id="dollWaist" min="80" max="120" step="1" value="${doll.waist}">
+    <label>臀圍 <b><span id="hipVal">${doll.hip}</span>%</b></label>
+    <input type="range" id="dollHip" min="80" max="120" step="1" value="${doll.hip}">
+    <label>腿長 <b><span id="legVal">${doll.leg}</span>%</b></label>
+    <input type="range" id="dollLeg" min="80" max="120" step="1" value="${doll.leg}">
+    </div>
   </div>
   <div class="row" style="margin-top:16px"><button class="grow" onclick="closeModal()">完成</button></div>`);
   const g=id=>document.getElementById(id);
   const preview=()=>{
     refreshDollOnly();
     const n=g("cpName");if(n)n.textContent=doll.name;
-    const sub=g("cpSub");if(sub)sub.textContent=`${doll.height} cm・${doll.expression}`;
+    const sub=g("cpSub");if(sub)sub.textContent=`${doll.height} cm・${doll.ears}・${doll.expression}`;
     const av=document.getElementById("avatarBtn");if(av)av.textContent=(doll.name||"衣").slice(0,1);
     Object.keys(RO_OPTS).forEach(f=>{const el=g("ro-"+f);if(el)el.textContent=doll[f]});
   };
   const upd=async()=>{await saveDoll();preview();renderAll();preview()};
-  const exprMap={"開心":{eyes:"杏眼",mouth:"微笑",brows:"自然"},"害羞":{eyes:"杏眼",mouth:"嘟嘴",brows:"彎眉"},"平靜":{eyes:"杏眼",mouth:"平嘴",brows:"自然"},"俏皮":{eyes:"眨眼",mouth:"微笑",brows:"彎眉"}};
   document.querySelectorAll("[data-ro]").forEach(b=>b.onclick=()=>{
     const f=b.dataset.ro,opts=RO_OPTS[f],dir=+b.dataset.dir;
     let i=opts.indexOf(doll[f]); if(i<0)i=0;
     doll[f]=opts[(i+dir+opts.length)%opts.length];
-    if(f==="expression")Object.assign(doll,exprMap[doll.expression]||{});
+    upd();
+  });
+  document.querySelectorAll("[data-template]").forEach(b=>b.onclick=async()=>{
+    const t=DOLL_TEMPLATES.find(x=>x.id===b.dataset.template);if(!t)return;
+    Object.assign(doll,t.fields);migrateDoll();
+    await saveDoll();renderAll();openDollSheet("template");
+    toast(`${t.emoji} 已套用「${t.name}」模板`);
+  });
+  document.querySelectorAll("[data-ears]").forEach(b=>b.onclick=()=>{
+    doll.ears=b.dataset.ears;
+    document.querySelectorAll("[data-ears]").forEach(x=>x.classList.toggle("sel",x===b));
+    upd();
+  });
+  document.querySelectorAll("[data-expr]").forEach(b=>b.onclick=()=>{
+    doll.expression=b.dataset.expr;
+    Object.assign(doll,EXPR_SYNC[doll.expression]||{});
+    document.querySelectorAll("[data-expr]").forEach(x=>{
+      x.classList.toggle("sel",x===b);x.setAttribute("aria-pressed",x===b)});
     upd();
   });
   g("randomLook").onclick=()=>{
@@ -815,13 +1241,22 @@ function openDollSheet(kind="face"){
     doll.scar=Math.random()<.65?"無":pick(RO_OPTS.scar.slice(1));
     doll.makeup=pick(RO_OPTS.makeup);
     doll.blush=15+Math.floor(Math.random()*45);
-    upd();toast("🎲 新造型誕生！");
+    doll.ears=Math.random()<.6?"精靈耳":"人類耳";
+    doll.expression=pick(EXPRESSIONS)[0];
+    Object.assign(doll,EXPR_SYNC[doll.expression]||{});
+    for(const f of["shoulder","waist","hip","leg"])doll[f]=88+Math.floor(Math.random()*25);
+    upd();openDollSheet("template");toast("🎲 新造型誕生！");
   };
   g("dollName").onchange=e=>{doll.name=e.target.value.trim()||"小衣";upd()};
   g("dollHeight").oninput=e=>{doll.height=+e.target.value;g("hVal").textContent=doll.height;preview()};
   g("dollHeight").onchange=upd;
-  g("dollBody").oninput=e=>{doll.body=+e.target.value;preview()};
+  g("dollBody").oninput=e=>{doll.body=+e.target.value;g("bodyVal").textContent=doll.body;preview()};
   g("dollBody").onchange=upd;
+  for(const[f,id,valId]of[["shoulder","dollShoulder","shoulderVal"],["waist","dollWaist","waistVal"],
+      ["hip","dollHip","hipVal"],["leg","dollLeg","legVal"]]){
+    g(id).oninput=e=>{doll[f]=+e.target.value;g(valId).textContent=doll[f];preview()};
+    g(id).onchange=upd;
+  }
   g("dollEyeSize").oninput=e=>{doll.eyeSize=+e.target.value;g("eyeSizeVal").textContent=doll.eyeSize;preview()};
   g("dollEyeSize").onchange=upd;
   g("dollBlush").oninput=e=>{doll.blush=+e.target.value;g("blushVal").textContent=doll.blush;preview()};
@@ -847,14 +1282,15 @@ function openDollSheet(kind="face"){
 function openAdjustSheet(){
   const worn=wornIds.map(itemById).filter(Boolean);
   if(!worn.length)return toast("先穿上單品，再來調整位置");
-  openModal(`<h2>調整單品位置</h2><p class="muted">拖滑桿即時看人偶身上的位置，調好按完成。</p>
+  openModal(`<h2>調整單品位置</h2><p class="muted">拖滑桿即時看人偶身上的位置；也可以關閉後在舞台上直接拖曳單品、雙指縮放。</p>
   ${worn.map(i=>`<h3>${esc(i.name)}</h3>
     <label>大小</label><input type="range" min="0.5" max="1.8" step="0.05" value="${i.scale||1}" data-adj="scale" data-id="${i.id}">
     <label>左右</label><input type="range" min="-25" max="25" step="1" value="${i.offsetX||0}" data-adj="offsetX" data-id="${i.id}">
-    <label>上下</label><input type="range" min="-25" max="25" step="1" value="${i.offsetY||0}" data-adj="offsetY" data-id="${i.id}">`).join("")}
+    <label>上下</label><input type="range" min="-25" max="25" step="1" value="${i.offsetY||0}" data-adj="offsetY" data-id="${i.id}">
+    <label>旋轉</label><input type="range" min="-45" max="45" step="1" value="${i.rotation||0}" data-adj="rotation" data-id="${i.id}">`).join("")}
   <div class="row" style="margin-top:14px"><button class="grow" onclick="closeModal()">完成</button></div>`);
   document.querySelectorAll("[data-adj]").forEach(r=>{
-    r.oninput=()=>{const i=itemById(r.dataset.id);if(i){i[r.dataset.adj]=+r.value;refreshDollOnly()}};
+    r.oninput=()=>{const i=itemById(r.dataset.id);if(i){i[r.dataset.adj]=+r.value;if(adjustMode)syncAdjustUI();else refreshDollOnly()}};
     r.onchange=async()=>{const i=itemById(r.dataset.id);if(i)await dbPut("items",i)};
   });
 }
@@ -988,7 +1424,7 @@ function renderItems(){
       <input type="file" id="shotInput" accept="image/*" hidden>
       ${list.length?`<div class="wgrid">${list.map(i=>`
         <div class="wcard ${wornIds.includes(i.id)?"worn":""}" data-item="${i.id}">
-          <div class="tile"><img src="${i.image}" alt="${esc(i.name)}" style="filter:hue-rotate(${i.hue||0}deg)"></div>
+          <div class="tile"><img${stickerCls(i)} src="${i.image}" alt="${esc(i.name)}" style="filter:hue-rotate(${i.hue||0}deg)"></div>
           <b>${esc(i.name)}</b>
           <p class="sub"><span class="dot" style="background:${colorHex(i.color)}"></span>${esc(i.color)}・${esc(seasonOf(i))}・穿 ${i.wearCount||0} 次${cpw(i)?`・CPW ${money(cpw(i))}`:""}</p>
           <button class="try" data-try="${i.id}">${wornIds.includes(i.id)?"脫下":"穿上看看"}</button>
@@ -1029,41 +1465,123 @@ function renderItemsKeepFocus(){
   s.focus();s.setSelectionRange(s.value.length,s.value.length);
 }
 /* ============ 圖片處理 ============ */
-function compressImage(file){
+function loadImageCanvas(file,max){
+  max=max||900;
   return new Promise((res,rej)=>{
     const img=new Image(),url=URL.createObjectURL(file);
     img.onload=()=>{
-      const max=900,sc=Math.min(1,max/Math.max(img.width,img.height));
+      const sc=Math.min(1,max/Math.max(img.width,img.height));
       const c=document.createElement("canvas");
-      c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+      c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));
       c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-      URL.revokeObjectURL(url);
-      res(c.toDataURL("image/jpeg",0.82));
+      URL.revokeObjectURL(url);res(c);
     };
-    img.onerror=rej; img.src=url;
+    img.onerror=e=>{URL.revokeObjectURL(url);rej(e)}; img.src=url;
   });
+}
+async function compressImage(file){return (await loadImageCanvas(file)).toDataURL("image/jpeg",0.82)}
+function pixelsToDataURL(result){
+  const c=document.createElement("canvas");c.width=result.width;c.height=result.height;
+  c.getContext("2d").putImageData(new ImageData(result.data,result.width,result.height),0,0);
+  return c.toDataURL("image/png");
 }
 function newItem(image,name){
   return {id:uid(),name:name||"新單品",category:"上衣",color:"其他",price:0,
     wardrobeId:currentWardrobeId,occasions:["日常"],warmth:3,image,
-    wearCount:0,lastWorn:"",createdAt:todayStr(),hue:0,scale:1,offsetX:0,offsetY:0,season:"四季"};
+    wearCount:0,lastWorn:"",createdAt:todayStr(),hue:0,scale:1,offsetX:0,offsetY:0,rotation:0,
+    sticker:false,season:"四季"};
 }
+/* 照片上傳 → 去背貼紙預覽（多張依序處理）：flood-fill 去背、羽化、自動裁切、白邊+柔影 */
 async function addPhotos(fileList,isScreenshot){
   const files=[...fileList]; if(!files.length)return;
-  toast("處理照片中…");
-  let last=null;
-  for(const f of files){
-    try{
-      const data=await compressImage(f);
-      const it=newItem(data,isScreenshot?"訂單截圖單品":f.name.replace(/\.[^.]+$/,"").slice(0,20)||"新單品");
-      if(settings.apiKey){const guess=await aiRecognize(data).catch(()=>null);if(guess)Object.assign(it,guess)}
-      items.push(it);await dbPut("items",it);last=it;
-    }catch(e){toast("有一張照片讀取失敗，已跳過")}
+  let saved=0;
+  for(let idx=0;idx<files.length;idx++){
+    const f=files[idx];
+    let canvas;
+    try{canvas=await loadImageCanvas(f)}
+    catch(e){toast("有一張照片讀取失敗，已跳過");continue}
+    const original=canvas.toDataURL("image/jpeg",0.82);
+    const guessP=settings.apiKey?aiRecognize(original).catch(()=>null):Promise.resolve(null);
+    const result=await stickerModal({
+      canvas,original,guessP,index:idx,total:files.length,
+      defaultName:isScreenshot?"訂單截圖單品":(f.name.replace(/\.[^.]+$/,"").slice(0,20)||"新單品")});
+    if(result==="cancel")break;
+    if(result){items.push(result);await dbPut("items",result);saved++;renderAll()}
   }
   renderAll();
-  toast(`已新增 ${files.length} 件單品，點它可以編輯分類、價格與顏色`);
-  if(last&&files.length===1)itemModal(last);
+  if(saved)toast(`已新增 ${saved} 件單品，點它可以編輯分類、價格與顏色`);
 }
+function stickerModal({canvas,original,guessP,index,total,defaultName}){
+  return new Promise(resolve0=>{
+    const modalEl=document.getElementById("modal");
+    const backdrop=e=>{if(e.target.id==="modal")resolve("cancel")};
+    const resolve=v=>{modalEl.removeEventListener("click",backdrop);resolve0(v)};
+    modalEl.addEventListener("click",backdrop);
+    const ctx=canvas.getContext("2d");
+    const src=ctx.getImageData(0,0,canvas.width,canvas.height);
+    let mode="sticker",tolerance=40,outline=true,stickerURL="",stickerOK=false,dirty=false;
+    const process=()=>{
+      const r=processStickerPixels(src.data,canvas.width,canvas.height,{tolerance,outline});
+      stickerOK=!!r.bbox;
+      stickerURL=stickerOK?pixelsToDataURL(r):"";
+      const img=document.getElementById("stkPreview");
+      const warn=document.getElementById("stkWarn");
+      const saveBtn=document.getElementById("stkSave");
+      if(img)img.src=mode==="sticker"?(stickerURL||original):original;
+      if(warn)warn.textContent=stickerOK?"":"⚠️ 幾乎整張都被去掉了，請調低容差，或改用原圖儲存。";
+      if(saveBtn)saveBtn.disabled=mode==="sticker"&&!stickerOK;
+    };
+    openModal(`<h2>✂️ 去背貼紙${total>1?`（第 ${index+1} / ${total} 張）`:""}</h2>
+    <p class="muted">自動移除照片背景，做成透明貼紙穿到人偶身上。背景越單純效果越好；不滿意可調容差或用原圖。</p>
+    <div class="checker"><img id="stkPreview" alt="去背預覽"></div>
+    <div class="stickerSeg" id="stkSeg">
+      <button data-stkmode="sticker" class="sel">✂️ 去背貼紙</button>
+      <button data-stkmode="original">🖼️ 原圖</button>
+    </div>
+    <p class="muted" id="stkWarn"></p>
+    <label>去背容差：<b id="stkTolVal">${tolerance}</b>（越大去越多，衣服被吃掉就調小）</label>
+    <input type="range" id="stkTol" min="10" max="80" step="1" value="${tolerance}">
+    <div class="switchrow"><label class="switch"><input type="checkbox" id="stkOutline" checked><span class="track"></span></label>
+      <span>貼紙白邊 + 柔影</span></div>
+    <label>名稱</label><input id="stkName" value="${esc(defaultName)}">
+    <div class="row"><div class="grow">${sel("stkCat","分類",CATEGORIES,"上衣")}</div>
+    <div class="grow"><label>顏色</label><select id="stkColor">${COLORS.map(([n])=>`<option ${n==="其他"?"selected":""}>${n}</option>`).join("")}</select></div></div>
+    <div class="row" style="margin-top:12px">
+      <button id="stkSave" class="grow">儲存貼紙</button>
+      ${total>1?`<button class="secondary" id="stkSkip">跳過這張</button>`:""}
+      <button class="secondary" id="stkCancel">取消</button>
+    </div>`);
+    const g=id=>document.getElementById(id);
+    process();
+    let tolTimer=null;
+    g("stkTol").oninput=e=>{tolerance=+e.target.value;g("stkTolVal").textContent=tolerance;
+      clearTimeout(tolTimer);tolTimer=setTimeout(process,140)};
+    g("stkOutline").onchange=e=>{outline=e.target.checked;process()};
+    document.querySelectorAll("[data-stkmode]").forEach(b=>b.onclick=()=>{
+      mode=b.dataset.stkmode;
+      document.querySelectorAll("[data-stkmode]").forEach(x=>x.classList.toggle("sel",x===b));
+      g("stkSave").textContent=mode==="sticker"?"儲存貼紙":"用原圖儲存";
+      process();
+    });
+    ["stkName","stkCat","stkColor"].forEach(id=>g(id).addEventListener("input",()=>dirty=true));
+    if(guessP)guessP.then(guess=>{   // AI 辨識在背景跑，沒改過欄位才自動填
+      if(!guess||dirty||!document.getElementById("stkName"))return;
+      if(guess.name)g("stkName").value=guess.name;
+      if(guess.category&&CATEGORIES.includes(guess.category))g("stkCat").value=guess.category;
+      if(guess.color&&COLORS.some(c=>c[0]===guess.color))g("stkColor").value=guess.color;
+    });
+    g("stkSave").onclick=()=>{
+      const it=newItem(mode==="sticker"?stickerURL:original,g("stkName").value.trim()||"新單品");
+      it.category=g("stkCat").value;it.color=g("stkColor").value;it.sticker=mode==="sticker";
+      closeModal();resolve(it);
+    };
+    if(g("stkSkip"))g("stkSkip").onclick=()=>{closeModal();resolve(null)};
+    g("stkCancel").onclick=()=>{closeModal();resolve("cancel")};
+  });
+}
+window.__stickerTest={removeBg:removeBgPixels,autoCrop:autoCropPixels,
+  stickerOutline:stickerOutlinePixels,process:processStickerPixels,colorDist};
+window.__adjustTest={dragOffset,pinchScale,clampNum};
 
 /* ============ Modal ============ */
 function openModal(html){document.getElementById("sheet").innerHTML=html;document.getElementById("modal").classList.add("open")}
@@ -1073,7 +1591,8 @@ function itemModal(i){
   if(!i)return;
   const c=cpw(i),d=daysSince(i.lastWorn);
   openModal(`<h2>編輯單品</h2>
-  <img id="editImg" src="${i.image}" style="width:100%;max-height:300px;object-fit:cover;border-radius:14px;filter:hue-rotate(${i.hue||0}deg)">
+  <img id="editImg" src="${i.image}" style="width:100%;max-height:300px;object-fit:${i.sticker?"contain":"cover"};border-radius:14px;filter:hue-rotate(${i.hue||0}deg)">
+  ${i.sticker?`<p><span class="chip">✂️ 去背貼紙</span></p>`:""}
   <div style="height:10px"></div>
   <label>名稱</label><input id="fName" value="${esc(i.name)}">
   <div class="row"><div class="grow">${sel("fCat","分類",CATEGORIES,i.category)}</div>
@@ -1095,6 +1614,7 @@ function itemModal(i){
   <label>大小</label><input type="range" id="fScale" min="0.5" max="1.8" step="0.05" value="${i.scale||1}">
   <label>左右移動</label><input type="range" id="fOX" min="-25" max="25" step="1" value="${i.offsetX||0}">
   <label>上下移動</label><input type="range" id="fOY" min="-25" max="25" step="1" value="${i.offsetY||0}">
+  <label>旋轉</label><input type="range" id="fRot" min="-45" max="45" step="1" value="${i.rotation||0}">
   <div class="row" style="margin-top:14px">
     <button id="saveItem" class="grow">儲存</button>
     <button class="secondary" id="wearItem">${wornIds.includes(i.id)?"脫下":"穿上人偶"}</button>
@@ -1111,7 +1631,7 @@ function itemModal(i){
     i.occasions=[...document.querySelectorAll(".fOcc:checked")].map(x=>x.value);
     i.warmth=+g("fWarmth").value;i.wearCount=+g("fWear").value||0;i.lastWorn=g("fLast").value;
     i.season=g("fSeason").value;
-    i.hue=+g("fHue").value;i.scale=+g("fScale").value;i.offsetX=+g("fOX").value;i.offsetY=+g("fOY").value;
+    i.hue=+g("fHue").value;i.scale=+g("fScale").value;i.offsetX=+g("fOX").value;i.offsetY=+g("fOY").value;i.rotation=+g("fRot").value;
     await dbPut("items",i);closeModal();renderAll();toast("已儲存");
   };
   g("wearItem").onclick=async()=>{

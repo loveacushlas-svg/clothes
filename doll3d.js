@@ -1,12 +1,13 @@
 /* 電子衣櫃 3D 試衣間（Three.js r128，MIT，本機 vendored three.min.js，離線可用）
-   原創獵人風角色：約 7.5 頭身成人比例、運動型身材、臉部紋理繪製五官
-   （眼/眉/唇/彩繪/疤痕）＋立體鼻樑、實心髮束、皮革毛邊打底裝。
-   服裝為包覆身體的 3D 剪裁殼層＋粗獷布紋，可拖曳 360° 旋轉展示。
-   WebGL 不可用時自動退回原本的 2D 人偶。所有造型皆為原創，無第三方 IP 素材。 */
+   原創精靈風女性角色：約 7.8 頭身修長比例、尖長精靈耳（可切人類耳）、
+   精緻杏眼五官＋18 種表情、白金長髮髮束、白金刺繡幻想打底裝（原創設計，
+   未使用任何第三方遊戲角色/美術/素材）。服裝為包覆身體的 3D 剪裁殼層，
+   貼紙服裝以透明 alpha 紋理貼合曲面，可拖曳 360° 旋轉展示。
+   WebGL 不可用時自動退回原本的 2D 人偶。 */
 "use strict";
 (function(){
 const D3={ok:false,renderer:null,scene:null,camera:null,root:null,model:null,canvas:null,
-  rotY:-0.10,vel:0,auto:false,camZ:7.4,sig:"",raf:0,texCache:{},dragging:false};
+  rotY:-0.10,vel:0,auto:false,camZ:6.35,sig:"",raf:0,texCache:{},dragging:false};
 window.__doll3d=D3;
 
 function webglOK(){
@@ -16,12 +17,23 @@ function webglOK(){
     return !!(window.WebGLRenderingContext&&(c.getContext("webgl")||c.getContext("experimental-webgl")));
   }catch(e){return false}
 }
-/* 舊版 RO 設定對應到獵人風新選項（匯入舊備份也安全） */
+/* 舊版設定對應到新選項（匯入舊備份也安全） */
 const HAIR_MAP={"長直髮":"長髮","馬尾":"高馬尾","雙馬尾":"雙辮","捲髮":"長髮","鮑伯頭":"鮑伯"};
 const GEAR_MAP={"蝴蝶結":"花環","貓耳":"角飾","兔耳":"角飾","花朵髮夾":"花環","皇冠":"角飾","帽子":"皮帽"};
+const EXPRESSIONS=["微笑","大笑","眨眼","害羞","生氣","驚訝","難過","哭泣","得意","困倦",
+  "愛心眼","星星眼","吐舌","嘟嘴","冷酷","溫柔","戰鬥","開心"];
+const EXPR_MAP={"平靜":"溫柔","俏皮":"眨眼"};
 function normalizeDoll(){
   if(HAIR_MAP[doll.hairStyle])doll.hairStyle=HAIR_MAP[doll.hairStyle];
   if(GEAR_MAP[doll.headgear])doll.headgear=GEAR_MAP[doll.headgear];
+  if(!doll.hairStyle)doll.hairStyle="長髮";
+  if(doll.ears!=="人類耳")doll.ears="精靈耳";
+  if(EXPR_MAP[doll.expression])doll.expression=EXPR_MAP[doll.expression];
+  if(!EXPRESSIONS.includes(doll.expression))doll.expression="微笑";
+  ["shoulder","waist","hip","leg"].forEach(k=>{
+    const v=Number(doll[k]);
+    doll[k]=Math.max(80,Math.min(120,Number.isFinite(v)&&v>0?v:100));
+  });
   if(!doll.facePaint)doll.facePaint="無";
   if(!/^#[0-9a-fA-F]{6}$/.test(doll.facePaintColor||""))doll.facePaintColor="#b03a2e";
   if(!doll.scar)doll.scar="無";
@@ -30,8 +42,36 @@ function normalizeDoll(){
   doll.blush=Math.max(0,Math.min(80,doll.blush??28));
   return doll;
 }
-const bf=()=>0.78+((doll.body??48)/100)*0.48;           // 身形寬度係數（45≈1.0）
-const hScale=()=>0.92+((doll.height-140)/60)*0.16;      // 身高縮放
+const bf=()=>0.76+((doll.body??48)/100)*0.46;           // 身形寬度係數（修長精靈體型）
+const hScale=()=>0.92+(((doll.height||165)-140)/60)*0.16; // 身高縮放
+const sliderF=k=>Math.max(80,Math.min(120,Number(doll[k])||100))/100;
+const sf=()=>sliderF("shoulder"),wf=()=>sliderF("waist"),
+      hf=()=>sliderF("hip"),lf=()=>sliderF("leg");
+/* 依高度取身材係數：殼層（身體/打底/服裝）共用，滑桿即時 refit */
+function bodyFactorAt(y){
+  const S=sf(),W=wf(),H=hf(),chest=(1+S)/2;
+  const pts=[[.90,1],[1.42,1+(H-1)*.35],[1.66,H],[1.86,(H+W)/2],[2.02,W],
+    [2.18,(W+chest)/2],[2.40,chest],[2.56,S],[2.85,S]];
+  if(y<=pts[0][0])return pts[0][1];
+  for(let i=1;i<pts.length;i++){
+    if(y<=pts[i][0]){
+      const [y0,f0]=pts[i-1],[y1,f1]=pts[i];
+      return f0+(f1-f0)*(y-y0)/(y1-y0);
+    }
+  }
+  return S;
+}
+/* 髮色：淺色髮自動轉白金光澤（保留原色相傾向），深色完全尊重使用者選擇 */
+function effectiveHairColor(){
+  const c=hexOK(doll.hairColor,"#e9dcc3");
+  const n=parseInt(c.slice(1),16);
+  const r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  const lum=(.299*r+.587*g+.114*b)/255;
+  if(lum<.62)return c;
+  const plat=[242,231,211],t=Math.min(.78,(lum-.62)*1.9+.42);
+  return "#"+[r,g,b].map((v,i)=>Math.round(v+(plat[i]-v)*t)
+    .toString(16).padStart(2,"0")).join("");
+}
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 function rotateHue(hex,deg){
   if(!deg)return hex;
@@ -100,16 +140,29 @@ function leatherTexture(base){
   D3.texCache[key]=tex;return tex;
 }
 function garmentTexture(item,variant){
-  const key=item.id+"|"+(item.hue||0)+"|"+(item.image?item.image.length:0)+"|"+item.color+"|hunter1|"+(variant||"");
+  const key=item.id+"|"+(item.hue||0)+"|"+(item.image?item.image.length:0)+"|"+item.color+"|elf1|"+(item.sticker?"sticker|":"")+(variant||"");
   if(D3.texCache[key])return D3.texCache[key];
-  const base=itemColor(item),S=1024;
+  const base=itemColor(item),S=1024,sticker=!!item.sticker;
   const c=document.createElement("canvas");c.width=S;c.height=S;
   const x=c.getContext("2d");
-  x.fillStyle=base;x.fillRect(0,0,S,S);
+  if(!sticker){x.fillStyle=base;x.fillRect(0,0,S,S)} /* 貼紙：保留透明底 */
   const tex=new THREE.CanvasTexture(c);
   tex.anisotropy=8;tex.encoding=THREE.sRGBEncoding;
   D3.texCache[key]=tex;
   const finish=()=>{
+    if(sticker){ /* 只在貼紙不透明處加曲面陰影/高光，讓它貼合身體 */
+      x.globalCompositeOperation="source-atop";
+      const sg=x.createLinearGradient(160,0,S-160,0);
+      sg.addColorStop(0,"rgba(40,25,35,.30)");sg.addColorStop(.28,"rgba(255,255,255,.10)");
+      sg.addColorStop(.5,"rgba(255,255,255,.03)");sg.addColorStop(.74,"rgba(40,25,35,.14)");
+      sg.addColorStop(1,"rgba(40,25,35,.32)");
+      x.fillStyle=sg;x.fillRect(0,0,S,S);
+      const vg=x.createLinearGradient(0,0,0,S);
+      vg.addColorStop(0,"rgba(255,255,255,.08)");vg.addColorStop(1,"rgba(40,25,35,.12)");
+      x.fillStyle=vg;x.fillRect(0,0,S,S);
+      x.globalCompositeOperation="source-over";
+      tex.needsUpdate=true;return;
+    }
     const grad=x.createLinearGradient(0,0,S,0);
     grad.addColorStop(0,"rgba(0,0,0,.26)");grad.addColorStop(.24,"rgba(255,255,255,.10)");
     grad.addColorStop(.5,"rgba(255,255,255,.02)");grad.addColorStop(.76,"rgba(0,0,0,.12)");
@@ -186,6 +239,14 @@ function garmentTexture(item,variant){
     const img=new Image();
     img.onload=()=>{
       try{
+        if(sticker){ /* 貼紙原圖（含白邊）等比置中，不裁切、不羽化 alpha */
+          const sc=Math.min(660/img.width,950/img.height);
+          const w=img.width*sc,h=img.height*sc;
+          if(item.hue)x.filter=`hue-rotate(${item.hue}deg)`;
+          x.drawImage(img,(S-w)/2,(S-h)/2,w,h);
+          x.filter="none";
+          finish();requestRender();return;
+        }
         const pc=document.createElement("canvas");pc.width=560;pc.height=920;
         const px2=pc.getContext("2d");
         const sc=Math.max(560/img.width,920/img.height);
@@ -212,13 +273,18 @@ function garmentTexture(item,variant){
   return tex;
 }
 function garmentMat(item,opts,variant){
+  if(item.sticker)return new THREE.MeshStandardMaterial(Object.assign({
+    map:garmentTexture(item,variant),transparent:true,alphaTest:.16,
+    roughness:.62,metalness:0,envMapIntensity:.38,
+    emissive:lin(itemColor(item)),emissiveIntensity:.07,
+    bumpMap:weaveBump(),bumpScale:.0035,side:THREE.DoubleSide},opts||{}));
   return new THREE.MeshStandardMaterial(Object.assign({
-    map:garmentTexture(item,variant),roughness:.92,metalness:0,envMapIntensity:.22,
-    bumpMap:weaveBump(),bumpScale:.006,side:THREE.DoubleSide},opts||{}));
+    map:garmentTexture(item,variant),roughness:.88,metalness:0,envMapIntensity:.26,
+    bumpMap:weaveBump(),bumpScale:.010,side:THREE.DoubleSide},opts||{}));
 }
 function solidGarmentMat(item){
   return new THREE.MeshStandardMaterial({color:lin(itemColor(item)),roughness:.92,
-    metalness:0,envMapIntensity:.22,bumpMap:weaveBump(),bumpScale:.009,side:THREE.DoubleSide});
+    metalness:0,envMapIntensity:.22,bumpMap:weaveBump(),bumpScale:.012,side:THREE.DoubleSide});
 }
 function solidMat(color,rough){
   return new THREE.MeshStandardMaterial({color:lin(color),roughness:rough==null?.62:rough,
@@ -227,6 +293,50 @@ function solidMat(color,rough){
 function leatherMat(base,rough){
   return new THREE.MeshStandardMaterial({map:leatherTexture(base),roughness:rough==null?.78:rough,
     metalness:0,envMapIntensity:.28,bumpMap:weaveBump(),bumpScale:.005,side:THREE.DoubleSide});
+}
+/* 白金幻想布料：象牙白底＋金色浮雕捲草紋（原創圖案）＋蕾絲點紋 */
+function ornateTexture(){
+  const key="ornateIvoryGold";
+  if(D3.texCache[key])return D3.texCache[key];
+  const S=512,c=document.createElement("canvas");c.width=S;c.height=S;
+  const x=c.getContext("2d");
+  const bg=x.createLinearGradient(0,0,0,S);
+  bg.addColorStop(0,"#fbf3e2");bg.addColorStop(.55,"#f3e5c9");bg.addColorStop(1,"#e9d5ae");
+  x.fillStyle=bg;x.fillRect(0,0,S,S);
+  x.strokeStyle="rgba(176,132,52,.85)";x.lineWidth=3.2;x.lineCap="round";
+  for(let row=0;row<4;row++)for(let col=0;col<4;col++){
+    const cx=64+col*128,cy=64+row*128;
+    x.beginPath(); /* 捲草渦紋 */
+    for(let a=0;a<Math.PI*3.4;a+=.22){
+      const r=4+a*4.6,px=cx+Math.cos(a+(row+col)%2*Math.PI)*r,
+            py=cy+Math.sin(a+(row+col)%2*Math.PI)*r*.82;
+      a===0?x.moveTo(px,py):x.lineTo(px,py);
+    }
+    x.stroke();
+    x.beginPath();x.arc(cx,cy,5,0,7);
+    x.fillStyle="rgba(212,175,55,.75)";x.fill();
+    [[-46,0],[46,0],[0,-40],[0,40]].forEach(d=>{
+      x.beginPath();x.ellipse(cx+d[0],cy+d[1],9,4.5,d[0]?0:Math.PI/2,0,7);
+      x.strokeStyle="rgba(190,150,70,.4)";x.lineWidth=1.8;x.stroke();
+    });
+  }
+  x.fillStyle="rgba(190,160,105,.20)"; /* 蕾絲小點 */
+  for(let j=8;j<S;j+=16)for(let i=8;i<S;i+=16){
+    x.beginPath();x.arc(i+(j%32?8:0),j,1.7,0,7);x.fill();
+  }
+  const tex=new THREE.CanvasTexture(c);
+  tex.anisotropy=16;tex.encoding=THREE.sRGBEncoding;
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(3,1);
+  D3.texCache[key]=tex;return tex;
+}
+function ivoryMat(){
+  return new THREE.MeshStandardMaterial({map:ornateTexture(),roughness:.58,
+    metalness:.06,envMapIntensity:.5,bumpMap:ornateTexture(),bumpScale:.006,
+    side:THREE.DoubleSide});
+}
+function goldMat(){
+  return new THREE.MeshStandardMaterial({color:lin("#d8b45a"),roughness:.27,
+    metalness:.95,envMapIntensity:1.25});
 }
 function skinMat(){
   return new THREE.MeshPhysicalMaterial({color:lin(shade(hexOK(doll.skin,"#f3cfae"),-7)),roughness:.5,metalness:0,
@@ -248,13 +358,13 @@ function limb(a,b,r1,r2,mat,bulge){
   tube.castShadow=true;g.add(tube);
   if(bulge){
     const p=a.clone().lerp(b,.34);
-    const r=(r1+(r2-r1)*.34)*(1+bulge*.5);
-    const m=ellipsoid(r*.99,len*.30,r*.92,mat,p.x,p.y,p.z,26);
+    const r=(r1+(r2-r1)*.34)*(1+bulge*.28);
+    const m=ellipsoid(r*.99,len*.26,r*.92,mat,p.x,p.y,p.z,26);
     m.quaternion.setFromUnitVectors(V(0,1,0),dir.clone().normalize());
     g.add(m);
   }
-  g.add(ellipsoid(r1*.99,r1*1.05,r1*.92,mat,a.x,a.y,a.z,26));
-  g.add(ellipsoid(r2*.99,r2*1.05,r2*.92,mat,b.x,b.y,b.z,26));
+  g.add(ellipsoid(r1*.97,r1*.98,r1*.90,mat,a.x,a.y,a.z,26));
+  g.add(ellipsoid(r2*.97,r2*.98,r2*.90,mat,b.x,b.y,b.z,26));
   return g;
 }
 function clothTube(a,b,r1,r2,mat,fold){
@@ -273,7 +383,7 @@ function clothTube(a,b,r1,r2,mat,fold){
   m.quaternion.setFromUnitVectors(V(0,1,0),dir.clone().normalize());
   m.castShadow=true;
   const g=new THREE.Group();g.add(m);
-  g.add(ellipsoid(r1,r1*.8,r1*.92,mat,a.x,a.y,a.z,26));
+  g.add(ellipsoid(r1,r1*.62,r1*.92,mat,a.x,a.y,a.z,26));
   return g;
 }
 function cuffRing(p,r,mat,dirV,tube){
@@ -311,7 +421,8 @@ function shell(profile,mat,opts){
     const hemT=yMax>yMin?1-(py-yMin)/(yMax-yMin):0;
     const w=1+Math.sin(ang*13+py*6)*fold*(.16+hemT)
              +Math.sin(ang*6-py*9)*fold*.8*(.3+hemT*.7);
-    pos.setX(i,px*w);pos.setZ(i,pz*w);
+    const bfAt=opts.noBody?1:bodyFactorAt(py); /* 肩/腰/髖滑桿 refit */
+    pos.setX(i,px*w*bfAt);pos.setZ(i,pz*w*(1+(bfAt-1)*.72));
   }
   geo.computeVertexNormals();
   const m=new THREE.Mesh(geo,mat);
@@ -326,9 +437,11 @@ function curveTube(points,r,mat,seg){
 }
 
 /* ---------- 臉部紋理：五官以繪製為主（不凸眼），鼻樑另加立體幾何 ----------
-   頭部球體：中心 y=3.16、rx≈.163、ry=.222、rz≈.172，正面 u=0.25。
+   頭部球體：中心 y=3.08、rx=.160、ry=.220、rz=.168，正面 u=0.25。
+   地標（總高 3.30）：頭頂 3.30、下巴 2.86、頸 2.70–2.90、肩 y2.62 x±.27、
+   胸 2.32、腰 2.02、髖/胯 1.58、膝 .84、踝 .17。
    繪圖座標用「世界單位」：x 為離中線距離、y 為離頭中心高度，逐特徵換算球面像素。 */
-const HEAD={cy:3.00,rx:.156,ry:.215,rz:.166};
+const HEAD={cy:3.08,rx:.150,ry:.212,rz:.160}; /* 頭高.424、總高≈3.30 → 約7.8頭身 */
 function faceTexture(faceW){
   const S=1024,c=document.createElement("canvas");c.width=S;c.height=S;
   const x=c.getContext("2d");
@@ -352,9 +465,10 @@ function faceTexture(faceW){
     return [px,py,S/(Math.PI*2*HEAD.rx*faceW*sinT),S/(Math.PI*HEAD.ry*sinT)];
   };
   /* 在世界座標系畫：fn 內以世界單位作圖（y 向上），線寬亦為世界單位 */
-  const drawAt=(wx,wy,fn)=>{
+  const drawAt=(wx,wy,fn,rot)=>{
     const [px,py,sx,sy]=P(wx,wy);
-    x.save();x.translate(px,py);x.scale(sx,-sy);x.lineCap="round";x.lineJoin="round";
+    x.save();x.translate(px,py);x.scale(sx,-sy);if(rot)x.rotate(rot);
+    x.lineCap="round";x.lineJoin="round";
     fn();x.restore();
   };
   const soft=(wx,wy,rx,ry,color,alpha)=>{
@@ -368,41 +482,61 @@ function faceTexture(faceW){
   };
   const makeup=doll.makeup||"自然";
   const mk=makeup==="濃妝"?1.5:makeup==="無妝"?0.25:1;
+  /* 18 種表情參數：眼瞼開度/眉形/嘴型/腮紅/淚/愛心/星星 */
+  const EP={
+    "微笑":{open:1,mouth:"smile",blush:1},
+    "大笑":{happy:1,mouth:"laugh",blush:1.1},
+    "眨眼":{open:1,wink:1,mouth:"smile",blush:1.05},
+    "害羞":{open:.52,gazeY:-.0045,sad:.35,lift:.004,mouth:"small",blush:1.85,heart:.6},
+    "生氣":{open:.70,angry:1,mouth:"flat",blush:.35},
+    "驚訝":{open:1.20,iris:.76,lift:.011,mouth:"o",blush:.7},
+    "難過":{open:.76,sad:1,lift:.002,mouth:"sad",blush:.55,tear:.45},
+    "哭泣":{open:.60,sad:1,mouth:"cry",blush:1.2,tear:1},
+    "得意":{open:.56,lift:.003,mouth:"smirk",blush:.9,sparkle:.7},
+    "困倦":{open:.32,lift:-.005,mouth:"yawn",blush:.8,zzz:1},
+    "愛心眼":{open:1.06,heart:1,mouth:"smile",blush:1.45},
+    "星星眼":{open:1.06,star:1,mouth:"smile",blush:1.1,sparkle:1},
+    "吐舌":{open:.92,mouth:"tongue",blush:1.2},
+    "嘟嘴":{open:.84,mouth:"pout",blush:1.3},
+    "冷酷":{open:.60,angry:.45,mouth:"flat",blush:.22},
+    "溫柔":{open:.88,mouth:"gentle",blush:1.05},
+    "戰鬥":{open:.80,angry:1.18,mouth:"flat",blush:.28},
+    "開心":{happy:1,mouth:"laugh",blush:1.25,sparkle:.6}
+  }[doll.expression]||{open:1,mouth:"smile",blush:1};
   /* 膚色修容：額頭/鼻樑高光、顴骨下與下顎淡影 */
-  soft(0,.115,.085,.055,"#ffffff",.20);
-  soft(0,-.205,.045,.028,"#ffffff",.13);
+  soft(0,.105,.078,.048,"#ffffff",.16);
+  soft(0,-.185,.040,.024,"#ffffff",.12);
   [-1,1].forEach(s=>{
-    soft(s*.108,-.045,.045,.075,skinDD,.20);          // 臉頰側影
-    soft(s*.085,-.150,.050,.045,skinDD,.16);          // 下顎影
-    soft(s*.058,.018,.040,.030,skinDD,.14);           // 眼窩
+    soft(s*.062,-.038,.048,.040,"#ffffff",.13);       // 蘋果肌高光（臉頰飽滿）
+    soft(s*.108,-.052,.034,.064,skinDD,.16);          // 臉頰側影
+    soft(s*.072,-.138,.042,.040,skinDD,.15);          // 下顎影（收窄下臉）
+    soft(s*.056,.012,.040,.028,skinDD,.11);           // 眼窩
   });
   /* 腮紅 */
-  const blushOp=Math.min(.55,((doll.blush??28)/100)*.72*mk*(doll.expression==="害羞"?1.45:1));
-  if(blushOp>.01)[-1,1].forEach(s=>soft(s*.082,-.072,.042,.026,"#e97f72",blushOp));
+  const blushOp=Math.min(.58,((doll.blush??28)/100)*.85*mk*(EP.blush||1));
+  if(blushOp>.01)[-1,1].forEach(s=>soft(s*.080,-.050,.044,.027,"#e97f72",blushOp));
   /* 眼影 */
-  if(mk>.3)[-1,1].forEach(s=>soft(s*.058,.040,.034,.018,"#b98a72",.30*mk));
+  if(mk>.3)[-1,1].forEach(s=>soft(s*.056,.030,.040,.018,"#b98a72",.17*mk));
 
   /* ---- 眼睛 ---- */
-  const es=Math.max(.8,Math.min(1.25,(doll.eyeSize||100)/100));
-  const eyeC=hexOK(doll.eyeColor,doll.eyes==="星星眼"?"#8a5a28":"#4c3421");
+  const es=Math.max(.8,Math.min(1.25,(doll.eyeSize||100)/100))*1.07;
+  const eyeC=hexOK(doll.eyeColor,EP.heart?"#c94f78":EP.star?"#8a5a28":"#4a5a78");
   [-1,1].forEach((s,idx)=>{
-    const ex=s*.058,ey=.016;
-    const closed=doll.eyes==="笑眼"||(doll.eyes==="眨眼"&&idx===1);
+    const ex=s*.056,ey=-.002;
+    const closed=EP.happy||doll.eyes==="笑眼"||((EP.wink||doll.eyes==="眨眼")&&idx===1);
     if(closed){
       drawAt(ex,ey,()=>{
-        x.strokeStyle="#33241c";x.lineWidth=.0042*es;
-        x.beginPath();x.moveTo(-s*.026*es,.004);
-        x.quadraticCurveTo(0,-.013*es,s*.026*es,.005);x.stroke();
+        x.strokeStyle="#33241c";x.lineWidth=.0046*es;
+        x.beginPath();x.moveTo(-s*.035*es,-.002);
+        x.quadraticCurveTo(0,.020*es,s*.035*es,-.001);x.stroke();
         x.lineWidth=.0022;
         [-.014,0,.014].forEach(dx=>{
           x.beginPath();x.moveTo(dx*es,-.008*es);
           x.lineTo(dx*es+s*.003,-.016*es);x.stroke();
         });
       });
-      return;
-    }
-    const almond=doll.eyes==="杏眼"||doll.eyes==="星星眼";
-    const W=(almond?.0285:.026)*es,H=(almond?.012:.014)*es;
+    }else{
+    const W=.041*es,H=.0215*es*(EP.open==null?1:EP.open); /* 大杏眼＋眼瞼開度 */
     drawAt(ex,ey,()=>{
       /* 眼白（杏仁形，內眼角略低、外眼角上揚） */
       const eyePath=()=>{
@@ -420,7 +554,7 @@ function faceTexture(faceW){
       x.fillStyle=wg;x.fill();
       x.save();eyePath();x.clip();
       /* 虹膜：上緣被眼瞼遮一點才不凸眼 */
-      const ir=.0108*es,iy=.0012;
+      const ir=.0185*es*(EP.iris||1),iy=.0018+(EP.gazeY||0);
       const ig=x.createRadialGradient(0,iy,ir*.15,0,iy,ir);
       ig.addColorStop(0,shade(eyeC,42));ig.addColorStop(.55,eyeC);
       ig.addColorStop(.88,shade(eyeC,-24));ig.addColorStop(1,shade(eyeC,-48));
@@ -436,9 +570,26 @@ function faceTexture(faceW){
         x.lineTo(Math.cos(a)*ir*.92,iy+Math.sin(a)*ir*.92);x.stroke();
       }
       x.fillStyle="#140d0a";x.beginPath();x.arc(0,iy,ir*.46,0,7);x.fill();
+      if(EP.heart){ /* 愛心瞳孔 */
+        x.fillStyle="#e75480";x.beginPath();
+        const hr=ir*.62;
+        x.moveTo(0,iy-hr*.85);
+        x.bezierCurveTo(-hr*1.25,iy-hr*.05,-hr*.72,iy+hr*.95,0,iy+hr*.42);
+        x.bezierCurveTo(hr*.72,iy+hr*.95,hr*1.25,iy-hr*.05,0,iy-hr*.85);
+        x.fill();
+      }
+      if(EP.star){ /* 星星瞳孔 */
+        x.fillStyle="#f2c94c";x.beginPath();
+        for(let k=0;k<10;k++){
+          const a=Math.PI/2+k*Math.PI/5,r2=k%2?ir*.34:ir*.78;
+          const px2=Math.cos(a)*r2,py2=iy+Math.sin(a)*r2;
+          k===0?x.moveTo(px2,py2):x.lineTo(px2,py2);
+        }
+        x.closePath();x.fill();
+      }
       /* 上眼瞼投在眼球上的陰影 */
       const sh=x.createLinearGradient(0,H*1.2,0,0);
-      sh.addColorStop(0,"rgba(90,55,40,.42)");sh.addColorStop(1,"rgba(90,55,40,0)");
+      sh.addColorStop(0,"rgba(90,55,40,.24)");sh.addColorStop(1,"rgba(90,55,40,0)");
       x.fillStyle=sh;x.fillRect(-W*1.1,-H,W*2.2,H*2.2);
       /* 高光 */
       x.fillStyle="rgba(255,255,255,.95)";
@@ -451,12 +602,17 @@ function faceTexture(faceW){
       }
       x.restore();
       /* 上睫毛線（外側加粗上揚）＋下眼線 */
-      x.strokeStyle="#2b1d16";x.lineWidth=.0036*mk+.0012;
+      x.strokeStyle="#2b1d16";x.lineWidth=.0064*mk+.0016;
       x.beginPath();
       x.moveTo(-s*W*.96,-.001);
       x.quadraticCurveTo(-s*W*.3,H*1.32,s*W*.58,H*1.02);
-      x.quadraticCurveTo(s*W*1.04,H*.6,s*(W+.004),.006);
+      x.quadraticCurveTo(s*W*1.04,H*.6,s*(W+.006),.008);
       x.stroke();
+      x.lineWidth=.0028;                              /* 外眼角睫毛小束 */
+      [[.92,.62,1.14,1.02],[.78,.92,1.0,1.38],[.55,1.08,.68,1.5]].forEach(f=>{
+        x.beginPath();x.moveTo(s*W*f[0],H*f[1]);
+        x.lineTo(s*W*f[2],H*f[3]);x.stroke();
+      });
       x.strokeStyle="rgba(90,58,44,.55)";x.lineWidth=.0016;
       x.beginPath();
       x.moveTo(-s*W*.72,-H*.72);
@@ -475,18 +631,22 @@ function faceTexture(faceW){
       x.quadraticCurveTo(0,-H*1.85,s*W*.62,-H*1.4);
       x.stroke();
     });
+    }
     /* ---- 眉毛 ---- */
-    const browC=shade(hexOK(doll.hairColor,"#3a2a20"),-6);
-    const lift=doll.brows==="彎眉"?.010:.005;
-    const thick=doll.brows==="粗眉"?.0085:.0062;
-    drawAt(ex,.053,()=>{
-      x.fillStyle=browC;x.globalAlpha=.92;
+    const hc=effectiveHairColor();
+    const hcLum=parseInt(hc.slice(1,3),16);
+    const browC=hcLum>190?"#96765a":shade(hc,-6); /* 白金髮配柔棕眉 */
+    const lift=(doll.brows==="彎眉"?.011:.008)+(EP.lift||0);
+    const thick=doll.brows==="粗眉"?.0086:.0066;
+    const browRot=s*((EP.angry||0)*.30-(EP.sad||0)*.26);
+    drawAt(ex,.036+(EP.lift||0)*.6,()=>{
+      x.fillStyle=browC;x.globalAlpha=.84;
       x.beginPath();
-      x.moveTo(-s*.030,-.002);
+      x.moveTo(-s*.033,-.002);
       x.quadraticCurveTo(-s*.010,lift+thick*.7,s*.014,lift+thick*.45);
-      x.quadraticCurveTo(s*.028,lift*.35,s*.032,-.001);
+      x.quadraticCurveTo(s*.030,lift*.30,s*.035,-.002);
       x.quadraticCurveTo(s*.012,lift-thick*.55,-s*.012,-thick*.5);
-      x.quadraticCurveTo(-s*.026,-thick*.4,-s*.030,-.002);
+      x.quadraticCurveTo(-s*.028,-thick*.4,-s*.033,-.002);
       x.closePath();x.fill();x.globalAlpha=1;
       x.strokeStyle=browC;x.lineWidth=.0011;x.globalAlpha=.5;
       for(let i=0;i<7;i++){
@@ -495,48 +655,45 @@ function faceTexture(faceW){
         x.lineTo(bx+s*.004,lift*(1-Math.abs(t-.45))+thick*.35);x.stroke();
       }
       x.globalAlpha=1;
-    });
+    },browRot);
   });
 
-  /* ---- 鼻子（繪製陰影，立體鼻樑在 buildFace） ---- */
+  /* ---- 鼻子：只畫小鼻尖與鼻孔，不畫長鼻樑線 ---- */
   const nw=doll.nose==="小巧"?.74:doll.nose==="圓潤"?1.26:1;
   const tall=doll.nose==="高挺";
-  drawAt(0,-.055,()=>{
-    x.strokeStyle="rgba(150,95,72,.30)";x.lineWidth=.0028;
-    [-1,1].forEach(s=>{
-      x.beginPath();
-      x.moveTo(s*.0085*nw,tall?.046:.018);
-      x.quadraticCurveTo(s*.0115*nw,.005,s*.0145*nw,-.026);
-      x.stroke();
-    });
-    x.strokeStyle="rgba(255,255,255,.42)";x.lineWidth=.005;
-    x.beginPath();x.moveTo(0,tall?.055:.034);
-    x.quadraticCurveTo(.001,-.002,0,-.024);x.stroke();
-    /* 鼻翼與鼻孔 */
-    x.strokeStyle="rgba(140,88,66,.55)";x.lineWidth=.0026;
-    x.beginPath();
-    x.moveTo(-.017*nw,-.030);
-    x.quadraticCurveTo(-.010*nw,-.041,0,-.040);
-    x.quadraticCurveTo(.010*nw,-.041,.017*nw,-.030);
+  if(tall)drawAt(0,-.040,()=>{                        /* 高挺：僅一道短而淡的鼻樑光 */
+    x.strokeStyle="rgba(255,255,255,.34)";x.lineWidth=.0036;
+    x.beginPath();x.moveTo(0,.020);x.quadraticCurveTo(.001,.002,0,-.014);x.stroke();
+    x.strokeStyle="rgba(150,95,72,.20)";x.lineWidth=.0020;
+    [-1,1].forEach(s=>{x.beginPath();x.moveTo(s*.0068*nw,.016);
+      x.quadraticCurveTo(s*.0090*nw,-.002,s*.0108*nw,-.018);x.stroke();});
+  });
+  drawAt(0,-.066,()=>{
+    soft(0,.004,.011,.008,"#ffffff",.34);             /* 鼻尖高光 */
+    x.strokeStyle="rgba(140,88,66,.42)";x.lineWidth=.0021;
+    x.beginPath();                                    /* 鼻翼下緣小弧 */
+    x.moveTo(-.0128*nw,-.004);
+    x.quadraticCurveTo(-.0075*nw,-.0115,0,-.0105);
+    x.quadraticCurveTo(.0075*nw,-.0115,.0128*nw,-.004);
     x.stroke();
-    x.fillStyle="rgba(96,56,42,.72)";
+    x.fillStyle="rgba(96,56,42,.40)";                 /* 鼻孔小點 */
     [-1,1].forEach(s=>{
-      x.beginPath();x.ellipse(s*.0085*nw,-.0365,.0036*nw,.0024,0,0,7);x.fill();
+      x.beginPath();x.ellipse(s*.0064*nw,-.0072,.0027*nw,.0019,0,0,7);x.fill();
     });
-    soft(0,-.028,.010,.007,"#ffffff",.30);
+    soft(0,-.016,.013,.006,skinDD,.16);              /* 鼻下淡影 */
   });
 
   /* ---- 嘴唇 ---- */
   const lip=hexOK(doll.lipColor,"#b5654d");
   const lipD=shade(lip,-30),lipL=shade(lip,30);
-  const my=-.163;
-  if(doll.mouth==="大笑"){
+  const my=-.118;
+  if(EP.mouth==="laugh"||(!doll.expression&&doll.mouth==="大笑")){
     drawAt(0,my,()=>{
       x.fillStyle="#74302e";
       x.beginPath();
-      x.moveTo(-.030,.006);x.quadraticCurveTo(0,.013,.030,.006);
-      x.quadraticCurveTo(.026,-.024,0,-.027);
-      x.quadraticCurveTo(-.026,-.024,-.030,.006);x.closePath();x.fill();
+      x.moveTo(-.034,.006);x.quadraticCurveTo(0,.014,.034,.006);
+      x.quadraticCurveTo(.029,-.026,0,-.029);
+      x.quadraticCurveTo(-.029,-.026,-.034,.006);x.closePath();x.fill();
       x.fillStyle="#fffdf6";
       x.beginPath();
       x.moveTo(-.026,.006);x.quadraticCurveTo(0,.011,.026,.006);
@@ -548,20 +705,69 @@ function faceTexture(faceW){
       x.beginPath();x.moveTo(-.031,.006);
       x.quadraticCurveTo(0,.015,.031,.006);x.stroke();
     });
-  }else if(doll.mouth==="嘟嘴"){
+  }else if(EP.mouth==="pout"||(!doll.expression&&doll.mouth==="嘟嘴")){
     drawAt(0,my,()=>{
       const g=x.createRadialGradient(-.004,.005,.002,0,0,.018);
       g.addColorStop(0,lipL);g.addColorStop(.6,lip);g.addColorStop(1,lipD);
       x.fillStyle=g;
-      x.beginPath();x.ellipse(0,0,.0155,.0115,0,0,7);x.fill();
+      x.beginPath();x.ellipse(0,0,.0175,.0130,0,0,7);x.fill();
       x.fillStyle=lipD;
       x.beginPath();x.ellipse(0,0,.0055,.0038,0,0,7);x.fill();
       x.fillStyle="rgba(255,255,255,.5)";
       x.beginPath();x.ellipse(-.005,.006,.004,.0022,-.5,0,7);x.fill();
     });
+  }else if(EP.mouth==="o"||EP.mouth==="yawn"){
+    drawAt(0,my,()=>{
+      const ry=EP.mouth==="yawn"?.017:.013;
+      x.fillStyle="#74302e";x.beginPath();x.ellipse(0,-.004,.0115,ry,0,0,7);x.fill();
+      x.fillStyle="#cf7373";x.beginPath();x.ellipse(0,-.004-ry*.45,.007,ry*.38,0,0,7);x.fill();
+      x.strokeStyle=lipD;x.lineWidth=.0032;
+      x.beginPath();x.ellipse(0,-.004,.0125,ry+.0015,0,0,7);x.stroke();
+    });
+  }else if(EP.mouth==="sad"||EP.mouth==="cry"){
+    drawAt(0,my,()=>{
+      if(EP.mouth==="cry"){
+        x.fillStyle="#74302e";x.beginPath();
+        x.moveTo(-.024,-.002);x.quadraticCurveTo(0,.010,.024,-.002);
+        x.quadraticCurveTo(.018,-.024,0,-.026);
+        x.quadraticCurveTo(-.018,-.024,-.024,-.002);x.closePath();x.fill();
+        x.fillStyle="#cf7373";x.beginPath();x.ellipse(0,-.018,.011,.005,0,0,7);x.fill();
+      }
+      x.strokeStyle=lipD;x.lineWidth=.0042;
+      x.beginPath();x.moveTo(-.026,-.008);
+      x.quadraticCurveTo(0,.006,.026,-.008);x.stroke(); /* 下彎嘴 */
+      x.fillStyle=lip;x.globalAlpha=.75;
+      x.beginPath();x.ellipse(0,-.013,.018,.0055,0,0,7);x.fill();x.globalAlpha=1;
+    });
+  }else if(EP.mouth==="tongue"){
+    drawAt(0,my,()=>{
+      x.strokeStyle=lipD;x.lineWidth=.004;
+      x.beginPath();x.moveTo(-.030,.004);x.quadraticCurveTo(0,-.006,.030,.004);x.stroke();
+      const g=x.createLinearGradient(0,0,0,-.034);
+      g.addColorStop(0,"#e88a9a");g.addColorStop(1,"#d96a7e");
+      x.fillStyle=g;x.beginPath(); /* 吐舌 */
+      x.moveTo(-.013,-.002);x.quadraticCurveTo(-.015,-.028,0,-.033);
+      x.quadraticCurveTo(.015,-.028,.013,-.002);x.closePath();x.fill();
+      x.strokeStyle="rgba(160,60,80,.55)";x.lineWidth=.0022;
+      x.beginPath();x.moveTo(0,-.006);x.lineTo(0,-.027);x.stroke();
+      x.fillStyle="rgba(255,255,255,.45)";
+      x.beginPath();x.ellipse(-.005,-.012,.0035,.007,.2,0,7);x.fill();
+    });
+  }else if(EP.mouth==="smirk"||EP.mouth==="flat"||EP.mouth==="small"){
+    drawAt(0,my,()=>{
+      x.strokeStyle=lipD;x.lineWidth=.0042;
+      x.beginPath();
+      if(EP.mouth==="smirk"){x.moveTo(-.026,-.002);x.quadraticCurveTo(.006,-.007,.030,.007)}
+      else if(EP.mouth==="small"){x.moveTo(-.015,.001);x.quadraticCurveTo(0,-.005,.015,.001)}
+      else{x.moveTo(-.027,0);x.quadraticCurveTo(0,-.0025,.027,0)}
+      x.stroke();
+      x.fillStyle=lip;x.globalAlpha=.8;
+      x.beginPath();x.ellipse(0,-.0085,EP.mouth==="small"?.013:.020,.005,0,0,7);
+      x.fill();x.globalAlpha=1;
+    });
   }else{
-    const W=doll.mouth==="平嘴"?.028:.033;
-    const smile=doll.mouth==="平嘴"?0:.004;
+    const W=.038;
+    const smile=EP.mouth==="gentle"?.003:.0055;
     drawAt(0,my,()=>{
       /* 下唇 */
       let g=x.createLinearGradient(0,0,0,-.016);
@@ -571,8 +777,8 @@ function faceTexture(faceW){
       x.moveTo(-W,smile);
       x.quadraticCurveTo(-W*.45,-.002,0,-.0015);
       x.quadraticCurveTo(W*.45,-.002,W,smile);
-      x.quadraticCurveTo(W*.55,-.0155,0,-.0165);
-      x.quadraticCurveTo(-W*.55,-.0155,-W,smile);
+      x.quadraticCurveTo(W*.55,-.0205,0,-.0215);
+      x.quadraticCurveTo(-W*.55,-.0205,-W,smile);
       x.closePath();x.fill();
       /* 上唇（唇峰） */
       g=x.createLinearGradient(0,.011,0,0);
@@ -580,10 +786,10 @@ function faceTexture(faceW){
       x.fillStyle=g;
       x.beginPath();
       x.moveTo(-W,smile);
-      x.quadraticCurveTo(-W*.62,.0095,-W*.28,.0088);
-      x.quadraticCurveTo(-W*.12,.0048,0,.0072);
-      x.quadraticCurveTo(W*.12,.0048,W*.28,.0088);
-      x.quadraticCurveTo(W*.62,.0095,W,smile);
+      x.quadraticCurveTo(-W*.62,.0128,-W*.28,.0120);
+      x.quadraticCurveTo(-W*.12,.0054,0,.0080);
+      x.quadraticCurveTo(W*.12,.0054,W*.28,.0098);
+      x.quadraticCurveTo(W*.62,.0128,W,smile);
       x.quadraticCurveTo(W*.45,-.0022,0,-.0018);
       x.quadraticCurveTo(-W*.45,-.0022,-W,smile);
       x.closePath();x.fill();
@@ -592,13 +798,54 @@ function faceTexture(faceW){
       x.beginPath();x.moveTo(-W,smile);
       x.quadraticCurveTo(0,-.0032,W,smile);x.stroke();
       x.fillStyle="rgba(255,255,255,.42)";
-      x.beginPath();x.ellipse(0,-.0095,W*.38,.0032,0,0,7);x.fill();
+      x.beginPath();x.ellipse(0,-.0125,W*.38,.0038,0,0,7);x.fill();
       x.strokeStyle="rgba(150,95,72,.30)";x.lineWidth=.0024;
-      x.beginPath();x.moveTo(-.012,-.021);
-      x.quadraticCurveTo(0,-.0245,.012,-.021);x.stroke();
+      x.beginPath();x.moveTo(-.013,-.025);
+      x.quadraticCurveTo(0,-.0285,.013,-.025);x.stroke();
     });
   }
 
+  /* ---- 表情特效：淚珠/愛心/星光/睏意 ---- */
+  if(EP.tear)[-1,1].forEach(s=>{
+    drawAt(s*.056,-.040,()=>{
+      x.fillStyle=`rgba(120,180,230,${.55*EP.tear+.2})`;
+      x.beginPath(); /* 淚珠 */
+      x.moveTo(0,.016);x.quadraticCurveTo(.009,-.002,.007,-.012);
+      x.quadraticCurveTo(.004,-.020,0,-.020);
+      x.quadraticCurveTo(-.004,-.020,-.007,-.012);
+      x.quadraticCurveTo(-.009,-.002,0,.016);x.fill();
+      x.fillStyle="rgba(255,255,255,.8)";
+      x.beginPath();x.arc(-.0025,-.010,.002,0,7);x.fill();
+      x.strokeStyle=`rgba(120,180,230,${.35*EP.tear})`;x.lineWidth=.004;
+      x.beginPath();x.moveTo(s*.004,.014);x.quadraticCurveTo(s*.008,-.010,s*.006,-.034);x.stroke();
+    });
+  });
+  if(EP.heart)[-1,1].forEach(s=>{
+    drawAt(s*.108,-.018,()=>{
+      x.fillStyle=`rgba(231,84,128,${.5*EP.heart+.25})`;
+      const hr=.011;x.beginPath();
+      x.moveTo(0,-hr*.9);
+      x.bezierCurveTo(-hr*1.3,0,-hr*.7,hr,0,hr*.45);
+      x.bezierCurveTo(hr*.7,hr,hr*1.3,0,0,-hr*.9);x.fill();
+    });
+  });
+  if(EP.sparkle)[[-1,.104,.030],[1,.112,-.026]].forEach(([s,ax,ay])=>{
+    drawAt(s*ax,ay,()=>{
+      x.fillStyle=`rgba(242,201,76,${.55*EP.sparkle+.3})`;
+      x.beginPath();
+      for(let k=0;k<8;k++){
+        const a=k*Math.PI/4,r2=k%2?.004:.013;
+        const px2=Math.cos(a)*r2,py2=Math.sin(a)*r2;
+        k===0?x.moveTo(px2,py2):x.lineTo(px2,py2);
+      }
+      x.closePath();x.fill();
+    });
+  });
+  if(EP.zzz)drawAt(.105,.075,()=>{
+    x.fillStyle="rgba(110,130,180,.85)";
+    x.font="bold .034px sans-serif";x.textAlign="center";
+    x.save();x.scale(1,-1);x.fillText("Z",0,.012);x.restore();
+  });
   /* ---- 臉部彩繪 ---- */
   const paint=hexOK(doll.facePaintColor,"#b03a2e");
   const paintStroke=(pts,w,alpha)=>{
@@ -624,37 +871,37 @@ function faceTexture(faceW){
   };
   const fp=doll.facePaint||"無";
   if(fp==="條紋"){
-    paintStroke([[-.012,.098],[.030,.086],[.072,.066]],.010);
-    paintStroke([[.048,-.038],[.088,-.058],[.118,-.082]],.012);
-    paintStroke([[.040,-.062],[.080,-.082],[.108,-.104]],.009);
+    paintStroke([[-.010,.078],[.028,.070],[.066,.056]],.0048,.72);
+    paintStroke([[.052,-.040],[.088,-.056],[.112,-.076]],.0058,.78);
+    paintStroke([[.046,-.060],[.080,-.076],[.102,-.094]],.0042,.68);
   }else if(fp==="圖騰"){
     [-1,1].forEach(s=>{
-      paintStroke([[s*.018,.126],[s*.052,.116],[s*.082,.092]],.009);
-      paintStroke([[s*.030,.100],[s*.060,.090],[s*.086,.070]],.007);
-      paintStroke([[s*.070,-.030],[s*.100,-.052],[s*.112,-.086]],.009);
-      paintDot(s*.058,.132,.0065);
+      paintStroke([[s*.018,.096],[s*.052,.088],[s*.082,.068]],.0055,.8);
+      paintStroke([[s*.030,.076],[s*.060,.068],[s*.086,.052]],.0042,.75);
+      paintStroke([[s*.070,-.030],[s*.100,-.052],[s*.112,-.086]],.0055,.8);
+      paintDot(s*.058,.104,.0065);
       paintDot(s*.104,-.018,.0055);
     });
-    paintStroke([[0,.142],[0,.112]],.008);
-    paintDot(0,.096,.006);
-    paintStroke([[-.016,-.196],[0,-.204],[.016,-.196]],.006);
+    paintStroke([[0,.112],[0,.086]],.005,.8);
+    paintDot(0,.072,.006);
+    paintStroke([[-.016,-.172],[0,-.179],[.016,-.172]],.0038,.75);
   }else if(fp==="眼罩紋"){
     /* 眼周帶紋：上下兩道弧線＋鼻樑連接，不遮住眼睛 */
     [-1,1].forEach(s=>{
-      paintStroke([[s*.012,.070],[s*.052,.082],[s*.096,.068],[s*.122,.038]],.013);
-      paintStroke([[s*.016,-.014],[s*.056,-.026],[s*.098,-.016],[s*.120,.008]],.011);
-      paintStroke([[s*.122,.038],[s*.128,.020],[s*.120,.008]],.010);
+      paintStroke([[s*.012,.072],[s*.052,.084],[s*.094,.070],[s*.118,.040]],.0075,.82);
+      paintStroke([[s*.016,-.014],[s*.056,-.026],[s*.096,-.016],[s*.116,.008]],.0065,.82);
+      paintStroke([[s*.118,.040],[s*.124,.022],[s*.116,.008]],.006,.82);
     });
-    paintStroke([[0,.078],[0,.040]],.009);
-    paintStroke([[0,-.006],[0,-.030]],.008);
+    paintStroke([[0,.080],[0,.044]],.0055,.82);
+    paintStroke([[0,-.006],[0,-.028]],.005,.82);
   }else if(fp==="戰紋"){
     for(let i=0;i<3;i++){
       const o=i*.020;
-      paintStroke([[.038+o,-.020],[.072+o,-.058],[.096+o,-.104]],.0085);
+      paintStroke([[.038+o,-.020],[.072+o,-.058],[.096+o,-.104]],.0052,.8);
     }
-    paintStroke([[-.070,.104],[-.030,.116],[.010,.110]],.009);
+    paintStroke([[-.070,.078],[-.030,.088],[.010,.084]],.0055,.8);
     paintDot(-.104,-.070,.006);
-    paintStroke([[-.020,-.190],[0,-.198],[.020,-.190]],.007);
+    paintStroke([[-.020,-.170],[0,-.177],[.020,-.170]],.0042,.8);
   }
 
   /* ---- 疤痕 ---- */
@@ -663,7 +910,7 @@ function faceTexture(faceW){
     x.save();x.lineCap="round";
     const px=pts.map(p=>P(p[0],p[1]));
     const [,,sx,sy]=P(pts[0][0],pts[0][1]);
-    x.strokeStyle=scarC;x.lineWidth=.0042*Math.min(sx,sy)*1.3;
+    x.strokeStyle=scarC;x.lineWidth=.0032*Math.min(sx,sy)*1.3;
     x.beginPath();x.moveTo(px[0][0],px[0][1]);
     px.slice(1).forEach(p=>x.lineTo(p[0],p[1]));x.stroke();
     x.strokeStyle=scarD;x.lineWidth=.0018*Math.min(sx,sy)*1.3;
@@ -683,7 +930,7 @@ function faceTexture(faceW){
     x.restore();
   };
   if(doll.scar==="臉頰")scarLine([[.062,-.030],[.088,-.068],[.104,-.108]]);
-  else if(doll.scar==="額頭")scarLine([[-.055,.104],[-.018,.116],[.022,.110]]);
+  else if(doll.scar==="額頭")scarLine([[-.055,.080],[-.018,.090],[.022,.086]]);
   else if(doll.scar==="下巴")scarLine([[.018,-.178],[.034,-.198],[.040,-.212]]);
 
   const tex=new THREE.CanvasTexture(c);
@@ -694,28 +941,37 @@ function faceTexture(faceW){
 function buildFaceGeom(faceW){
   const g=new THREE.Group(),skin=skinMat();
   const nw=doll.nose==="小巧"?.74:doll.nose==="圓潤"?1.26:1;
-  const bridge=curveTube([V(0,3.200,.144),V(0,3.145,.151),V(0,3.092,.147)],.0045*nw,skin,16);
-  bridge.scale.x=.72;g.add(bridge);
+  /* 小鼻尖（設計座標：頭中心 3.16，鼻尖約 3.10） */
+  g.add(ellipsoid(.0115*nw,.0095,.0115,skin,0,3.098,.150,22));
   [-1,1].forEach(s=>{
-    const ear=ellipsoid(.016,.034,.024,skin,s*.160*faceW,3.145,-.006,26);
-    ear.rotation.z=s*.06;g.add(ear);
-    g.add(ellipsoid(.008,.019,.011,solidMat(shade(doll.skin,-18),.65),
-      s*.171*faceW,3.145,.002,18));
+    if(doll.ears==="精靈耳"){
+      /* 長尖精靈耳：向外上方斜伸、漸細收尖（原創造型） */
+      g.add(lock([V(s*.128*faceW,3.128,-.012),V(s*.185*faceW,3.178,-.020),
+        V(s*.245*faceW,3.238,-.032),V(s*.302*faceW,3.292,-.044)],
+        .030,.0035,skin,.42));
+      g.add(lock([V(s*.142*faceW,3.140,.004),V(s*.198*faceW,3.190,-.004),
+        V(s*.252*faceW,3.244,-.016)],.016,.003,
+        solidMat(shade(hexOK(doll.skin,"#f3cfae"),-14),.6),.35)); /* 內耳 */
+      g.add(ellipsoid(.020,.026,.016,skin,s*.140*faceW,3.138,-.008,20));
+    }else{
+      const ear=ellipsoid(.013,.030,.020,skin,s*.150*faceW,3.150,-.006,26);
+      ear.rotation.z=s*.05;g.add(ear);
+      g.add(ellipsoid(.007,.016,.010,solidMat(shade(hexOK(doll.skin,"#f3cfae"),-18),.65),
+        s*.159*faceW,3.150,.001,18));
+    }
   });
   return g;
 }
-
-/* ---------- 頭髮：實心髮束（不用透明髮片） ---------- */
 function hairTexture(){
-  const key="hairSolid|"+doll.hairColor;
+  const key="hairSolid|"+effectiveHairColor();
   if(D3.texCache[key])return D3.texCache[key];
   const c=document.createElement("canvas");c.width=256;c.height=512;
   const x=c.getContext("2d");
-  x.fillStyle=shade(hexOK(doll.hairColor,"#3a2a20"),-3);x.fillRect(0,0,256,512);
+  x.fillStyle=shade(effectiveHairColor(),-3);x.fillRect(0,0,256,512);
   for(let i=0;i<300;i++){
     const sx=Math.random()*256,drift=(Math.random()-.5)*30;
-    x.strokeStyle=shade(hexOK(doll.hairColor,"#3a2a20"),[-20,-9,2,13,22][i%5]);
-    x.globalAlpha=.20+Math.random()*.34;
+    x.strokeStyle=shade(effectiveHairColor(),[-16,-8,0,7,13][i%5]);
+    x.globalAlpha=.07+Math.random()*.15;
     x.lineWidth=1+Math.random()*2.2;
     x.beginPath();x.moveTo(sx,-6);
     x.bezierCurveTo(sx+drift*.3,160,sx+drift*.8,340,sx+drift,518);
@@ -730,8 +986,8 @@ function hairTexture(){
 function hairMat(repX){
   const t=hairTexture().clone();
   t.needsUpdate=true;t.repeat.set(repX||2,1);
-  return new THREE.MeshStandardMaterial({map:t,roughness:.52,metalness:0,
-    envMapIntensity:.42,side:THREE.DoubleSide});
+  return new THREE.MeshPhysicalMaterial({map:t,roughness:.46,metalness:0,
+    clearcoat:.28,clearcoatRoughness:.5,envMapIntensity:.55,side:THREE.DoubleSide});
 }
 /* 一束頭髮：沿曲線的漸細橢球鏈，尾端收尖 */
 const lockMatCache={};
@@ -782,44 +1038,78 @@ function hairPanel(rTop,rBot,h,cy,thetaStart,thetaLen,mat,wave,sx,sz){
 }
 function hairCap(faceW,mat,thetaLen,tilt,scaleMul){
   const cap=new THREE.Mesh(
-    new THREE.SphereGeometry(1,52,34,0,Math.PI*2,0,thetaLen||1.70),mat);
+    new THREE.SphereGeometry(1,52,34,0,Math.PI*2,0,thetaLen||1.54),mat);
   const k=scaleMul||1;
-  cap.scale.set(.170*faceW*k,.232*k,.182*k);
-  cap.position.set(0,3.172,-.014);
-  cap.rotation.x=tilt==null?-.40:tilt;
+  cap.scale.set(.168*faceW*k,.238*k,.178*k);
+  cap.position.set(0,3.182,-.016);
+  cap.rotation.x=tilt==null?-.42:tilt;
   cap.castShadow=true;return cap;
 }
-/* 側分瀏海：一片斜掃髮面＋幾束髮尾 */
 function sideFringe(mat,dir){
+  /* 側掃瀏海：多束漸細髮束由頭頂掃向一側，髮尾參差 wispy 停在眉上，
+     覆蓋額頭上段，不形成斜帶/橫帶（設計座標頭中心 3.16、眉約 3.19） */
   const g=new THREE.Group(),d=dir||1;
-  g.add(lock([V(-d*.135,3.305,.085),V(-d*.055,3.292,.150),V(d*.045,3.275,.160),
-    V(d*.130,3.240,.135),V(d*.165,3.185,.095)],.040,.013,mat,.50));
-  g.add(lock([V(-d*.100,3.340,.060),V(-d*.015,3.325,.132),V(d*.080,3.300,.145),
-    V(d*.150,3.255,.110)],.034,.011,mat,.50));
+  const N=11,stag=[.004,.014,-.004,.010,-.008,.006,-.010,.012,-.002,.008,-.006];
+  for(let i=0;i<N;i++){
+    const a=-1+2*i/(N-1);                            /* -1 左 .. 1 右 */
+    const tipY=3.260-a*d*.027+stag[i]-Math.abs(a)*.012;
+    g.add(lock([
+      V(a*.076-d*.014,3.414-Math.abs(a)*.020,.080),
+      V(a*.120+d*.012,3.350,.152),
+      V(a*.136+d*.028,(3.350+tipY)/2,.168),
+      V(a*.140+d*.046,tipY,.166)],.021,.004,mat,.40));
+  }
+  for(let i=0;i<7;i++){                              /* 第二層短碎髮，增加蓬鬆 */
+    const a=-.88+1.76*i/6;
+    g.add(lock([
+      V(a*.068,3.424-Math.abs(a)*.016,.064),
+      V(a*.110+d*.016,3.370,.140),
+      V(a*.128+d*.030,3.308-a*d*.014+(i%2)*.008,.160)],.021,.005,mat,.42));
+  }
+  [-1,1].forEach(s=>{                                /* 鬢角小束，銜接側髮 */
+    g.add(lock([V(s*.140,3.338,.084),V(s*.160,3.260,.072),V(s*.164,3.196,.054)],
+      .018,.0045,mat,.55));
+  });
   return g;
 }
 function straightFringe(mat){
+  /* 齊瀏海：分束垂落、髮尾參差停在眉上，覆蓋額頭上段 */
   const g=new THREE.Group();
-  const panel=hairPanel(.170,.180,.12,3.318,-.98,1.96,mat,.002,1.02,.94);
-  panel.rotation.x=.08;g.add(panel);
+  const panel=hairPanel(.168,.174,.085,3.352,-.95,1.90,mat,.002,1.02,.94);
+  panel.rotation.x=.10;g.add(panel);
+  for(let i=0;i<8;i++){
+    const t=i/7,a=-.95+t*1.90;
+    const sx=Math.sin(a)*.162,sz=Math.cos(a)*.160;
+    const tipY=3.262+Math.sin(i*2.3)*.005-Math.abs(t-.5)*.014;
+    g.add(lock([V(sx*.80,3.398,sz*.82),V(sx,3.332,sz*1.03),V(sx*1.02,tipY,sz*1.04)],
+      .028,.010,mat,.50));
+  }
   return g;
 }
 function sideLocks(g,mat,len,front){
+  /* 側髮：細束在顴骨後方垂落、向外微波浪，主體在肩後；
+     前束較短且左右參差，停在胸前上方，不做兩片髮簾 */
   [-1,1].forEach(s=>{
-    g.add(lock([V(s*.150,3.30,.040),V(s*.182,3.06,.070),
-      V(s*.176,3.06-len*.52,.082),V(s*.190,3.06-len,.062)],.040,.008,mat,.7));
-    if(front)g.add(lock([V(s*.132,3.26,.102),V(s*.166,3.00,.140),
-      V(s*.186,3.00-len*.55,.205),V(s*.192,3.00-len,.190)],.040,.010,mat,.72));
+    g.add(lock([V(s*.150,3.330,-.010),V(s*.186,3.060,-.062),
+      V(s*.198,3.060-len*.50,-.078),V(s*.188,3.060-len,-.066)],.023,.005,mat,.66));
+    g.add(lock([V(s*.142,3.300,-.052),V(s*.172,3.040,-.096),
+      V(s*.184,3.040-len*.55,-.108),V(s*.176,3.040-len*.94,-.098)],.019,.0045,mat,.66));
+    if(front){
+      const fl=len*(s>0?.54:.46);                    /* 左右長短參差，停在胸前上方 */
+      g.add(lock([V(s*.134,3.262,.058),V(s*.172,3.020,.026),
+        V(s*.192,3.020-fl*.55,.030),V(s*.186,3.020-fl,.020)],.0135,.0035,mat,.62));
+    }
   });
 }
 function backLocks(g,mat,len,n){
   for(let i=0;i<(n||7);i++){
-    const t=(n===1?.5:i/((n||7)-1)),a=Math.PI+(t-.5)*1.9;
-    const sx=Math.sin(a)*.165,sz=Math.cos(a)*.175;
-    const sway=Math.sin(i*2.7)*.03;
-    g.add(lock([V(sx,3.32,sz-.01),V(sx*1.18+sway,3.02,sz*1.12-.02),
-      V(sx*1.22-sway,3.02-len*.55,sz*1.10-.03),
-      V(sx*1.12+sway,3.02-len,sz*1.08-.045)],.060,.020,mat,.72));
+    const t=((n||7)===1?.5:i/((n||7)-1)),a=Math.PI+(t-.5)*1.72;
+    const sx=Math.sin(a)*.158,sz=Math.cos(a)*.168;
+    const sway=Math.sin(i*2.7)*.024;
+    const llen=len*(0.92+0.14*Math.abs(Math.sin(i*1.7)));
+    g.add(lock([V(sx,3.325,sz-.01),V(sx*1.14+sway,3.020,sz*1.10-.035),
+      V(sx*1.18-sway,3.020-llen*.55,sz*1.08-.048),
+      V(sx*1.10+sway,3.020-llen,sz*1.06-.058)],.041,.010,mat,.70));
   }
 }
 function braidChain(g,mat,pts,r){
@@ -848,9 +1138,15 @@ function buildHair(faceW){
   g.add(hairCap(faceW,mat));
   if(style==="長髮"){
     g.add(sideFringe(matFine,1));
-    {const bp=hairPanel(.185,.218,1.20,2.71,Math.PI-1.22,2.44,mat,.035,1.05,.94);bp.position.z=-.045;g.add(bp)}
-    backLocks(g,matFine,1.02,7);
-    sideLocks(g,matFine,.92,true);
+    {const bp=hairPanel(.172,.188,1.34,2.60,Math.PI-.98,1.96,mat,.055,1.04,.94);bp.position.z=-.052;g.add(bp)}
+    backLocks(g,matFine,1.14,9);
+    sideLocks(g,matFine,.88,true);
+    [-1,1].forEach(sd=>{ /* 飄逸細髮絲 */
+      g.add(lock([V(sd*.150,3.30,-.06),V(sd*.215,2.95,-.10),
+        V(sd*.230,2.55,-.09),V(sd*.205,2.18,-.06)],.012,.003,matFine,.6));
+      g.add(lock([V(sd*.120,3.34,-.10),V(sd*.185,2.98,-.15),
+        V(sd*.195,2.60,-.14),V(sd*.175,2.30,-.11)],.010,.0025,matFine,.6));
+    });
   }else if(style==="高馬尾"){
     g.add(sideFringe(matFine,1));
     sideLocks(g,matFine,.30,false);
@@ -865,27 +1161,27 @@ function buildHair(faceW){
     g.add(ellipsoid(.020,.026,.014,solidMat("#d9b26a",.35),0,3.36,-.155,16));
   }else if(style==="辮子"){
     g.add(sideFringe(matFine,-1));
-    g.add(hairPanel(.185,.205,.52,3.04,Math.PI-1.15,2.3,mat,.02,1.05,.94));
+    g.add(hairPanel(.178,.194,.52,3.04,Math.PI-1.08,2.16,mat,.02,1.02,.92));
     sideLocks(g,matFine,.42,false);
-    braidChain(g,matFine,[V(.10,3.28,-.13),V(.20,3.02,-.06),V(.225,2.72,.045),
-      V(.215,2.44,.085)],.046);
+    braidChain(g,matFine,[V(.10,3.28,-.13),V(.185,3.02,-.06),V(.205,2.74,.035),
+      V(.198,2.48,.070)],.042);
   }else if(style==="丸子頭"){
     g.add(sideFringe(matFine,1));
     sideLocks(g,matFine,.34,false);
-    const bun=ellipsoid(.088,.080,.088,mat,0,3.435,-.045,32);
+    const bun=ellipsoid(.082,.072,.082,mat,0,3.452,-.045,32);
     g.add(bun);
     for(let i=0;i<5;i++){
       const a=i/5*Math.PI*2;
-      g.add(lock([V(Math.cos(a)*.07,3.42+Math.sin(a)*.05,-.045+Math.sin(a)*.05),
-        V(Math.cos(a+.9)*.075,3.46,-.045+Math.cos(a)*.05)],.026,.012,matFine,.7));
+      g.add(lock([V(Math.cos(a)*.066,3.437+Math.sin(a)*.046,-.045+Math.sin(a)*.046),
+        V(Math.cos(a+.9)*.070,3.477,-.045+Math.cos(a)*.046)],.024,.011,matFine,.7));
     }
-    const pin=curveTube([V(-.13,3.45,-.05),V(0,3.47,-.055),V(.13,3.45,-.05)],
+    const pin=curveTube([V(-.125,3.467,-.05),V(0,3.487,-.055),V(.125,3.467,-.05)],
       .007,leatherMat("#8a5a34",.55),16);
     g.add(pin);
-    g.add(ellipsoid(.016,.020,.012,solidMat("#c96a4a",.45),.135,3.45,-.05,14));
+    g.add(ellipsoid(.016,.020,.012,solidMat("#c96a4a",.45),.130,3.467,-.05,14));
   }else if(style==="短髮"){
     g.add(sideFringe(matFine,1));
-    g.add(hairPanel(.182,.196,.40,3.10,Math.PI-1.35,2.7,mat,.018,1.05,.95));
+    g.add(hairPanel(.176,.188,.40,3.10,Math.PI-1.24,2.48,mat,.018,1.02,.93));
     sideLocks(g,matFine,.34,false);
     backLocks(g,matFine,.36,5);
   }else if(style==="刺蝟頭"){
@@ -893,15 +1189,15 @@ function buildHair(faceW){
       const a=(i/30)*Math.PI*2,row=i%3;
       const rr=.055+row*.052;
       const base=V(Math.sin(a)*rr,3.345-row*.045,Math.cos(a)*rr-.02);
-      const tip=V(Math.sin(a)*(rr+.085),3.50-row*.075,Math.cos(a)*(rr+.085)-.03);
+      const tip=V(Math.sin(a)*(rr+.080),3.465-row*.070,Math.cos(a)*(rr+.080)-.03);
       g.add(lock([base,base.clone().lerp(tip,.55),tip],.034,.006,matFine,.8));
     }
-    g.add(hairPanel(.180,.192,.26,3.16,Math.PI-1.3,2.6,mat,.012,1.05,.95));
+    g.add(hairPanel(.174,.184,.26,3.16,Math.PI-1.2,2.4,mat,.012,1.02,.93));
   }else if(style==="狼尾"){
     g.add(sideFringe(matFine,1));
-    g.add(hairPanel(.184,.198,.34,3.12,Math.PI-1.30,2.6,mat,.016,1.05,.95));
+    g.add(hairPanel(.177,.190,.34,3.12,Math.PI-1.20,2.4,mat,.016,1.02,.93));
     /* 後頸狼尾：中間一束垂到肩胛 */
-    g.add(hairPanel(.150,.120,.62,2.86,Math.PI-.72,1.44,mat,.04,1.0,.9));
+    g.add(hairPanel(.146,.116,.62,2.86,Math.PI-.68,1.36,mat,.04,1.0,.9));
     backLocks(g,matFine,.66,5);
     sideLocks(g,matFine,.30,false);
     for(let i=0;i<6;i++){ /* 頭頂蓬鬆碎髮 */
@@ -912,40 +1208,46 @@ function buildHair(faceW){
     }
   }else if(style==="公主切"){
     g.add(straightFringe(matFine));
-    {const bp=hairPanel(.185,.218,1.20,2.71,Math.PI-1.22,2.44,mat,.02,1.05,.94);bp.position.z=-.045;g.add(bp)}
+    {const bp=hairPanel(.176,.180,1.22,2.66,Math.PI-.96,1.92,mat,.038,1.02,.92);bp.position.z=-.050;g.add(bp)}
     backLocks(g,matFine,1.04,7);
     [-1,1].forEach(s=>{ /* 臉頰旁公主切：齊長髮束 */
-      const panel=hairPanel(.180,.188,.40,3.06,s>0?.78:-.78-1.05,1.05,matFine,.002,1.03,.95);
+      const panel=hairPanel(.172,.178,.38,3.07,s>0?.82:-.82-.98,.98,matFine,.002,1.01,.93);
       g.add(panel);
-      g.add(lock([V(s*.150,3.30,.070),V(s*.182,3.08,.085),V(s*.184,2.88,.080)],
-        .040,.030,matFine,.62));
+      g.add(lock([V(s*.144,3.30,.062),V(s*.170,3.08,.076),V(s*.172,2.90,.072)],
+        .034,.026,matFine,.60));
     });
   }else if(style==="鮑伯"){
     g.add(sideFringe(matFine,1));
-    g.add(hairPanel(.184,.205,.46,3.05,Math.PI-1.42,2.84,mat,.008,1.05,.95));
+    g.add(hairPanel(.177,.194,.46,3.05,Math.PI-1.30,2.60,mat,.008,1.02,.93));
     sideLocks(g,matFine,.40,false);
   }else if(style==="雙辮"){
     g.add(straightFringe(matFine));
-    g.add(hairPanel(.185,.200,.44,3.08,Math.PI-1.18,2.36,mat,.016,1.05,.94));
+    g.add(hairPanel(.178,.192,.44,3.08,Math.PI-1.10,2.20,mat,.016,1.02,.92));
     [-1,1].forEach(s=>{
-      braidChain(g,matFine,[V(s*.155,3.22,.01),V(s*.215,2.96,.05),
-        V(s*.230,2.66,.075),V(s*.220,2.40,.07)],.044);
+      braidChain(g,matFine,[V(s*.148,3.22,.01),V(s*.198,2.97,.04),
+        V(s*.210,2.68,.062),V(s*.202,2.44,.058)],.040);
     });
   }else if(style==="側分"){
     g.add(sideFringe(matFine,1));
-    g.add(hairPanel(.185,.212,.86,2.87,Math.PI-1.28,2.56,mat,.03,1.05,.94));
+    g.add(hairPanel(.178,.190,.86,2.87,Math.PI-1.08,2.16,mat,.028,1.02,.92));
     backLocks(g,matFine,.72,7);
-    sideLocks(g,matFine,.62,true);
+    sideLocks(g,matFine,.56,true);
   }else{ /* 未知髮型：以長髮呈現，不讓舊資料壞掉 */
     g.add(sideFringe(matFine,1));
-    {const bp=hairPanel(.185,.218,1.20,2.71,Math.PI-1.22,2.44,mat,.035,1.05,.94);bp.position.z=-.045;g.add(bp)}
-    backLocks(g,matFine,1.02,7);
-    sideLocks(g,matFine,.92,true);
+    {const bp=hairPanel(.172,.188,1.34,2.60,Math.PI-.98,1.96,mat,.055,1.04,.94);bp.position.z=-.052;g.add(bp)}
+    backLocks(g,matFine,1.14,9);
+    sideLocks(g,matFine,.88,true);
+    [-1,1].forEach(sd=>{ /* 飄逸細髮絲 */
+      g.add(lock([V(sd*.150,3.30,-.06),V(sd*.215,2.95,-.10),
+        V(sd*.230,2.55,-.09),V(sd*.205,2.18,-.06)],.012,.003,matFine,.6));
+      g.add(lock([V(sd*.120,3.34,-.10),V(sd*.185,2.98,-.15),
+        V(sd*.195,2.60,-.14),V(sd*.175,2.30,-.11)],.010,.0025,matFine,.6));
+    });
   }
   return g;
 }
 
-/* ---------- 獵人風頭飾（原創） ---------- */
+/* ---------- 頭飾（原創） ---------- */
 function buildHeadgear(faceW){
   normalizeDoll();
   const g=new THREE.Group(),kind=doll.headgear||"無";
@@ -1054,8 +1356,12 @@ function buildHeadgear(faceW){
 }
 
 /* ---------- 人偶本體（約 7.5 頭身） ---------- */
-const ARM={sh:s=>V(s*.335*bf(),2.60,0),el:s=>V(s*.455*bf(),2.16,.015),wr:s=>V(s*.515*bf(),1.76,.045)};
-const LEG={hip:s=>V(s*.145*bf(),1.72,0),knee:s=>V(s*.140*bf(),.95,.010),ankle:s=>V(s*.135*bf(),.20,0)};
+const ARM={sh:s=>V(s*.235*bf()*sf(),2.64,0),
+  el:s=>V(s*.345*bf()*(.55+.45*sf()),2.19,.012),
+  wr:s=>V(s*.382*bf()*(.65+.35*sf()),1.79,.040)};
+const LEG={hip:s=>V(s*.098*bf()*hf(),1.58,0),
+  knee:s=>V(s*.096*bf()*(.6+.4*hf()),.84,.008),
+  ankle:s=>V(s*.090*bf()*(.7+.3*hf()),.17,0)};
 function furTrim(y,r,sx,sz,tube){
   const g=new THREE.Group(),fur=solidMat("#a37f52",.96);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(r,tube||.026,14,56),fur);
@@ -1070,93 +1376,95 @@ function furTrim(y,r,sx,sz,tube){
   return g;
 }
 function buildBaseOutfit(){
+  /* 原創白金幻想打底裝：浮雕馬甲＋肩甲＋蕾絲裙＋長靴＋頸環寶石。
+     穿上對應類別服裝時自動隱藏該部位，避免穿模。 */
   const g=new THREE.Group(),b=bf();
   const wornItems=wornIds.map(itemById).filter(Boolean);
   const wornCats=new Set(wornItems.map(i=>i.category));
   const topWorn=wornCats.has("上衣")||wornCats.has("洋裝/連身")||wornCats.has("外套")||wornCats.has("運動裝備");
   const bottomWorn=wornCats.has("下著")||wornCats.has("洋裝/連身");
   const pantsWorn=wornItems.some(i=>i.category==="下著"&&!/裙/.test(i.name||""));
-  const leather=leatherMat("#7a5230",.78),leatherD=leatherMat("#5d3d22",.82);
-  const metal=new THREE.MeshStandardMaterial({color:lin("#c9a86a"),roughness:.34,
-    metalness:.7,envMapIntensity:.8});
-  /* 皮革背心上衣 */
-  g.add(shell([[.250*b,2.10],[.254*b,2.22],[.288*b,2.37],[.295*b,2.49],
-    [.242*b,2.57],[.162*b,2.615]],leather,{sx:1.13,sz:.77,fold:.006}));
-  if(!bottomWorn)g.add(furTrim(2.115,.252*b,1.13,.77,.015));
-  /* 領口不加毛圈，避免浮在胸前；毛邊在下襬與褲腳 */
-  /* 前襟綁繩（穿上衣時藏在裡面） */
-  const laceMat=solidMat("#a98a64",.8);
-  for(let i=0;!topWorn&&i<4;i++){
-    const y0=2.20+i*.085,y1=y0+.075;
-    const z0=.185+Math.sin((y0-2.1)*3.4)*.018,z1=.185+Math.sin((y1-2.1)*3.4)*.018;
-    g.add(curveTube([V(-.026*b,y0,z0+.012),V(0,(y0+y1)/2,z0+.022),V(.026*b,y1,z1+.012)],
-      .004,laceMat,12));
-    g.add(curveTube([V(.026*b,y0,z0+.012),V(0,(y0+y1)/2,z0+.024),V(-.026*b,y1,z1+.012)],
-      .004,laceMat,12));
-  }
-  /* 斜背帶＋金屬環 */
+  const shoesWorn=wornCats.has("鞋子");
+  const ivory=ivoryMat(),gold=goldMat();
+  const gem=new THREE.MeshPhysicalMaterial({color:lin("#3fa7a0"),roughness:.12,
+    metalness:0,clearcoat:1,envMapIntensity:1.4,emissive:lin("#1d5a56"),
+    emissiveIntensity:.35});
+  const pearl=new THREE.MeshPhysicalMaterial({color:lin("#fdf6ec"),roughness:.25,
+    clearcoat:.8,envMapIntensity:.9});
   if(!topWorn){
-    g.add(curveTube([V(-.20*b,2.58,.155),V(-.06*b,2.42,.228),V(.10*b,2.24,.212),
-      V(.21*b,2.12,.13)],.026,leatherD,24));
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(.030,.008,10,28),metal);
-    ring.position.set(.02*b,2.36,.238);ring.castShadow=true;g.add(ring);
+    /* 浮雕馬甲（胸寬≈.48、腰≈.38） */
+    g.add(shell([[.192*b,2.02],[.182*b,2.12],[.202*b,2.24],[.228*b,2.36],
+      [.222*b,2.48],[.198*b,2.58],[.152*b,2.66]],ivory,{sx:1.12,sz:.76,fold:.005}));
+    g.add(hemRing(2.655,.154*b,gold,1.12,.76,.002));      /* 金領口 */
+    g.add(hemRing(2.045,.194*b,gold,1.12,.76,.002));      /* 金腰線 */
+    [-1,1].forEach(s=>{                                    /* 前襟金色捲草飾線 */
+      g.add(curveTube([V(s*.018*b,2.62,.128*b),V(s*.075*b,2.50,.152*b),
+        V(s*.098*b,2.34,.158*b),V(s*.070*b,2.18,.140*b),V(s*.020*b,2.07,.128*b)],
+        .006,gold,28));
+      g.add(curveTube([V(s*.130*b,2.56,.108*b),V(s*.150*b,2.38,.122*b),
+        V(s*.128*b,2.20,.108*b)],.0045,gold,20));
+      g.add(ellipsoid(.009,.009,.007,pearl,s*.075*b,2.50,.160*b,12));
+    });
+    const frame=new THREE.Mesh(new THREE.TorusGeometry(.027,.007,10,28),gold);
+    frame.position.set(0,2.50,.158*b);frame.castShadow=true;g.add(frame);
+    g.add(ellipsoid(.019,.026,.012,gem,0,2.50,.160*b,20)); /* 胸前寶石 */
+    /* 肩甲：金白雙層 */
+    [-1,1].forEach(s=>{
+      const sx2=s*.242*b*sf();
+      const lower=ellipsoid(.098,.044,.090,gold,sx2,2.678,0,30);
+      lower.rotation.z=s*-.32;g.add(lower);
+      const upper=ellipsoid(.084,.038,.080,ivory,sx2-s*.008,2.712,0,30);
+      upper.rotation.z=s*-.30;g.add(upper);
+      g.add(lock([V(sx2+s*.055,2.665,.01),V(sx2+s*.115,2.615,.005),
+        V(sx2+s*.140,2.565,0)],.020,.004,gold,.6));        /* 肩甲尖角 */
+      g.add(ellipsoid(.013,.013,.010,gem,sx2,2.730,.052,14));
+      const sh=ARM.sh(s),el=ARM.el(s);
+      g.add(cuffRing(sh.clone().lerp(el,.38),.056,gold,el.clone().sub(sh),.010)); /* 臂環 */
+    });
+    /* 頸環＋墜飾 */
+    const choker=new THREE.Mesh(new THREE.TorusGeometry(.061,.0105,12,40),gold);
+    choker.position.y=2.758;choker.rotation.x=Math.PI/2;
+    choker.scale.set(1,.90,1);choker.castShadow=true;g.add(choker);
+    g.add(ellipsoid(.013,.018,.009,gem,0,2.728,.056,16));
   }
-  /* 皮短褲＋腰帶＋小包 */
-  g.add(shell([[.252*b,1.64],[.292*b,1.76],[.285*b,1.90],[.245*b,2.02]],
-    leatherD,{sx:1.11,sz:.78,fold:.008}));
-  [-1,1].forEach(s=>{
-    g.add(clothTube(V(s*.145*b,1.74,0),V(s*.143*b,1.545,.004),.132*b,.122*b,leatherD,.012));
-  });
-  g.add(shell([[.256*b,1.97],[.250*b,2.075]],leatherMat("#4e3319",.8),
-    {sx:1.13,sz:.79,fold:.004}));
-  const buckle=new THREE.Mesh(new THREE.BoxGeometry(.075,.052,.020),metal);
-  buckle.position.set(0,2.022,.202);buckle.castShadow=true;g.add(buckle);
-  const buckleIn=new THREE.Mesh(new THREE.BoxGeometry(.048,.028,.022),leatherD);
-  buckleIn.position.set(0,2.022,.203);g.add(buckleIn);
-  [-1,1].forEach(s=>{
-    const trim=furTrim(1.555,.124*b,1,.92,.018);
-    trim.position.x=s*.145*b;g.add(trim);
-    g.add(ellipsoid(.020,.020,.014,metal,s*.13*b,2.02,.175,14));
-  });
   if(!bottomWorn){
-    g.add(ellipsoid(.062,.075,.045,leather,.285*b,1.84,.06,24));
-    g.add(ellipsoid(.058,.030,.048,leatherD,.285*b,1.895,.06,24));
-    g.add(ellipsoid(.014,.014,.010,metal,.285*b,1.865,.108,12));
-  }
-  /* 腿綁＋毛邊靴口（穿鞋時仍像獵人綁腿；穿長褲時藏在褲管內） */
-  [-1,1].forEach(s=>{
-    const ankle=LEG.ankle(s);
-    if(pantsWorn&&wornCats.has("鞋子"))return;
-    if(!pantsWorn)g.add(clothTube(V(ankle.x,.115,0),V(s*.140*b,.56,.004),.054,.066,leather,.02));
-    if(!pantsWorn){
-      [.26,.38,.50].forEach(y=>{
-        g.add(cuffRing(V(s*(.136+(y-.2)*.01)*b,y,.002),.062,leatherD,V(0,1,0),.007));
-      });
-      const cuff=furTrim(.585,.072*b,1,.94,.020);
-      cuff.position.x=s*.140*b;g.add(cuff);
+    /* 蕾絲層次裙＋前圍裙片 */
+    g.add(shell([[.192*b,2.04],[.238*b,1.84],[.318*b,1.62],[.378*b,1.44]],
+      ivory,{sx:1.08,sz:.85,fold:.055}));
+    g.add(shell([[.200*b,2.02],[.262*b,1.80],[.332*b,1.58]],
+      ivory,{sx:1.08,sz:.86,fold:.04,phiStart:-.82,phiLength:1.64}));
+    g.add(hemRing(1.452,.374*b,gold,1.08,.85,.012));      /* 金裙襬 */
+    for(let i=0;i<28;i++){                                 /* 蕾絲扇貝邊 */
+      const a=i/28*Math.PI*2;
+      g.add(ellipsoid(.020,.013,.016,i%2?pearl:ivory,
+        Math.cos(a)*.380*b*1.08*hf(),1.438+Math.sin(a*7)*.008,
+        Math.sin(a)*.380*b*.85,12));
     }
-    if(!wornCats.has("鞋子")){
-      g.add(ellipsoid(.062,.046,.145,leatherD,ankle.x,.052,.052,28));
-      g.add(ellipsoid(.058,.036,.062,leather,ankle.x,.046,.150,24));
-      g.add(ellipsoid(.066,.018,.160,solidMat("#3f2a16",.85),ankle.x,.016,.055,28));
-    }
-  });
-  /* 左臂皮環＋牙墜項鍊 */
-  const sh=ARM.sh(-1),el=ARM.el(-1);
-  const bandP=sh.clone().lerp(el,.30);
-  if(!topWorn)g.add(cuffRing(bandP,.072,leatherD,el.clone().sub(sh),.018));
-  for(let i=0;!topWorn&&i<5;i++){
-    const a=i/5*Math.PI*2;
-    g.add(ellipsoid(.009,.009,.009,metal,
-      bandP.x+Math.cos(a)*.070,bandP.y+Math.sin(a)*.020,bandP.z+Math.sin(a)*.062,10));
+    g.add(shell([[.196*b,1.985],[.194*b,2.065]],gold,{sx:1.12,sz:.77,fold:.003}));
+    g.add(ellipsoid(.020,.020,.012,gem,0,2.025,.152*b,16)); /* 腰帶寶石 */
+    [-1,1].forEach(s=>{                                    /* 裙側金鏈墜 */
+      g.add(curveTube([V(s*.190*b*hf(),2.00,.055),V(s*.235*b*hf(),1.86,.085),
+        V(s*.250*b*hf(),1.74,.070)],.0045,gold,16));
+      g.add(ellipsoid(.011,.015,.008,gem,s*.250*b*hf(),1.715,.070,12));
+    });
   }
-  if(!topWorn){
-    g.add(curveTube([V(-.052,2.665,.058),V(-.046,2.585,.172),V(0,2.515,.212),
-      V(.046,2.585,.172),V(.052,2.665,.058)],.005,solidMat("#4e3319",.7),24));
-    const tooth=new THREE.Mesh(new THREE.ConeGeometry(.015,.050,14),
-      solidMat("#efe3cc",.5));
-    tooth.position.set(0,2.465,.220);tooth.rotation.x=Math.PI;tooth.castShadow=true;
-    g.add(tooth);
+  if(!shoesWorn){
+    /* 白金長靴（穿長褲時只露靴面、穿鞋時全隱藏） */
+    [-1,1].forEach(s=>{
+      const ankle=LEG.ankle(s),x=ankle.x;
+      if(!pantsWorn){
+        g.add(clothTube(V(x,.10,0),V(x,.60,.002),.053*lf(),.067*lf(),ivory,.012));
+        g.add(cuffRing(V(x,.605,.002),.069*lf(),gold,V(0,1,0),.013));
+        g.add(curveTube([V(x,.58,.058*lf()),V(x,.38,.050*lf()),V(x,.16,.046*lf())],
+          .005,gold,16));                                  /* 靴筒金線 */
+        g.add(ellipsoid(.012,.016,.009,gem,x,.545,.062*lf(),12));
+      }
+      g.add(ellipsoid(.053,.040,.126,ivory,x,.052,.040,28));
+      g.add(ellipsoid(.045,.030,.054,gold,x,.044,.124,24)); /* 金靴尖 */
+      const heel=new THREE.Mesh(new THREE.CylinderGeometry(.011,.016,.075,14),gold);
+      heel.position.set(x,.037,-.048);heel.castShadow=true;g.add(heel);
+      g.add(ellipsoid(.056,.013,.136,gold,x,.012,.042,28)); /* 金鞋底 */
+    });
   }
   return g;
 }
@@ -1164,36 +1472,32 @@ function buildBody(){
   normalizeDoll();
   const g=new THREE.Group(),b=bf();
   const skin=skinMat();
-  /* 軀幹：肩→胸→腰→臀 */
-  g.add(shell([[.020,1.56],[.195*b,1.63],[.268*b,1.76],[.273*b,1.88],
-    [.232*b,2.02],[.224*b,2.14],[.258*b,2.30],[.273*b,2.42],[.248*b,2.54],
-    [.168*b,2.64],[.088,2.70]],skin,{sx:1.14,sz:.76,fold:.003}));
+  /* 軀幹：胸寬≈.49、腰≈.39、臀≈.47（半徑×sx×2） */
+  g.add(shell([[.015,1.42],[.146*b,1.50],[.194*b,1.62],[.202*b,1.74],
+    [.184*b,1.90],[.164*b,2.02],[.172*b,2.16],[.206*b,2.30],[.214*b,2.40],
+    [.202*b,2.52],[.168*b,2.63],[.082,2.74]],skin,{sx:1.12,sz:.72,fold:.003}));
   [-1,1].forEach(s=>{
-    g.add(ellipsoid(.094*b,.086,.060,skin,s*.104*b,2.375,.108,32));   // 胸
-    g.add(ellipsoid(.148*b,.165,.132,skin,s*.128*b,1.735,-.045,32));  // 臀
-    g.add(ellipsoid(.076,.096,.074,skin,s*.308*b,2.575,0,30));        // 三角肌
-    g.add(ellipsoid(.085*b,.125,.046,skin,s*.122*b,2.42,-.128,26));   // 肩胛
+    g.add(ellipsoid(.068*b,.064,.044*Math.min(1,b),skin,s*.078*b,2.34,.098*Math.min(1,b),32)); // 胸
+    g.add(ellipsoid(.095*b*hf(),.120,.070*Math.min(1,b),skin,s*.090*b*hf(),1.68,-.058*Math.min(1,b),32)); // 臀
+    g.add(ellipsoid(.054,.070,.058,skin,s*.238*b*sf(),2.645,0,30));  // 三角肌（肩寬滑桿）
+    g.add(ellipsoid(.068*b,.105,.040,skin,s*.092*b,2.40,-.098,26));  // 肩胛
   });
-  g.add(ellipsoid(.205*b,.058,.095,skin,0,2.665,-.015,30));            // 斜方肌
+  g.add(ellipsoid(.158*b*sf(),.042,.084,skin,0,2.712,-.012,30));      // 斜方肌斜坡
   g.add(buildBaseOutfit());
-  /* 脖子與鎖骨 */
-  g.add(limb(V(0,2.60,0),V(0,2.82,.004),.072,.060,skin,.04));
-  [-1,1].forEach(s=>{
-    g.add(curveTube([V(s*.018,2.675,.098),V(s*.125*b,2.655,.105),
-      V(s*.235*b,2.625,.062)],.010,skin,16));
-  });
+  /* 脖子 r≈.055、可見段≈.09（下巴 2.86 至斜方肌/領口約 2.76） */
+  g.add(limb(V(0,2.64,0),V(0,2.93,.004),.058,.052,skin,0));
   /* 頭：顴骨微隆、下顎收窄（依臉型調整） */
   const faceW=doll.faceShape==="圓臉"?1.08:doll.faceShape==="瓜子臉"?.94:
     doll.faceShape==="方臉"?1.02:1.0;
-  const jawK=doll.faceShape==="瓜子臉"?.34:doll.faceShape==="方臉"?.10:
-    doll.faceShape==="圓臉"?.14:.22;
+  const jawK=doll.faceShape==="瓜子臉"?.42:doll.faceShape==="方臉"?.14:
+    doll.faceShape==="圓臉"?.22:.38;
   const headGeo=new THREE.SphereGeometry(1,64,48);
   const hp=headGeo.attributes.position;
   for(let i=0;i<hp.count;i++){
     let px=hp.getX(i),py=hp.getY(i),pz=hp.getZ(i);
     const jaw=py<-0.12?1-(-py-0.12)*jawK:1;
-    const cheek=1+Math.exp(-Math.pow((py+0.10)*4.0,2))*.030;
-    const brow=py>0.38?1-(py-0.38)*.08:1;
+    const cheek=1+Math.exp(-Math.pow((py+0.06)*3.6,2))*.052;
+    const brow=py>0.38?1-(py-0.38)*.10:1;
     px*=jaw*cheek*brow;
     pz*=py<-0.30?1-(-py-0.30)*.20:1;
     if(pz>0&&py<-0.62)pz*=1.05;                            // 下巴微前
@@ -1212,60 +1516,56 @@ function buildBody(){
   headGroup.add(buildHair(faceW));
   headGroup.add(buildHeadgear(faceW));
   g.add(headGroup);
-  /* 手臂（運動型：上臂與前臂肌肉）＋手掌手指 */
-  const armR=.069*Math.min(1.30,b);
+  /* 手臂：上臂 r≈.058、前臂 r≈.045，漸細不分節＋手掌手指 */
+  const armR=.062*Math.min(1.25,b);
   [-1,1].forEach(s=>{
     const sh=ARM.sh(s),el=ARM.el(s),wr=ARM.wr(s);
-    g.add(limb(sh,el,armR,armR*.76,skin,.20));
-    g.add(ellipsoid(armR*.78,armR*.82,armR*.76,skin,el.x,el.y,el.z,26));
-    g.add(limb(el,wr,armR*.78,armR*.50,skin,.22));
-    const palm=ellipsoid(.040,.076,.021,skin,wr.x+s*.006,1.662,.052,26);
+    g.add(limb(sh,el,armR,armR*.81,skin,.12));
+    g.add(limb(el,wr,armR*.74,armR*.56,skin,.12));
+    const palm=ellipsoid(.040,.075,.021,skin,wr.x+s*.008,1.705,.048,26);
     palm.rotation.z=s*.08;g.add(palm);
-    const fingerLen=[.078,.092,.086,.064];
+    const fingerLen=[.070,.084,.078,.058];
     for(let f=0;f<4;f++){
-      const fx=wr.x+s*.006+(f-1.5)*.019;
-      g.add(limb(V(fx,1.60,.054),V(fx+(f-1.5)*.004,1.60-fingerLen[f]*.55,.058),
-        .011,.0095,skin,0));
-      g.add(limb(V(fx+(f-1.5)*.004,1.60-fingerLen[f]*.55,.058),
-        V(fx+(f-1.5)*.006,1.60-fingerLen[f],.048),.0095,.0075,skin,0));
+      const fx=wr.x+s*.008+(f-1.5)*.017;
+      g.add(limb(V(fx,1.642,.050),V(fx+(f-1.5)*.003,1.642-fingerLen[f]*.55,.054),
+        .010,.0088,skin,0));
+      g.add(limb(V(fx+(f-1.5)*.003,1.642-fingerLen[f]*.55,.054),
+        V(fx+(f-1.5)*.005,1.642-fingerLen[f],.045),.0088,.007,skin,0));
     }
-    g.add(limb(V(wr.x-s*.028,1.70,.060),V(wr.x-s*.048,1.625,.072),.011,.0085,skin,0));
+    g.add(limb(V(wr.x-s*.024,1.728,.056),V(wr.x-s*.042,1.660,.066),.010,.008,skin,0));
   });
-  /* 腿：大腿→膝→小腿肚→腳踝＋腳掌腳趾 */
-  const thighR=.110*b,calfR=.072*Math.min(1.26,b);
+  /* 腿：大腿 r≈.095→膝 .062、小腿 r≈.060→踝 .034＋腳掌（長≈.26）腳趾 */
+  const thighR=.084*b*lf(),calfR=.054*Math.min(1.22,b)*lf(); /* 腿圍滑桿 */
   [-1,1].forEach(s=>{
     const hip=LEG.hip(s),knee=LEG.knee(s),ankle=LEG.ankle(s);
-    g.add(limb(hip,knee,thighR,calfR*.98,skin,.16));
-    g.add(ellipsoid(calfR*.90,calfR*1.02,calfR*.88,skin,knee.x,knee.y,knee.z+.010,26));
-    g.add(limb(knee,ankle,calfR*1.04,.040,skin,.24));
-    g.add(ellipsoid(calfR*.88,.145,calfR*.74,skin,s*.140*b,.72,-.020,26));
-    g.add(ellipsoid(.050,.050,.066,skin,ankle.x,.060,-.026,26));
-    const arch=ellipsoid(.048,.036,.110,skin,ankle.x,.046,.052,26);
-    arch.rotation.x=.10;g.add(arch);
-    const toeR=[.020,.016,.014,.012,.010];
+    g.add(limb(hip,knee,thighR,.054*b*lf(),skin,.06));
+    g.add(limb(knee,ankle,calfR,.032,skin,.14));
+    g.add(ellipsoid(calfR*.80,.115,calfR*.64,skin,knee.x,.62,-.013,26));
+    g.add(ellipsoid(.042,.046,.056,skin,ankle.x,.056,-.034,26));
+    const arch=ellipsoid(.042,.033,.096,skin,ankle.x,.042,.046,26);
+    arch.rotation.x=.08;g.add(arch);
+    const toeR=[.018,.015,.013,.011,.009];
     for(let t=0;t<5;t++){
       g.add(ellipsoid(toeR[t],toeR[t]*.82,toeR[t]*1.5,skin,
-        ankle.x+(t-2)*.022,.028,.152-Math.abs(t-1)*.008,16));
+        ankle.x+(t-2)*.019,.025,.142-Math.abs(t-1)*.007,16));
     }
   });
   return g;
 }
-
-/* ---------- 服裝（3D 剪裁殼層，錨點對齊新比例） ---------- */
 function sleeves(mat,long,pad,item){
   if(item)mat=solidGarmentMat(item);
-  const g=new THREE.Group(),b=bf(),r=(.076*Math.min(1.30,b))+(pad||0);
+  const g=new THREE.Group(),b=bf(),r=(.076*Math.min(1.25,b))+(pad||0);
   [-1,1].forEach(s=>{
-    const sh=V(s*.328*b,2.625,0),el=ARM.el(s),wr=ARM.wr(s);
+    const sh=V(s*.238*b*sf(),2.672,0),el=ARM.el(s),wr=ARM.wr(s);
     if(long){
       g.add(clothTube(sh,el,r,r*.84,mat,.018));
       const cuffP=el.clone().lerp(wr,.86);
       g.add(clothTube(el,cuffP,r*.84,r*.68,mat,.02));
       g.add(cuffRing(cuffP,r*.70,mat,wr.clone().sub(el)));
     }else{
-      const mid=sh.clone().lerp(el,.52);
-      g.add(clothTube(sh,mid,r*1.04,r*.96,mat,.03));
-      g.add(cuffRing(mid,r*.98,mat,el.clone().sub(sh)));
+      const mid=sh.clone().lerp(el,.55);
+      g.add(clothTube(sh,mid,r*1.06,r*.94,mat,.03));
+      g.add(cuffRing(mid,r*.97,mat,el.clone().sub(sh)));
     }
   });
   return g;
@@ -1289,134 +1589,141 @@ function buildGarment(item){
   const g=new THREE.Group(),b=bf(),mat=garmentMat(item),cat=item.category;
   const name=item.name||"";
   if(cat==="上衣"||cat==="運動裝備"){
-    g.add(shell([[.243*b,1.97],[.248*b,2.12],[.283*b,2.28],[.303*b,2.42],
-      [.295*b,2.56],[.240*b,2.66],[.132*b,2.715]],mat,{sx:1.15,sz:.80,fold:.016}));
-    g.add(hemRing(1.98,.247*b,mat,1.15,.80,.006));
+    /* 曲線收腰：胸寬≈.50、腰≈.38、下襬≈.42 */
+    g.add(shell([[.192*b,1.90],[.184*b,1.98],[.172*b,2.08],[.188*b,2.22],
+      [.216*b,2.34],[.224*b,2.42],[.218*b,2.52],[.205*b,2.62],
+      [.150*b,2.70],[.082*b,2.765]],mat,{sx:1.12,sz:.78,fold:.010}));
+    g.add(hemRing(1.91,.193*b,mat,1.12,.78,.003));
+    g.add(hemRing(2.760,.084*b,mat,1.12,.78,.0015));   /* 領口羅紋 */
     g.add(sleeves(mat,isLongSleeve(item),0,item));
   }else if(cat==="外套"){
-    g.add(shell([[.290*b,1.76],[.298*b,2.02],[.322*b,2.28],[.334*b,2.47],
-      [.298*b,2.60],[.205*b,2.67]],mat,
-      {sx:1.18,sz:.82,phiStart:.40,phiLength:Math.PI*2-.80,fold:.02}));
-    g.add(sleeves(mat,true,.016,item));
+    g.add(shell([[.215*b,1.68],[.220*b,1.94],[.240*b,2.24],[.248*b,2.42],
+      [.225*b,2.56],[.160*b,2.64]],mat,
+      {sx:1.14,sz:.80,phiStart:.40,phiLength:Math.PI*2-.80,fold:.02}));
+    g.add(sleeves(mat,true,.020,item));
     [-1,1].forEach(s=>{
-      g.add(curveTube([V(s*.105*b,2.63,.218),V(s*.135*b,2.18,.246),
-        V(s*.155*b,1.80,.236)],.020,mat,24));
-      const lapel=ellipsoid(.055,.155,.018,mat,s*.135*b,2.50,.222,24);
+      g.add(curveTube([V(s*.085*b,2.60,.168),V(s*.105*b,2.18,.192),
+        V(s*.120*b,1.72,.182)],.017,mat,24));
+      const lapel=ellipsoid(.045,.130,.015,mat,s*.105*b,2.46,.172,24);
       lapel.rotation.set(.12,0,s*.28);g.add(lapel);
     });
   }else if(cat==="下著"){
     if(isSkirt(item)){
-      g.add(shell([[.243*b,2.07],[.302*b,1.86],[.398*b,1.50],[.482*b,1.12],
-        [.518*b,1.02]],mat,{sx:1.11,sz:.87,fold:.045}));
-      g.add(hemRing(1.03,.513*b,mat,1.11,.87,.014));
-      g.add(shell([[.250*b,2.00],[.246*b,2.10]],
-        solidMat(shade(itemColor(item),-16),.85),{sx:1.17,sz:.80,fold:.006}));
+      g.add(shell([[.190*b,2.02],[.240*b,1.78],[.340*b,1.42],[.420*b,1.08],
+        [.440*b,1.00]],mat,{sx:1.08,sz:.85,fold:.045}));
+      g.add(hemRing(1.01,.435*b,mat,1.08,.85,.013));
+      g.add(shell([[.192*b,1.96],[.188*b,2.05]],
+        solidMat(shade(itemColor(item),-16),.85),{sx:1.13,sz:.78,fold:.006}));
     }else{
-      g.add(shell([[.222*b,1.45],[.272*b,1.58],[.302*b,1.72],[.292*b,1.94],[.246*b,2.10]],
-        mat,{sx:1.13,sz:.81,fold:.014}));
-      g.add(ellipsoid(.158*b,.135,.140,mat,0,1.60,-.01,34));
-      g.add(shell([[.256*b,2.055],[.251*b,2.115]],
-        solidMat(shade(itemColor(item),-12),.85),{sx:1.17,sz:.80,fold:.005}));
+      /* 臀寬≈.46（.206×1.11×2），大腿→膝→小腿漸細 */
+      g.add(shell([[.166*b,1.50],[.194*b,1.56],[.206*b,1.66],[.200*b,1.86],[.182*b,2.02]],
+        mat,{sx:1.11,sz:.78,fold:.010}));
+      g.add(ellipsoid(.102*b,.126,.104,mat,0,1.50,-.006,34));
+      g.add(shell([[.190*b,1.99],[.186*b,2.05]],
+        solidMat(shade(itemColor(item),-12),.85),{sx:1.13,sz:.78,fold:.005}));
       [-1,1].forEach(s=>{
-        g.add(clothTube(LEG.hip(s),LEG.knee(s),.134*b,.102*b,solidGarmentMat(item),.02));
-        const cuffP=V(s*.136*b,.165,.004);
-        g.add(clothTube(LEG.knee(s),cuffP,.098*b,.080*b,solidGarmentMat(item),.022));
-        g.add(cuffRing(cuffP,.082*b,mat,V(0,-1,0)));
+        g.add(clothTube(LEG.hip(s),LEG.knee(s),.094*b*lf(),.066*b*lf(),solidGarmentMat(item),.02));
+        const cuffP=V(LEG.ankle(s).x,.16,.003);
+        g.add(clothTube(LEG.knee(s),cuffP,.064*b*lf(),.050*b*lf(),solidGarmentMat(item),.022));
+        g.add(cuffRing(cuffP,.052*b*lf(),mat,V(0,-1,0)));
       });
     }
   }else if(cat==="洋裝/連身"){
-    g.add(shell([[.248*b,2.04],[.266*b,2.22],[.310*b,2.40],[.300*b,2.54],
-      [.205*b,2.62]],solidGarmentMat(item),{sx:1.17,sz:.80,fold:.014}));
-    g.add(shell([[.256*b,2.09],[.325*b,1.82],[.443*b,1.40],[.532*b,1.00],
-      [.552*b,.92]],garmentMat(item,null,"skirt"),{sx:1.11,sz:.88,fold:.05}));
-    g.add(shell([[.264*b,2.03],[.262*b,2.12]],solidMat("#e75480",.82),
-      {sx:1.17,sz:.82,fold:.005}));
+    g.add(shell([[.180*b,2.00],[.188*b,2.14],[.214*b,2.30],[.224*b,2.40],
+      [.214*b,2.51],[.162*b,2.60]],solidGarmentMat(item),{sx:1.13,sz:.78,fold:.014}));
+    g.add(shell([[.198*b,2.04],[.255*b,1.76],[.365*b,1.34],[.445*b,.96],
+      [.460*b,.88]],garmentMat(item,null,"skirt"),{sx:1.08,sz:.86,fold:.05}));
+    g.add(shell([[.202*b,1.99],[.200*b,2.07]],solidMat("#e75480",.82),
+      {sx:1.13,sz:.80,fold:.005}));
     [-1,1].forEach(s=>{
-      const bow=ellipsoid(.052,.029,.018,solidMat("#fff0f4",.72),
-        s*.050,2.075,.236*b,20);
+      const bow=ellipsoid(.045,.025,.016,solidMat("#fff0f4",.72),
+        s*.042,2.03,.168*b,20);
       bow.rotation.z=s*.35;g.add(bow);
     });
-    g.add(hemRing(.93,.547*b,mat,1.11,.88,.016));
+    g.add(hemRing(.89,.455*b,mat,1.08,.86,.015));
     if(isLongSleeve(item))g.add(sleeves(mat,true,0,item));
     else [-1,1].forEach(s=>{
-      g.add(curveTube([V(s*.152*b,2.58,.158),V(s*.172*b,2.69,.02),
-        V(s*.152*b,2.58,-.148)],.019,solidGarmentMat(item),20));
+      g.add(curveTube([V(s*.115*b,2.56,.122),V(s*.132*b,2.66,.015),
+        V(s*.115*b,2.56,-.112)],.016,solidGarmentMat(item),20));
     });
   }else if(cat==="內衣褲"){
-    g.add(shell([[.310*b,1.60],[.336*b,1.74],[.302*b,1.93],[.244*b,2.07]],
-      mat,{sx:1.17,sz:.80,fold:.01}));
-    g.add(shell([[.266*b,2.20],[.312*b,2.38],[.298*b,2.51]],
-      mat,{sx:1.17,sz:.80,fold:.01}));
+    g.add(shell([[.205*b,1.50],[.220*b,1.66],[.205*b,1.84],[.185*b,1.98]],
+      mat,{sx:1.13,sz:.78,fold:.01}));
+    g.add(shell([[.200*b,2.16],[.220*b,2.34],[.212*b,2.48]],
+      mat,{sx:1.13,sz:.78,fold:.01}));
   }else if(cat==="鞋子"){
     const heel=/高跟|跟鞋/.test(name),boot=/靴/.test(name);
     const soleMat=solidMat(heel?shade(itemColor(item),-20):"#f7f2ee",.55);
     [-1,1].forEach(s=>{
-      const x=s*.135*b;
-      g.add(ellipsoid(.064,.020,.170,soleMat,x,.022,.060,30));
-      g.add(ellipsoid(.060,heel?.040:.050,.146,mat,x,heel?.068:.072,.042,30));
-      g.add(ellipsoid(.056,.034,.066,mat,x,.048,.150,26));
+      const x=LEG.ankle(s).x;
+      g.add(ellipsoid(.056,.018,.135,soleMat,x,.020,.040,30));
+      g.add(ellipsoid(.052,heel?.034:.042,.118,mat,x,heel?.058:.062,.030,30));
+      g.add(ellipsoid(.049,.030,.056,mat,x,.042,.122,26));
       if(!heel&&!boot&&!/樂福|皮鞋|涼鞋/.test(name)){
         for(let i=0;i<4;i++){
-          g.add(curveTube([V(x-.036,.116-i*.008,.083-i*.030),
-            V(x,.126-i*.008,.093-i*.030),V(x+.036,.116-i*.008,.083-i*.030)],
-            .006,solidMat("#ffffff",.6),12));
+          g.add(curveTube([V(x-.030,.098-i*.007,.068-i*.026),
+            V(x,.107-i*.007,.077-i*.026),V(x+.030,.098-i*.007,.068-i*.026)],
+            .005,solidMat("#ffffff",.6),12));
         }
-        g.add(ellipsoid(.050,.044,.040,mat,x,.113,-.044,24));
+        g.add(ellipsoid(.042,.038,.034,mat,x,.098,-.038,24));
       }
       if(heel){
-        const h=new THREE.Mesh(new THREE.CylinderGeometry(.015,.021,.122,16),mat);
-        h.position.set(x,.060,-.060);h.rotation.x=.10;h.castShadow=true;g.add(h);
-        g.add(curveTube([V(x-.053,.133,-.01),V(x,.153,.01),V(x+.053,.133,-.01)],
-          .009,mat,16));
+        const h=new THREE.Mesh(new THREE.CylinderGeometry(.013,.018,.110,16),mat);
+        h.position.set(x,.054,-.052);h.rotation.x=.10;h.castShadow=true;g.add(h);
+        g.add(curveTube([V(x-.044,.118,-.008),V(x,.136,.008),V(x+.044,.118,-.008)],
+          .008,mat,16));
       }
       if(boot){
-        g.add(clothTube(V(x,.14,0),V(x,.62,0),.094*b,.104*b,solidGarmentMat(item),.012));
-        g.add(cuffRing(V(x,.62,0),.104*b,mat,V(0,1,0)));
+        g.add(clothTube(V(x,.12,0),V(x,.56,0),.060*b*lf(),.068*b*lf(),solidGarmentMat(item),.012));
+        g.add(cuffRing(V(x,.56,0),.070*b*lf(),mat,V(0,1,0)));
       }
     });
   }else if(cat==="配件"){
     if(/帽/.test(name)){
-      const brim=new THREE.Mesh(new THREE.CylinderGeometry(.295,.312,.018,48),mat);
-      brim.position.y=3.295;brim.rotation.x=.06;brim.castShadow=true;g.add(brim);
-      g.add(ellipsoid(.182,.120,.186,mat,0,3.35,-.01,34));
-      const band=new THREE.Mesh(new THREE.TorusGeometry(.178,.019,12,44),
+      const brim=new THREE.Mesh(new THREE.CylinderGeometry(.240,.255,.016,48),mat);
+      brim.position.y=3.245;brim.rotation.x=.06;brim.castShadow=true;g.add(brim);
+      g.add(ellipsoid(.158,.100,.163,mat,0,3.305,-.008,34));
+      const band=new THREE.Mesh(new THREE.TorusGeometry(.152,.016,12,44),
         solidMat(shade(itemColor(item),-24),.72));
-      band.position.y=3.305;band.rotation.x=Math.PI/2;band.scale.set(1,.98,1);g.add(band);
+      band.position.y=3.260;band.rotation.x=Math.PI/2;band.scale.set(1,.98,1);g.add(band);
     }else if(/圍巾|領巾/.test(name)){
-      const scarf=new THREE.Mesh(new THREE.TorusGeometry(.150,.064,20,44),mat);
-      scarf.position.y=2.70;scarf.rotation.x=Math.PI/2.12;scarf.castShadow=true;g.add(scarf);
-      g.add(clothTube(V(.092,2.66,.185),V(.130,2.18,.218),.062,.053,mat,.05));
+      const scarf=new THREE.Mesh(new THREE.TorusGeometry(.115,.050,20,44),mat);
+      scarf.position.y=2.68;scarf.rotation.x=Math.PI/2.12;scarf.castShadow=true;g.add(scarf);
+      g.add(clothTube(V(.075,2.64,.145),V(.105,2.22,.170),.050,.043,mat,.05));
     }else if(/眼鏡|墨鏡/.test(name)){
       const gm=solidMat("#333333",.3);
       [-1,1].forEach(s=>{
-        const lens=new THREE.Mesh(new THREE.TorusGeometry(.043,.006,10,32),gm);
-        lens.position.set(s*.058,3.178,.172);lens.scale.set(1.28,.92,1);g.add(lens);
-        const glass=new THREE.Mesh(new THREE.CircleGeometry(.041,28),
+        const lens=new THREE.Mesh(new THREE.TorusGeometry(.038,.005,10,32),gm);
+        lens.position.set(s*.056,3.082,.162);lens.scale.set(1.34,.98,1);g.add(lens);
+        const glass=new THREE.Mesh(new THREE.CircleGeometry(.036,28),
           new THREE.MeshPhysicalMaterial({color:lin("#2a2f38"),roughness:.08,
             transparent:true,opacity:/墨鏡/.test(name)?.82:.22,envMapIntensity:1}));
-        glass.position.set(s*.058,3.178,.171);glass.scale.set(1.28,.92,1);g.add(glass);
-        g.add(curveTube([V(s*.112,3.19,.162),V(s*.160,3.18,.04),
-          V(s*.164,3.15,-.02)],.0045,gm,16));
+        glass.position.set(s*.056,3.082,.161);glass.scale.set(1.34,.98,1);g.add(glass);
+        g.add(curveTube([V(s*.106,3.092,.152),V(s*.152,3.084,.035),
+          V(s*.158,3.060,-.018)],.004,gm,16));
       });
-      g.add(curveTube([V(-.018,3.195,.174),V(0,3.20,.176),V(.018,3.195,.174)],
-        .0045,gm,12));
+      g.add(curveTube([V(-.016,3.098,.164),V(0,3.102,.166),V(.016,3.098,.164)],
+        .004,gm,12));
     }else{ /* 包包掛右手 */
-      g.add(ellipsoid(.145,.155,.072,mat,.595*b,1.36,.10,34));
-      g.add(ellipsoid(.138,.070,.079,solidMat(shade(itemColor(item),-10),.82),
-        .595*b,1.465,.10,30));
-      g.add(ellipsoid(.025,.016,.012,solidMat("#d9b26a",.3),.595*b,1.425,.176,18));
-      g.add(curveTube([V(.535*b,1.50,.10),V(.565*b,1.68,.085),V(.605*b,1.72,.075),
-        V(.65*b,1.68,.085),V(.675*b,1.50,.10)],.014,
+      g.add(ellipsoid(.115,.125,.060,mat,.410*b,1.28,.070,34));
+      g.add(ellipsoid(.109,.058,.066,solidMat(shade(itemColor(item),-10),.82),
+        .410*b,1.375,.070,30));
+      g.add(ellipsoid(.021,.014,.010,solidMat("#d9b26a",.3),.410*b,1.340,.138,18));
+      g.add(curveTube([V(.360*b,1.42,.070),V(.375*b,1.66,.060),V(.410*b,1.74,.055),
+        V(.445*b,1.66,.060),V(.460*b,1.42,.070)],.012,
         solidMat(shade(itemColor(item),-25),.55),28));
     }
   }else{
-    g.add(shell([[.256*b,1.96],[.278*b,2.20],[.316*b,2.40],[.306*b,2.54],
-      [.210*b,2.62]],mat,{sx:1.17,sz:.80,fold:.016}));
+    g.add(shell([[.190*b,1.94],[.210*b,2.18],[.230*b,2.36],[.222*b,2.50],
+      [.168*b,2.60]],mat,{sx:1.13,sz:.78,fold:.016}));
   }
   const sc=item.scale||1;
   g.scale.set(sc,sc*(item.preset?1:(item.scaleY||1)),sc);
   g.position.x=(item.offsetX||0)*.008;
   g.position.y=-(item.offsetY||0)*.008;
+  if(item.rotation){const pivot=new THREE.Group();pivot.position.y=2.2;
+    g.position.y-=2.2;pivot.rotation.z=-(item.rotation)*Math.PI/180;
+    pivot.add(g);return pivot}
   return g;
 }
 const LAYER3D={"內衣褲":1,"下著":2,"上衣":3,"洋裝/連身":3,"運動裝備":3,"外套":4,"鞋子":5,"配件":6,"其他":3};
@@ -1444,38 +1751,38 @@ function disposeGroup(g){
 /* ---------- 場景與互動（暖色大地光） ---------- */
 function initScene(){
   D3.renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-  D3.renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  D3.renderer.setPixelRatio(Math.min(2.5,window.devicePixelRatio||1));
   D3.renderer.shadowMap.enabled=true;
   D3.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   D3.renderer.outputEncoding=THREE.sRGBEncoding;
   D3.renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  D3.renderer.toneMappingExposure=1.0;
+  D3.renderer.toneMappingExposure=1.08;
   D3.canvas=D3.renderer.domElement;
   D3.canvas.id="doll3dCanvas";
-  D3.canvas.setAttribute("aria-label","3D 獵人人偶，可拖曳旋轉");
+  D3.canvas.setAttribute("aria-label","3D 精靈人偶，可拖曳旋轉");
   D3.scene=new THREE.Scene();
   try{
     const pmrem=new THREE.PMREMGenerator(D3.renderer);
     const env=new THREE.Scene();
     const room=new THREE.Mesh(new THREE.BoxGeometry(20,14,20),
-      new THREE.MeshBasicMaterial({side:THREE.BackSide,color:0xe9d3b8}));
+      new THREE.MeshBasicMaterial({side:THREE.BackSide,color:0xf3ead8}));
     env.add(room);
     const win=new THREE.Mesh(new THREE.PlaneGeometry(7,9),
       new THREE.MeshBasicMaterial({color:0xfff6e8}));
     win.position.set(-6,3,7);win.lookAt(0,1,0);env.add(win);
     const warm=new THREE.Mesh(new THREE.PlaneGeometry(9,5),
-      new THREE.MeshBasicMaterial({color:0xffc9a0}));
+      new THREE.MeshBasicMaterial({color:0xffe2b0}));
     warm.position.set(7,4,3);warm.lookAt(0,1,0);env.add(warm);
     const ground=new THREE.Mesh(new THREE.PlaneGeometry(14,7),
-      new THREE.MeshBasicMaterial({color:0xb98a62}));
+      new THREE.MeshBasicMaterial({color:0xcbb694}));
     ground.position.set(0,-4,4);ground.lookAt(0,1,0);env.add(ground);
     D3.scene.environment=pmrem.fromScene(env,.04).texture;
     pmrem.dispose();
   }catch(e){/* 無環境貼圖也能運作 */}
   D3.camera=new THREE.PerspectiveCamera(30,200/480,.1,60);
-  D3.camera.position.set(0,1.80,D3.camZ);
+  D3.camera.position.set(0,1.72,D3.camZ);
   D3.camera.lookAt(0,1.66,0);
-  D3.scene.add(new THREE.HemisphereLight(0xfff1dd,0x8a6a52,.42));
+  D3.scene.add(new THREE.HemisphereLight(0xfff6e8,0x9a8a72,.46));
   const key=new THREE.DirectionalLight(0xffe3c0,.92);
   key.position.set(2.0,5.6,4.6);key.castShadow=true;
   key.shadow.mapSize.set(2048,2048);
@@ -1483,7 +1790,7 @@ function initScene(){
   key.shadow.camera.top=4.2;key.shadow.camera.bottom=-.4;
   key.shadow.bias=-0.0004;
   D3.scene.add(key);
-  const rim=new THREE.DirectionalLight(0xffc9a3,.55);
+  const rim=new THREE.DirectionalLight(0xffe0b3,.62);
   rim.position.set(-3.2,3.2,-3.2);D3.scene.add(rim);
   const fill=new THREE.DirectionalLight(0xdfe8ff,.24);
   fill.position.set(-2.6,2.0,3.6);D3.scene.add(fill);
@@ -1542,7 +1849,7 @@ function bindControls(){
     D3.camZ=Math.max(3.1,Math.min(9.5,D3.camZ+e.deltaY*.004));
     requestRender();
   },{passive:false});
-  el.addEventListener("dblclick",()=>{D3.rotY=-0.10;D3.vel=0;D3.camZ=7.4;requestRender()});
+  el.addEventListener("dblclick",()=>{D3.rotY=-0.10;D3.vel=0;D3.camZ=6.35;requestRender()});
 }
 function requestRender(){
   if(!D3.ok||D3.raf)return;
@@ -1559,16 +1866,16 @@ function tick(){
   D3.root.rotation.y=D3.rotY;
   D3.camera.position.z=D3.camZ;
   /* 縮放看臉時視線平滑上移 */
-  const t=Math.max(0,Math.min(1,(5.4-D3.camZ)/2.0));
-  const lookY=1.64+t*1.30;
-  D3.camera.position.y=1.78+t*1.20;
+  const t=Math.max(0,Math.min(1,(5.2-D3.camZ)/2.0));
+  const lookY=1.66+t*1.34;
+  D3.camera.position.y=1.72+t*1.30;
   D3.camera.lookAt(0,lookY,0);
   D3.renderer.render(D3.scene,D3.camera);
   if(D3.auto||Math.abs(D3.vel)>.0004||D3.dragging)requestRender();
 }
 function signature(){
   return JSON.stringify([doll,wornIds,
-    wornIds.map(id=>{const i=itemById(id);return i?[i.category,i.color,i.hue,i.scale,i.scaleY,i.offsetX,i.offsetY,i.name,i.image?i.image.length:0]:null})]);
+    wornIds.map(id=>{const i=itemById(id);return i?[i.category,i.color,i.hue,i.scale,i.scaleY,i.offsetX,i.offsetY,i.rotation,i.name,i.sticker?1:0,i.image?i.image.length:0]:null})]);
 }
 function updateModel(force){
   const sig=signature();
@@ -1615,5 +1922,5 @@ window.toggleDoll3DAuto=function(){
   return D3.auto;
 };
 D3.requestRender=requestRender;
-window.__doll3dGeom={bf,buildGarment,buildBody,buildModel,normalizeDoll,HEAD};
+window.__doll3dGeom={bf,sf,wf,hf,lf,bodyFactorAt,effectiveHairColor,EXPRESSIONS,buildGarment,buildBody,buildModel,buildFaceGeom,buildBaseOutfit,normalizeDoll,HEAD};
 })();
