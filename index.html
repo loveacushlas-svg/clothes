@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>電子衣帽間 V3.4</title>
+<title>電子衣帽間 V3.5</title>
 <meta name="theme-color" content="#e86a92">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -224,7 +224,7 @@ button:disabled,input:disabled{cursor:not-allowed}
  <header>
   <div class="hrow">
    <button class="iconBtn" id="menuBtn" aria-label="選單">☰</button>
-   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.4</span></div></div>
+   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.5</span></div></div>
    <button class="iconBtn" id="dotsBtn" aria-label="更多">⋯</button>
   </div>
   <nav id="tabs"><div class="capsule">
@@ -264,7 +264,7 @@ button:disabled,input:disabled{cursor:not-allowed}
    </div>
    <div id="panelUpload" hidden>
     <div class="panelTitle">📷 上傳衣物照片</div>
-    <p class="note">拍下衣服／褲子／內衣褲等照片，App 自動去背（純色背景效果最好），照片會當作布料紋理，依分類做成立體衣片（袖子、褲管、裙襬）穿在 3D 人偶身上，可拖曳旋轉查看。</p>
+    <p class="note">拍下衣服／褲子／內衣褲等照片，App 自動去背（純色背景效果最好），再萃取中央布料、卡通化花紋（衣架、背景、白襯衫等雜訊會被去除），依分類做成立體衣片（長袖、褲管、裙襬）確實穿在 3D 人偶身上，可拖曳旋轉查看。</p>
     <input type="file" id="fileInput" accept="image/*"><img id="uploadPreview" alt="去背預覽">
     <label class="f">去背強度（容差）<span id="vTol"></span></label><input type="range" id="tol" min="10" max="140" value="55">
     <label class="f">名稱</label><input type="text" id="upName" placeholder="例如：粉色針織上衣">
@@ -317,7 +317,7 @@ button:disabled,input:disabled{cursor:not-allowed}
    <div id="customZoomHint">臉部特寫</div>
   </div>
   <div id="customPanel">
-   <div id="modelNotice">V3.4 人偶美化：頭、頸、肩、軀幹與雙腿中心對齊，雙臂自然垂放但與身體分開，側面有胸腰臀曲線與自然厚度，肩部與頭髮更圓潤。表情、五官、髮型、髮色、膚色、耳朵、體型都可以在這裡自由調整，即時套用；脫下所有衣服會回到粉色內衣褲。</div>
+   <div id="modelNotice">V3.5 上傳衣物改善：照片會先萃取中央布料、卡通化花紋再穿上身（衣架與背景不會混進來），上裝預設長袖到手腕、下襬到臀部，穿衣時內衣肩帶與褲邊不會透出，褲子背面也不再露屁股。表情、五官、髮型、髮色、膚色、耳朵、體型都可以在這裡自由調整，即時套用；脫下所有衣服會回到粉色內衣褲。</div>
    <div class="ctabPage" data-page="preset" hidden>
     <div class="secTitle">名字</div>
     <label class="f">人偶名字</label><input type="text" id="dollName" maxlength="12">
@@ -398,7 +398,7 @@ button:disabled,input:disabled{cursor:not-allowed}
 </div></div>
 
 <div class="sheet" id="menuSheet"><div class="sheetCard">
- <h3 style="margin:2px 0">電子衣帽間 V3.4</h3>
+ <h3 style="margin:2px 0">電子衣帽間 V3.5</h3>
  <p class="note">衣櫃與穿搭資料存在這台裝置的瀏覽器裡（IndexedDB），不會上傳。換手機或清瀏覽器前，請先匯出備份。</p>
  <button class="btn ghost" id="exportBtn">匯出備份 JSON</button>
  <label class="btn ghost" style="cursor:pointer">匯入備份<input type="file" id="importInput" accept="application/json" hidden></label>
@@ -473,9 +473,9 @@ function itemKind(it){
  const s=SEED_DEFS.find(x=>x.name===it.name);return s?s.kind:null;
 }
 const SEED_PALETTE={dress:"#e88cae",dress2:"#b79ae0",blouse:"#fdf6ee",knit:"#f2a7c3",
- jeans:"#5b7fb8",skirt:"#fdfafc",coat:"#c49a72",heels:"#e86a92",bag:"#fdf6ee",headband:"#e8cf9a",
+ jeans:"#4f73a8",skirt:"#fdfafc",coat:"#c49a72",heels:"#e86a92",bag:"#fdf6ee",headband:"#e8cf9a",
  sweater:"#a9c8dd",longskirt:"#c7c7c4",socks:"#e9edf2"};
-function garmentBase(it){const k=itemKind(it);return (k&&SEED_PALETTE[k])||colorHex(it.color)}
+function garmentBase(it){if(it&&it._fabricBase)return it._fabricBase;const k=itemKind(it);return (k&&SEED_PALETTE[k])||colorHex(it.color)}
 /* sleeve wrapping one arm from shoulder to endY (elbow 348 / 3-4 378 / wrist 420) */
 function sleevePiece(B,s,endY){
  const wAt=y=>{const t=Math.min(1,Math.max(0,(y-166)/254));
@@ -578,7 +578,7 @@ function garmentParts(it,B){
  let pieces=[],details="",front=false;
  const cuffBand=p=>`<path d="M${F(p.cuff[0][0])} ${p.cuff[0][1]-11} Q${F((p.cuff[0][0]+p.cuff[1][0])/2)} ${p.cuff[0][1]-3} ${F(p.cuff[1][0])} ${p.cuff[1][1]-11}" ${line}/>`;
  if(it.cat==="上裝"){
-  const endY=(kind==="knit"||/長袖|毛衣|針織|衛衣/.test(name))?420:(/短袖|T恤|t恤/.test(name)?256:356);
+  const endY=/無袖|背心|吊帶/.test(name)?210:(/短袖|T恤|t恤|短版/.test(name)?256:420); /* V3.5 上傳上裝預設長袖到手腕 */
   const sl=sleevePiece(B,-1,endY),sr=sleevePiece(B,1,endY);
   const hemY=B.hipY+4,torso=torsoPiece(B,hemY,184,302);
   if(kind==="knit")torso.inner=[-3,-2,-1,0,1,2,3].map(i=>`<path d="M${200+i*15} 196 L${200+i*17} ${hemY-8}" stroke="rgba(255,255,255,.3)" stroke-width="5"/>`).join("")
@@ -601,9 +601,9 @@ function garmentParts(it,B){
   const folds=[-2.4,-1.2,0,1.2,2.4].map(t=>`<path d="M${F(200+t*B.waH*.5)} ${waistY+16} Q${F(200+t*(B.hipH+18))} ${(waistY+hemY)/2} ${F(200+t*(B.hipH+30))} ${hemY-12}" stroke="rgba(90,30,55,.18)" stroke-width="6" fill="none" stroke-linecap="round"/>
    <path d="M${F(200+t*B.waH*.5+9)} ${waistY+16} Q${F(200+t*(B.hipH+18)+11)} ${(waistY+hemY)/2} ${F(200+t*(B.hipH+30)+12)} ${hemY-14}" stroke="rgba(255,255,255,.28)" stroke-width="5" fill="none" stroke-linecap="round"/>`).join("");
   skirt.inner=folds+(kind?[-70,-42,-14,14,42,70].map((o,i)=>`<circle cx="${200+o}" cy="${hemY-44-(i%2)*30}" r="5.5" fill="#fff" opacity=".5"/><circle cx="${200+o}" cy="${hemY-44-(i%2)*30}" r="2" fill="${dark}" opacity=".55"/>`).join(""):"");
-  pieces=[skirt,bodice];
+  pieces=(!kind&&!/吊帶|無袖|背心/.test(name))?[skirt,sleevePiece(B,-1,420),sleevePiece(B,1,420),bodice]:[skirt,bodice];
   const strap=s=>`<path d="M${F(200+s*(B.shH-30))} 154 L${F(200+s*(B.bustH-4))} 202 L${F(200+s*(B.bustH-16))} 206 L${F(200+s*(B.shH-42))} 160Z" fill="${base}" stroke="${dark}" stroke-width="1.4"/>`;
-  details=strap(-1)+strap(1)
+  details=((!kind&&!/吊帶|無袖|背心/.test(name))?"":strap(-1)+strap(1))
    +`<path d="M${F(200-B.shH+22)} 166 Q200 202 ${F(200+B.shH-22)} 166" ${line}/>`
    +[-36,-18,0,18,36].map(o=>`<circle cx="${200+o}" cy="${188-Math.abs(o)*.42}" r="3" fill="#fff" opacity=".75"/>`).join("")
    +`<path d="M${F(200-B.waH-8)} ${waistY-4} Q200 ${waistY+8} ${F(200+B.waH+8)} ${waistY-4} L${F(200+B.waH+8)} ${waistY+16} Q200 ${waistY+28} ${F(200-B.waH-8)} ${waistY+16}Z" fill="${dark}" opacity=".8"/>
@@ -713,11 +713,11 @@ function renderPiece(it,p,idx,base){
  let img="";
  if(!kind){
   let ix,iy,iw,ih;
-  if(p.sample==="left"){iw=w*3.1;ix=x-w*.08;ih=h*1.25;iy=y-h*.1}
-  else if(p.sample==="right"){iw=w*3.1;ix=x-w*2.02;ih=h*1.25;iy=y-h*.1}
-  else if(p.sample==="top"){iw=w*1.5;ix=x-w*.25;ih=h*2.6;iy=y-h*.08}
-  else if(p.sample==="bottom"){iw=w*1.5;ix=x-w*.25;ih=h*2.2;iy=y-h*1.12}
-  else{iw=w*1.7;ix=x-w*.35;ih=h*1.3;iy=y-h*.15}
+  if(p.sample==="left"){iw=w*2.7;ix=x-w*.05;ih=h*1.18;iy=y-h*.09}
+  else if(p.sample==="right"){iw=w*2.7;ix=x-w*1.65;ih=h*1.18;iy=y-h*.09}
+  else if(p.sample==="top"){iw=w*1.3;ix=x-w*.15;ih=h*2.4;iy=y-h*.08}
+  else if(p.sample==="bottom"){iw=w*1.3;ix=x-w*.15;ih=h*2.0;iy=y-h*1.02}
+  else{iw=w*1.22;ix=x-w*.11;ih=h*1.16;iy=y-h*.08} /* V3.5 中央布料取樣，不拉整張照片 */
   img=`<image href="${it.img}" x="${F(ix)}" y="${F(iy)}" width="${F(iw)}" height="${F(ih)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${cid})"/>`;
  }
  const wrinkles=(p.wrinkle===false)?"":[-.28,0,.28].map(t=>
@@ -1560,6 +1560,11 @@ renderDrawerCats();
   localStorage.setItem("wardrobeV34","1");
   if(doll.hair===-1){doll.hair=5;localStorage.setItem("wardrobeDoll",JSON.stringify(doll))}
  }
+ /* V3.5 遷移（只做一次）：上傳衣物改卡通化布料＋完整覆蓋版型＋內衣遮蔽；
+    既有衣櫃（含已上傳衣物）/穿搭/日曆/人物設定全部保留，不需重新上傳 */
+ if(!localStorage.getItem("wardrobeV35")){
+  localStorage.setItem("wardrobeV35","1");
+ }
  saveWorn();
  syncDollControls();renderDoll();renderWorn();renderDrawerGrid();renderWardrobe();renderOutfits();renderCal();
  fitDoll();setTimeout(fitDoll,300);
@@ -1602,6 +1607,6 @@ window.onDoll3DReady=function(ok){
  }
 };
 </script>
-<script type="module" src="doll3d.js?v=3.4"></script>
+<script type="module" src="doll3d.js?v=3.5"></script>
 </body>
 </html>

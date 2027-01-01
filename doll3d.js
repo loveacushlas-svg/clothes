@@ -1,5 +1,5 @@
 /* ============================================================================
-   doll3d.js — 電子衣帽間 3D 人偶（Three.js r160；V3.4 美化修復）
+   doll3d.js — 電子衣帽間 3D 人偶（Three.js r160；V3.5 上傳衣物卡通化布料＋完整覆蓋）
    ----------------------------------------------------------------------------
    V3.4 架構：移除 GLB 烘焙模型（model.glb 不再需要）。舊版靠頂點變形＋膚色殼
    覆蓋單一靜態網格，造成頭身歪斜、手臂黏連、雙層身體與碎片毛邊；新版改為
@@ -44,7 +44,7 @@ function rgba(hex, a) { const [r, g, b] = hexRgb(hex); return `rgba(${r},${g},${
 
 /* ---------------- 種子衣物 fallback（parent 有給 helpers 時優先用 parent 的） -- */
 const SEED_PALETTE = { dress: '#e88cae', dress2: '#b79ae0', blouse: '#fdf6ee', knit: '#f2a7c3',
-  jeans: '#5b7fb8', skirt: '#fdfafc', coat: '#c49a72', heels: '#e86a92', bag: '#fdf6ee', headband: '#e8cf9a',
+  jeans: '#4f73a8', skirt: '#fdfafc', coat: '#c49a72', heels: '#e86a92', bag: '#fdf6ee', headband: '#e8cf9a',
   sweater: '#a9c8dd', longskirt: '#c7c7c4', socks: '#e9edf2' };
 const SEED_KIND_BY_NAME = { '粉色碎花洋裝': 'dress', '米白襯衫上衣': 'blouse', '經典藍牛仔褲': 'jeans',
   '櫻花粉針織上衣': 'knit', '白色百褶裙': 'skirt', '薰衣草連衣裙': 'dress2', '駝色長版外套': 'coat',
@@ -64,6 +64,12 @@ function resolveHelpers(helpers) {
     itemKind: typeof h.itemKind === 'function' ? h.itemKind : fallbackKind,
     garmentBase: typeof h.garmentBase === 'function' ? h.garmentBase : fallbackBase,
   };
+}
+/* V3.5：上傳衣物（有照片、無種子 kind）與布料分析出的主色。
+   領口/下襬/袖口等 trim 用分析主色，不再用使用者選的近似色票（米色領口配駝色毛衣）。 */
+function isUploaded(item, kind) { return !!(item && item.img && !kind); }
+function effectiveBase(item, helpers) {
+  return (item && item._fabricBase) || helpers.garmentBase(item);
 }
 
 /* 預設 = 原型照片：紅棕及肩直髮+齊瀏海、圓框眼鏡、柔和鵝蛋臉、溫柔微笑、自然膚色 */
@@ -292,7 +298,7 @@ function taperedTube(mat, pts, radiusAt, opts) {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
-  shadeVertices(geo, 0.29, foldMult);
+  shadeVertices(geo, o.shadeStrength == null ? 0.29 : o.shadeStrength, foldMult);
   return mesh(geo, mat);
 }
 /* 沿折線取點（袖長/褲長用）：t 為全長比例 */
@@ -346,7 +352,7 @@ function organicShell(m, mat, y0, y1, off, o) {
       let y = baseY - topness * ((o.dip || 0) * Math.pow(front, 3)
         + slopeK * (0.34 * Math.pow(side, 2.1) + 0.09 * back * back));
       if (o.hemRaise) y += o.hemRaise * botness * botness
-        * (Math.pow(side, 2.2) + 0.38 * back * back);   // 褲口弧線：兩側/後側上提
+        * (Math.pow(side, 2.2) + (o.hemBack == null ? 0.38 : o.hemBack) * back * back);   // 褲口弧線：兩側上提、背面下伸包臀
       if (o.hemWave) y += o.hemWave * botK * botK * Math.sin(phi * 7 + 0.8);  // 布料下襬波浪
       let rx = m.radiusAt(y) + off;
       if (o.rScale) rx *= o.rScale(t, y);
@@ -383,6 +389,10 @@ function organicShell(m, mat, y0, y1, off, o) {
           * Math.exp(-Math.pow((y - (m.waistY + 0.08)) / 0.24, 2))
           * clamp(1 - Math.pow(x / 0.40, 2), 0, 1);
       }
+      if (o.crotchRecess && front > 0.02) {              // 褲襠內收：骨盆正面漸退到兩大腿之間，形成自然褲襠陰影而非平面色塊
+        const ct = clamp((m.hipY + 0.06 - y) / 0.62, 0, 1);
+        z -= o.crotchRecess * ct * ct * (0.55 + 0.45 * Math.exp(-Math.pow(x / 0.30, 2))) * Math.pow(front, 1.5);
+      }
       positions.push(x, y, z);
       uvs.push(j / seg * 3, t * 2);
     }
@@ -397,7 +407,7 @@ function organicShell(m, mat, y0, y1, off, o) {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
-  shadeVertices(geo, 0.29, foldShade);
+  shadeVertices(geo, o.shadeStrength == null ? 0.29 : o.shadeStrength, foldShade);
   return mesh(geo, mat);
 }
 /* 沿領口弧線的滾邊管（跟隨 dip 下挖，不是水平圓環） */
@@ -928,15 +938,17 @@ function drawSeedFabric(ctx, kind, base, S) {
       ctx.fillStyle = 'rgba(150,165,185,.50)'; ctx.fillRect(x, 0, 3.4, S);
       ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(x + 5, 0, 3, S);
     }
-  } else if (kind === 'jeans') {                         // 丹寧織紋 + 車線
-    for (let i = -S; i < S; i += 7) {
-      ctx.strokeStyle = i % 14 ? 'rgba(255,255,255,.10)' : 'rgba(20,40,80,.20)';
-      ctx.lineWidth = 3;
+  } else if (kind === 'jeans') {                         // 丹寧細織紋（低對比，殼/褲管密度差不形成邊界）
+    for (let i = -S; i < S; i += 5) {
+      ctx.strokeStyle = i % 10 ? 'rgba(255,255,255,.055)' : 'rgba(20,40,80,.10)';
+      ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + S * 0.5, S); ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(240,208,160,.85)'; ctx.lineWidth = 4; ctx.setLineDash([14, 9]);
-    for (const x of [70, S - 70]) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, S); ctx.stroke(); }
-    ctx.setLineDash([]);
+    for (let i = 0; i < 1800; i++) {
+      ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(15,30,60,.06)';
+      ctx.fillRect(rnd() * S, rnd() * S, 3, 1.4);
+    }
+    // V3.5 不在布料貼圖裡畫車線（重複後會變成奇怪的直線）；口袋/腰頭另有幾何線
   } else if (kind === 'skirt') {                         // 白色百褶陰影
     for (let x = 0; x < S; x += 42) {
       const g = ctx.createLinearGradient(x, 0, x + 42, 0);
@@ -972,32 +984,147 @@ function drawSeedFabric(ctx, kind, base, S) {
     }
   }
 }
+function fabricKey(item) {
+  return [item.id || item.name, item.hue || 0, item.tint || 0, item.tintColor || '',
+    item.img ? item.img.length : 0, 'v35'].join('|');
+}
+function rgbHex(r, g, b) {
+  const c = v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0');
+  return '#' + c(r) + c(g) + c(b);
+}
+/* V3.5 上傳照片 → 卡通化布料（接近真實但乾淨）：
+   不再整張照片 cover 拉伸重複（衣架/白襯衫/陰影全混進來、花紋變形）。
+   步驟：找衣物主體 bbox → 中央布料區統計主色 → 中央方形裁取花紋 →
+   色階扁平化（以主色為基、只保留明暗階梯，彩色花紋保留量化原色）→
+   鏡像平鋪成無縫 tile。既有已上傳衣物只有舊 img，載入時自動套用。 */
+function paintUploadedFabric(ctx, S, img, item) {
+  const maxD = 360, sc = Math.min(1, maxD / Math.max(img.width, img.height));
+  const aw = Math.max(8, Math.round(img.width * sc)), ah = Math.max(8, Math.round(img.height * sc));
+  const ac = document.createElement('canvas'); ac.width = aw; ac.height = ah;
+  const actx = ac.getContext('2d', { willReadFrequently: true });
+  actx.drawImage(img, 0, 0, aw, ah);
+  const data = actx.getImageData(0, 0, aw, ah).data;
+  // 衣物主體 bbox（去背圖用 alpha；未去背用全圖）
+  let minX = aw, minY = ah, maxX = -1, maxY = -1, opaque = 0;
+  for (let y = 0; y < ah; y++) for (let x = 0; x < aw; x++) {
+    if (data[(y * aw + x) * 4 + 3] > 40) {
+      opaque++;
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+  }
+  if (maxX < 0 || opaque < aw * ah * 0.04) { minX = 0; minY = 0; maxX = aw - 1; maxY = ah - 1; }
+  const bw = maxX - minX + 1, bh = maxY - minY + 1;
+  // 中央布料區（避開袖子、衣架、領口白襯衫、下襬背景）統計主色
+  const cx0 = minX + bw * 0.30, cx1 = minX + bw * 0.70;
+  const cy0 = minY + bh * 0.18, cy1 = minY + bh * 0.84;
+  const samples = [];
+  for (let y = Math.floor(cy0); y < cy1; y += 2) for (let x = Math.floor(cx0); x < cx1; x += 2) {
+    const i = (y * aw + x) * 4;
+    if (data[i + 3] > 160) samples.push([data[i], data[i + 1], data[i + 2]]);
+  }
+  const lum = p => (p[0] + p[1] + p[2]) / 3, sat = p => Math.max(...p) - Math.min(...p);
+  const whiteRatio = samples.length
+    ? samples.filter(p => lum(p) > 232 && sat(p) < 30).length / samples.length : 0;
+  let pool = samples;
+  if (whiteRatio < 0.55) pool = pool.filter(p => !(lum(p) > 232 && sat(p) < 30));
+  const darkRatio = pool.length ? pool.filter(p => lum(p) < 38).length / pool.length : 0;
+  if (darkRatio < 0.35) pool = pool.filter(p => lum(p) >= 38);
+  if (!pool.length) pool = samples.length ? samples : [[200, 180, 170]];
+  const bins = new Map();
+  for (const p of pool) {
+    const k = (p[0] >> 5) + ',' + (p[1] >> 5) + ',' + (p[2] >> 5);
+    if (!bins.has(k)) bins.set(k, [0, 0, 0, 0]);
+    const b = bins.get(k); b[0] += p[0]; b[1] += p[1]; b[2] += p[2]; b[3]++;
+  }
+  let best = null;
+  for (const b of bins.values()) if (!best || b[3] > best[3]) best = b;
+  const base = [0, 1, 2].map(i => clamp(best[i] / best[3] * 1.16 + 6, 0, 255));
+  const baseHex = rgbHex(base[0], base[1], base[2]);
+  const baseLum = Math.max(24, lum(base)), baseSat = sat(base);
+  // 中央方形裁取花紋（正方形裁取 → 花紋長寬比不變形）
+  const crop = Math.max(24, Math.min(bw * 0.44, bh * 0.54));
+  const ccx = minX + bw / 2, ccy = minY + bh * 0.47;
+  const sx = clamp(ccx - crop / 2, 0, Math.max(0, aw - crop));
+  const sy = clamp(ccy - crop / 2, 0, Math.max(0, ah - crop));
+  const T = 256, tc = document.createElement('canvas'); tc.width = tc.height = T;
+  const tctx = tc.getContext('2d', { willReadFrequently: true });
+  tctx.drawImage(ac, sx, sy, crop, crop, 0, 0, T, T);
+  const td = tctx.getImageData(0, 0, T, T), px = td.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i], g = px[i + 1], b = px[i + 2], a = px[i + 3];
+    const p = [r, g, b], L = lum(p), st = sat(p);
+    if (a < 60 || (L > 238 && st < 28 && whiteRatio < 0.55)) {
+      // 背景/白襯衫/透明 → 主色淺階，不帶雜訊進布料
+      px[i] = clamp(base[0] * 1.10, 0, 255); px[i + 1] = clamp(base[1] * 1.10, 0, 255);
+      px[i + 2] = clamp(base[2] * 1.10, 0, 255); px[i + 3] = 255;
+      continue;
+    }
+    // 明暗階梯扁平化：保留花紋凹凸，去除照片光影漸層
+    let f = clamp(L / baseLum + 0.05, 0.76, 1.30);
+    f = Math.round(f / 0.055) * 0.055;
+    if (st > 78 && Math.abs(st - baseSat) > 46) {
+      // 彩色花紋（碎花/印花）：保留量化原色，只壓明暗
+      const q = v => clamp(Math.round(v / 36) * 36, 0, 255);
+      px[i] = clamp(q(r) * (0.72 + f * 0.28), 0, 255);
+      px[i + 1] = clamp(q(g) * (0.72 + f * 0.28), 0, 255);
+      px[i + 2] = clamp(q(b) * (0.72 + f * 0.28), 0, 255);
+    } else {
+      // 單色織紋（毛衣菱格/丹寧/素面）：主色 × 明暗階 + 少量原色殘留保暖度
+      px[i] = clamp(base[0] * f * 0.84 + r * 0.16, 0, 255);
+      px[i + 1] = clamp(base[1] * f * 0.84 + g * 0.16, 0, 255);
+      px[i + 2] = clamp(base[2] * f * 0.84 + b * 0.16, 0, 255);
+    }
+    px[i + 3] = 255;
+  }
+  tctx.putImageData(td, 0, 0);
+  // 鏡像平鋪 → 無縫 tile（邊緣花紋連續，不出現貼圖接縫）
+  const half = S / 2;
+  ctx.save();
+  ctx.drawImage(tc, 0, 0, half, half);
+  ctx.translate(S, 0); ctx.scale(-1, 1); ctx.drawImage(tc, 0, 0, half, half);
+  ctx.restore(); ctx.save();
+  ctx.translate(0, S); ctx.scale(1, -1); ctx.drawImage(tc, 0, 0, half, half);
+  ctx.translate(S, 0); ctx.scale(-1, 1); ctx.drawImage(tc, 0, 0, half, half);
+  ctx.restore();
+  // 細織紋噪點（卡通化後仍有布料感，不是塑膠平面）
+  let seed = 41; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 2600; i++) {
+    ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.055)' : 'rgba(60,35,20,.05)';
+    ctx.fillRect(rnd() * S, rnd() * S, 3, 1.5);
+  }
+  return baseHex;
+}
 function fabricTexture(item, helpers) {
   if (!hasDocument || !item) return null;
   const hue = item.hue || 0, tint = item.tint || 0;
-  const key = [item.id || item.name, hue, tint, item.tintColor || '',
-    item.img ? item.img.length : 0].join('|');
+  const key = fabricKey(item);
   if (fabricCache.has(key)) return fabricCache.get(key);
   const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S;
   const ctx = cv.getContext('2d');
-  const kind = helpers.itemKind(item), base = helpers.garmentBase(item);
+  const kind = helpers.itemKind(item), base = effectiveBase(item, helpers);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   const paint = img => {
-    ctx.save();
-    try { if (hue && 'filter' in ctx) ctx.filter = `hue-rotate(${hue}deg)`; } catch (e) { /* 舊瀏覽器略過 */ }
-    if (img) {   // 照片 cover 裁切當布料
-      const sc = Math.max(S / img.width, S / img.height);
-      const w = img.width * sc, h = img.height * sc;
-      ctx.drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+    // 先畫到暫存 canvas，hue-rotate 才不會把已畫內容重複套用
+    const tmp = document.createElement('canvas'); tmp.width = tmp.height = S;
+    const tctx = tmp.getContext('2d');
+    let analyzed = null;
+    if (img && !kind) {
+      try { analyzed = paintUploadedFabric(tctx, S, img, item); }
+      catch (e) { drawSeedFabric(tctx, null, base, S); }
     } else if (kind) {
-      drawSeedFabric(ctx, kind, base, S);
+      drawSeedFabric(tctx, kind, base, S);
     } else {
-      ctx.fillStyle = base; ctx.fillRect(0, 0, S, S);
-      drawSeedFabric(ctx, null, base, S);
+      tctx.fillStyle = base; tctx.fillRect(0, 0, S, S);
+      drawSeedFabric(tctx, null, base, S);
     }
+    ctx.save();
+    ctx.clearRect(0, 0, S, S);
+    try { if (hue && 'filter' in ctx) ctx.filter = `hue-rotate(${hue}deg)`; } catch (e) { /* 舊瀏覽器略過 */ }
+    ctx.drawImage(tmp, 0, 0);
     ctx.restore();
     if (tint > 0 && item.tintColor) {
       ctx.fillStyle = rgba(item.tintColor, clamp(tint, 0, 100) / 100 * 0.55);
@@ -1006,9 +1133,13 @@ function fabricTexture(item, helpers) {
     tex.needsUpdate = true;
     const clones = fabricClones.get(key);
     if (clones) clones.forEach(c => { c.needsUpdate = true; });
+    if (analyzed && item._fabricBase !== analyzed) {
+      item._fabricBase = analyzed;   // trim（領/襬/袖口）改用分析主色，重建一次
+      if (state.inited) update();
+    }
   };
   if (item.img && !kind) {
-    ctx.fillStyle = base; ctx.fillRect(0, 0, S, S);    // 照片載入前先用底色
+    ctx.fillStyle = base; ctx.fillRect(0, 0, S, S);    // 分析完成前先用底色
     const img = new Image();
     img.onload = () => { paint(img); requestRender(); };
     img.onerror = () => paint(null);
@@ -1023,26 +1154,30 @@ function fabricTexture(item, helpers) {
   }
   return tex;
 }
-/* 衣物材質：有貼圖用 clone（repeat 各自設定、隨重建釋放），Node/無圖用純色 */
+/* 衣物材質：有貼圖用 clone（repeat 各自設定、隨重建釋放），Node/無圖用純色。
+   V3.5 repeat 預設 1（軀幹殼 UV 已是 u≈3 圈、v≈2 高，花紋比例正確）；
+   袖管/褲管/裙身由各 builder 傳 repeatY/repeatX 補長寬比。 */
 function fabricMat(item, helpers, opts) {
   const o = opts || {};
-  const base = helpers.garmentBase(item);
+  const base = effectiveBase(item, helpers);
   const tex = fabricTexture(item, helpers);
   const params = { roughness: o.roughness == null ? 0.86 : o.roughness, metalness: 0, vertexColors: true,
     side: o.doubleSide ? THREE.DoubleSide : THREE.FrontSide };
   if (tex) {
     const clone = tex.clone();
-    const key = [item.id || item.name, item.hue || 0, item.tint || 0, item.tintColor || '',
-      item.img ? item.img.length : 0].join('|');
+    const key = fabricKey(item);
     if (!fabricClones.has(key)) fabricClones.set(key, new Set());
     fabricClones.get(key).add(clone);
-    clone.repeat.set(o.repeatX || 2, o.repeatY || 2);
+    clone.repeat.set(o.repeatX || 1, o.repeatY || 1);
+    if (o.offsetX) clone.offset.x = o.offsetX;
+    if (o.offsetY) clone.offset.y = o.offsetY;
     clone.needsUpdate = true;
     params.map = clone;
-    params.color = new THREE.Color('#ffffff');
+    params.color = new THREE.Color(o.colorMul || '#ffffff');
   } else {
     params.color = new THREE.Color(base);
   }
+  if (o.emissiveScale) params.emissive = new THREE.Color(base).multiplyScalar(o.emissiveScale);
   const mat = new THREE.MeshStandardMaterial(params);
   mat.userData.ownMap = !!tex;      // dispose 時連 clone 一起釋放（本體在快取）
   return mat;
@@ -1081,7 +1216,7 @@ function ribMat(color) {
    身體：平滑著色網格。頭（下巴收窄）、頸、軀幹 lathe、肩/臂/手、腿/腳、耳朵。
    永遠穿一層素色內搭（小可愛+內褲殼），脫衣也不是裸體，衣物自然蓋在上面。
    ========================================================================== */
-function buildBody(m) {
+function buildBody(m, cover) {
   const d = m.doll, g = new THREE.Group();
   const gloss = clamp(d.skinGloss, 0, 100) / 100;
   const skin = skinMat(d);
@@ -1166,9 +1301,9 @@ function buildBody(m) {
 
   /* ---- 軀幹：與衣物共用的有機殼（offset 0）+ 胸/骨盆量體 ---- */
   g.add(torsoShell(m, skin, m.hipY - 0.44, m.neckBaseY + 0.15, 0,
-    { steps: 44, seg: 72, slopeScale: 1, dip: 0.15 }));
+    { steps: 44, seg: 72, slopeScale: 1, dip: 0.15, crotchRecess: 0.10 }));
   // 胸型由軀幹殼雙胸丘形成（不用橢球，會從內衣殼側邊穿出）
-  g.add(ellipsoid(skin, m.hipR * 0.90, 0.345, m.hipR * 0.74, 0, m.hipY - 0.12, -0.03));  // 骨盆
+  g.add(ellipsoid(skin, m.hipR * 0.90, 0.345, m.hipR * 0.68, 0, m.hipY - 0.12, -0.05));  // 骨盆
   g.add(ellipsoid(skin, m.waistR * 0.90, 0.30, m.waistR * 0.70, 0, m.waistY + 0.02, -0.005)); // 腰腹連接
 
   /* ---- 手臂：一體變徑管垂放，與軀幹留間隙；手掌+手指自然大小 ---- */
@@ -1254,15 +1389,22 @@ function buildBody(m) {
     }
   }
 
-  /* ---- 預設粉色內衣褲底層（脫下所有衣物時就是這一套，貼合不破裂） ---- */
-  g.add(buildUnderwear(m, solidMat('#f2a7c3', 0.82, { side: THREE.DoubleSide }),
-    solidMat('#e58cae', 0.82), LAYER.under));
+  /* ---- 預設粉色內衣褲底層（脫下所有衣物時就是這一套，貼合不破裂） ----
+     V3.5 遮蔽規則：穿上裝/洋裝不畫胸衣、穿下裝/洋裝不畫內褲，
+     肩帶/罩杯/褲邊不會從衣服外透出或穿出（任何角度）。 */
+  const cv = cover || { showBra: true, showPanty: true };
+  if (cv.showBra || cv.showPanty) {
+    g.add(buildUnderwear(m, solidMat('#f2a7c3', 0.82, { side: THREE.DoubleSide }),
+      solidMat('#e58cae', 0.82), LAYER.under, cv));
+  }
   return g;
 }
 
 /* 內衣褲（底層與「內衣褲」衣物共用同一形狀）：罩杯跟隨胸丘、肩帶越肩、褲口弧線 */
-function buildUnderwear(m, mat, trim, off) {
+function buildUnderwear(m, mat, trim, off, cover) {
+  const cv = cover || { showBra: true, showPanty: true };
   const g = new THREE.Group();
+  if (cv.showBra) {
   g.add(torsoShell(m, mat, m.bustY - 0.38, m.bustY + 0.20, off,
     { dip: 0.13, bustMound: 1.0, steps: 26, seg: 72 }));
   for (const s of [-1, 1]) {
@@ -1292,9 +1434,11 @@ function buildUnderwear(m, mat, trim, off) {
   const b = bow(trim, 0.50);
   b.position.set(0, m.bustY - 0.09, 0.490);
   g.add(b);
+  }
+  if (!cv.showPanty) return g;
   const briefY0 = m.hipY - 0.42;
   g.add(torsoShell(m, mat, briefY0, m.hipY + 0.17, off,
-    { bustMound: 0, buttMound: 0.92, hemRaise: 0.24, steps: 30, seg: 72 }));
+    { bustMound: 0, buttMound: 0.92, hemRaise: 0.24, crotchRecess: 0.10, steps: 30, seg: 72 }));
   g.add(bodyBand(trim, m.hipY + 0.175, m.radiusAt(m.hipY + 0.16) + off - 0.010, 0.013, 0.81, null, -0.045));
   const hemPts = [];
   for (let i = 0; i < 56; i++) {
@@ -1690,14 +1834,16 @@ function buildHair(m) {
    衣物：全部用身體地標生成貼合網格（不是貼照片）。半徑偏移分層避免 z-fighting：
    內搭 .014 < 內衣褲 .034 < 下裝 .044 < 上裝/洋裝 .058 < 外搭 .095。
    ========================================================================== */
-const LAYER = { under: 0.012, inner: 0.024, bottom: 0.030, top: 0.038, outer: 0.064 };
+const LAYER = { under: 0.012, inner: 0.024, bottom: 0.040, top: 0.046, outer: 0.072 };
 function sleeveLength(item, kind) {
   const name = (item && item.name) || '';
   if (/無袖|背心|吊帶/.test(name)) return 0;
-  if (kind === 'knit' || kind === 'sweater' || /長袖|毛衣|針織|衛衣|襯衫/.test(name)) return 0.98;
   if (/短袖|T恤|短版/.test(name)) return 0.42;
-  if (kind === 'blouse') return 0.72;
-  return 0.68;   // 七分袖預設
+  if (kind === 'knit' || kind === 'sweater' || /長袖|毛衣|針織|衛衣|襯衫/.test(name)) return 0.985;
+  if (kind === 'blouse') return 0.72;   // 種子襯衫維持七分袖設計
+  /* V3.5：上傳上裝名稱常是 IMG_xxxx、無袖長資訊 → 預設長袖到手腕，只露手掌，
+     不再落入七分袖露出大段前臂。名字明寫短袖/無袖才縮短。 */
+  return 0.985;
 }
 /* 袖子：沿手臂折線的錐形管 + 肩蓋 + 袖口環；frac 為袖長比例 */
 function buildSleeve(m, mat, s, frac, off, cuffMat, opts) {
@@ -1721,15 +1867,18 @@ function buildSleeve(m, mat, s, frac, off, cuffMat, opts) {
   const foreMid = el.clone().lerp(wr, 0.30); foreMid.z += 0.032;
   const pts = [sh, upperMid, el, foreMid, wr];
   const end = pointAlong(pts, frac);
-  const rAt = o.wide
+  const rBase = o.wide
     ? t => profileAt([[0, 0.272], [0.14, 0.258], [0.34, 0.228], [0.54, 0.202],
         [0.74, 0.172], [0.92, 0.142], [1, 0.130]], t)
     : t => profileAt([[0, m.armR.upper * 1.34], [0.16, m.armR.upper * 1.16],
         [0.40, m.armR.upper * 0.92], [0.52, m.armR.upper * 0.84],
         [0.63, m.armR.fore * 1.16], [0.82, m.armR.fore * 0.96], [1, m.armR.fore * 0.76]], t) + so;
-  // 袖管由軀幹內側長出（落肩一體成形），不再用獨立袖山橢球（白斑/接縫來源）
-  const ctrl = [V3(sh.x - s * (o.wide ? 0.26 : 0.20), sh.y + (o.wide ? 0.15 : 0.13), sh.z),
-    V3(sh.x - s * 0.06, sh.y + 0.07, sh.z + 0.01)];
+  const rAt = t => rBase(t) * (o.radiusScale || 1)
+    * lerp(o.startScale == null ? 0.52 : o.startScale, 1, clamp(t / 0.34, 0, 1));
+  // 袖管由軀幹內側長出（落肩一體成形），不再用獨立袖山橢球（白斑/接縫來源）。
+  // V3.5 肩部：內段中心線貼肩線包住三角肌（不露膚），半徑漸長使袖頂不凸成肩章翻片。
+  const ctrl = [V3(sh.x - s * 0.34, sh.y + (o.wide ? 0.08 : 0.012), sh.z),
+    V3(sh.x - s * 0.16, sh.y + (o.wide ? 0.04 : 0.018), sh.z + 0.008)];
   {
     let total = 0; const lens = [];
     for (let i = 0; i < pts.length - 1; i++) { const l = pts[i].distanceTo(pts[i + 1]); lens.push(l); total += l; }
@@ -1738,6 +1887,7 @@ function buildSleeve(m, mat, s, frac, off, cuffMat, opts) {
       if (acc / total <= frac + 1e-6) {
         const p = pts[i].clone();
         if (o.wide) p.x += s * 0.030 * Math.sin(Math.PI * (acc / total));
+        if (i === 0 && !o.wide) { p.y -= 0.008; p.x -= s * 0.008; }   // 肩點微下沉，落肩平滑不露膚
         ctrl.push(p);
       }
       if (i < lens.length) acc += lens[i];
@@ -1746,12 +1896,27 @@ function buildSleeve(m, mat, s, frac, off, cuffMat, opts) {
   }
   g.add(taperedTube(mat, ctrl, t => rAt(t * frac),
     { segs: 52, radial: 28, capStart: false, capEnd: false, zScale: 1.06,
-      foldAmp: o.wide ? 0.040 : 0.014, foldN: 7 }));
-  const dir = end.clone().sub(pointAlong(pts, Math.max(0, frac - 0.06))).normalize();
-  const cuff = mesh(new THREE.TorusGeometry(rAt(frac) - 0.014, o.wide ? 0.038 : 0.023, 12, 30), cuffMat || mat,
-    end.x, end.y, end.z);
-  cuff.quaternion.setFromUnitVectors(V3(0, 0, 1), dir);
-  g.add(cuff);
+      foldAmp: o.wide ? 0.040 : 0.008, foldN: 7,
+      shadeStrength: 0.06 }));   // 袖管側面頂點陰影減弱，袖色與衣身一致不整體變深
+  if (frac > 0.2) {
+    // 肩部橋接：同布料橢球連衣身肩線與袖管，包住三角肌不露膚，輪廓平滑落肩
+    const bridge = ellipsoid(mat, o.wide ? 0.27 : 0.24, o.wide ? 0.16 : 0.15, 0.20,
+      sh.x - s * (o.wide ? 0.12 : 0.10), sh.y + (o.wide ? 0.07 : 0.055), sh.z);
+    bridge.rotation.z = -s * 0.16;
+    g.add(bridge);
+  }
+  /* 袖口：沿前臂的羅紋管（不用 torus 環，側面會凸成水平翻片）。
+     由袖末段收窄包住手腕，手掌從袖口下方自然垂出。 */
+  const cuffLen = Math.min(0.085, frac * 0.22);
+  const cuffPts = [pointAlong(pts, Math.max(0, frac - cuffLen)),
+    pointAlong(pts, Math.max(0, frac - cuffLen * 0.45)),
+    pointAlong(pts, Math.min(1, frac + 0.010))];
+  const cuffR0 = rAt(Math.max(0, frac - cuffLen)) * 0.965;
+  const cuffR1 = Math.max(rAt(frac) * 0.80, m.armR.fore * 0.80 + 0.038);
+  g.add(taperedTube(cuffMat || mat, cuffPts,
+    t => lerp(cuffR0, cuffR1, Math.pow(t, 0.8)),
+    { segs: 20, radial: 26, capStart: false, capEnd: false, zScale: 1.05,
+      shadeStrength: 0.06 }));
   return g;
 }
 function frontButtons(m, mat, yTop, yBot, n, off) {
@@ -1781,52 +1946,83 @@ function garmentSeams(m, mat, y0, y1, off) {
 }
 function buildTop(m, item, helpers, kind) {
   const g = new THREE.Group();
-  const mat = fabricMat(item, helpers, { doubleSide: true });
-  const base = helpers.garmentBase(item);
+  const uploaded = isUploaded(item, kind);
+  const base = effectiveBase(item, helpers);
+  const mat = fabricMat(item, helpers,
+    { doubleSide: true, offsetX: uploaded ? 0.25 : 0,
+      repeatX: uploaded ? 0.58 : 1, repeatY: uploaded ? 0.82 : 1 });
+  const sleeveMat = fabricMat(item, helpers,
+    { doubleSide: true, offsetX: uploaded ? 0.25 : 0,
+      repeatX: uploaded ? 0.58 : 1, repeatY: uploaded ? 1.35 : 2.1,
+      emissiveScale: uploaded ? 0.10 : 0.05 });   // 補償圓管側面光影，袖色不整體變深
   const trim = solidMat(shade(base, -30), 0.8);
+  const rib = ribMat(shade(base, -2));   // 羅紋與衣身同色，只靠條紋陰影分層
   if (kind === 'sweater' || /寬鬆毛衣|oversized/i.test(item.name || '')) {
     /* 原型寬鬆毛衣：落肩、寬身垂墜、寬長袖、羅紋領/下襬/袖口、下襬到臀 */
     const hemY = m.hipY - 0.14, topY = m.neckBaseY + 0.24, dip = 0.17;
-    const off = LAYER.top + 0.104;
+    const off = LAYER.top + 0.096;
     g.add(torsoShell(m, mat, hemY, topY, off,
       { flare: 0.026, dip, bustMound: 0.18, backBoost: 0.075, folds: [13, 0.024],
         slopeScale: 0.36, steps: 44,
         rScale: t => 1 + 0.09 * Math.pow(clamp((t - 0.70) / 0.30, 0, 1), 1.6) }));  // 肩部加寬包住三角肌
-    g.add(torsoShell(m, ribMat(shade(base, -10)), hemY - 0.03, hemY + 0.27, off + 0.005,
+    g.add(torsoShell(m, rib, hemY - 0.03, hemY + 0.27, off + 0.005,
       { bustMound: 0.08, buttMound: 0.7, backBoost: 0.075, folds: [26, 0.006], steps: 14 }));   // 羅紋下襬
-    g.add(necklineTrim(m, ribMat(shade(base, -10)), topY, off, dip, 0.044, 0.42));  // 羅紋圓領
+    g.add(necklineTrim(m, rib, topY, off, dip, 0.044, 0.42));  // 羅紋圓領
     for (const s of [-1, 1]) {
-      g.add(buildSleeve(m, mat, s, 0.985, off, ribMat(shade(base, -10)), { wide: true }));
+      g.add(buildSleeve(m, sleeveMat, s, 0.985, off, rib, { wide: true }));
     }
     return g;
   }
-  const isKnit = kind === 'knit' || /針織|毛衣/.test(item.name || '');
-  const hemY = /短版/.test(item.name || '') ? m.waistY + 0.08
-    : isKnit ? m.waistY - 0.24 : m.waistY - 0.14;   // 襯衫紮進下裝，不露一圈白邊
-  const topY = m.neckBaseY - 0.02;
-  const dip = isKnit ? 0.12 : 0.27;   // 正面領口下挖成弧線，露出脖子/鎖骨
-  g.add(torsoShell(m, mat, hemY, topY, LAYER.top, { flare: 0.016, dip, steps: 36, seg: 72 }));
-  g.add(garmentSeams(m, trim, hemY + 0.04, m.bustY + 0.18, LAYER.top));
-  g.add(bodyBand(trim, hemY + 0.02, m.radiusAt(hemY) + LAYER.top + 0.002, 0.016, zOf(m)));
-  g.add(necklineTrim(m, trim, topY, LAYER.top, dip, isKnit ? 0.040 : 0.021));
+  const name = item.name || '';
+  const isKnit = kind === 'knit' || /針織|毛衣/.test(name) || uploaded;
+  const crop = /短版|露腰|crop/i.test(name);
+  /* V3.5 完整覆蓋：上傳/針織上裝下襬到臀部上緣並蓋住褲腰與內褲邊，
+     不露腰、不露腹部；只有名字明寫短版才露腰。種子襯衫下襬也加長蓋腰頭。 */
+  const hemY = crop ? m.waistY + 0.08
+    : uploaded ? m.hipY - 0.18
+    : isKnit ? m.hipY - 0.10
+    : m.waistY - 0.24;
+  const topY = uploaded ? m.neckBaseY + 0.12 : m.neckBaseY - 0.02;
+  const dip = uploaded ? 0.10 : isKnit ? 0.12 : 0.24;   // 上傳毛衣圓領包頸根
+  const off = LAYER.top + (uploaded ? 0.056 : 0.010);
+  g.add(torsoShell(m, mat, hemY, topY, off,
+    { flare: uploaded ? 0.042 : 0.016, dip, steps: 40, seg: 80,
+      bustMound: uploaded ? 0.45 : 1, buttMound: 0.85, backBoost: uploaded ? 0.075 : 0,
+      slopeScale: uploaded ? 0.50 : 1,
+      rScale: uploaded
+        ? t => 1 + 0.12 * Math.pow(clamp((t - 0.72) / 0.28, 0, 1), 1.5)
+        : undefined }));
+  if (uploaded || isKnit) {
+    // 羅紋下襬 + 羅紋圓領（原圖毛衣的領口/袖口/下襬特徵）
+    g.add(torsoShell(m, rib, hemY - 0.02, hemY + 0.26, off + 0.005,
+      { bustMound: 0.05, buttMound: 0.85, backBoost: 0.05, folds: [26, 0.006], steps: 14, seg: 80 }));
+    g.add(necklineTrim(m, rib, topY, off, dip, 0.046, uploaded ? 0.50 : 1));
+  } else {
+    g.add(garmentSeams(m, trim, hemY + 0.04, m.bustY + 0.18, off));
+    g.add(bodyBand(trim, hemY + 0.02, m.radiusAt(hemY) + off + 0.002, 0.016, zOf(m)));
+    g.add(necklineTrim(m, trim, topY, off, dip, 0.021));
+  }
   const frac = sleeveLength(item, kind);
-  for (const s of [-1, 1]) g.add(buildSleeve(m, mat, s, frac, LAYER.top, trim));
-  if (kind === 'blouse' || /襯衫/.test(item.name || '')) {
-    g.add(frontButtons(m, solidMat('#d9b48f', 0.45), m.bustY + 0.14, hemY + 0.16, 4, LAYER.top + 0.012));
+  for (const s of [-1, 1])
+    g.add(buildSleeve(m, sleeveMat, s, frac, off, (uploaded || isKnit) ? rib : trim,
+      uploaded ? { radiusScale: 1.12 } : null));
+  if (kind === 'blouse' || /襯衫/.test(name)) {
+    g.add(frontButtons(m, solidMat('#d9b48f', 0.45), m.bustY + 0.14, hemY + 0.16, 4, off + 0.012));
   }
   return g;
 }
 
 function buildOuter(m, item, helpers, kind) {
   const g = new THREE.Group();
-  const mat = fabricMat(item, helpers, { doubleSide: true });
-  const base = helpers.garmentBase(item);
+  const mat = fabricMat(item, helpers, { doubleSide: true, offsetX: isUploaded(item, kind) ? 0.25 : 0 });
+  const sleeveMat = fabricMat(item, helpers, { doubleSide: true, repeatY: 2.1 });
+  const base = effectiveBase(item, helpers);
   const trim = solidMat(shade(base, -38), 0.85);
   const hemY = /短/.test(item.name || '') ? m.hipY - 0.15 : 2.48 + m.legShift * 0.4;
   const gap = 1.56;   // 正面開襟角度（phi=0 為 +Z）
   g.add(torsoShell(m, mat, hemY, m.neckBaseY - 0.01, LAYER.outer + 0.028,
     { phiStart: gap / 2, phiLength: Math.PI * 2 - gap, flare: 0.20, flareX: 0.16, seg: 72, steps: 40 }));
-  for (const s of [-1, 1]) g.add(buildSleeve(m, mat, s, 0.97, LAYER.outer, trim));
+  for (const s of [-1, 1]) g.add(buildSleeve(m, sleeveMat, s, 0.985, LAYER.outer, trim));
   // 開襟邊（翻領感）：沿剖面的兩條管
   for (const s of [-1, 1]) {
     const pts = [];
@@ -1859,19 +2055,25 @@ function buildOuter(m, item, helpers, kind) {
 
 function buildDress(m, item, helpers, kind) {
   const g = new THREE.Group();
-  const mat = fabricMat(item, helpers, { doubleSide: true });
-  const base = helpers.garmentBase(item);
+  const uploaded = isUploaded(item, kind);
+  const base = effectiveBase(item, helpers);
+  const mat = fabricMat(item, helpers, { doubleSide: true, offsetX: uploaded ? 0.25 : 0, repeatX: uploaded ? 0.58 : 1, repeatY: uploaded ? 0.82 : 1 });
+  const skirtMat = fabricMat(item, helpers,
+    { doubleSide: true, repeatX: uploaded ? 1.7 : 3, repeatY: uploaded ? 1.9 : 2.2, offsetX: uploaded ? 0.25 : 0 });
+  const sleeveMat = fabricMat(item, helpers, { doubleSide: true, repeatY: 2.1 });
   const trim = solidMat(shade(base, -36), 0.8);
   const name = item.name || '';
   const long = /長裙|長版|禮服/.test(name);
   const hemY = long ? 1.12 : (kind === 'dress2' ? 2.26 : 2.52) + m.legShift * 0.5;
-  // 種子洋裝預設無袖吊帶；名字明寫袖子才給小蓋袖
-  const strappy = !/長袖|短袖|泡泡袖|袖/.test(name);
-  const bodiceTop = strappy ? m.bustY + 0.34 : m.neckBaseY - 0.04;
-  const dip = strappy ? 0.22 : 0.24;
-  g.add(torsoShell(m, mat, m.waistY - 0.06, bodiceTop, LAYER.top, { dip, steps: 32, seg: 72 }));
-  g.add(garmentSeams(m, trim, m.waistY, m.bustY + 0.10, LAYER.top));
-  g.add(necklineTrim(m, trim, bodiceTop, LAYER.top, dip, 0.024));
+  /* 種子洋裝維持吊帶設計；上傳洋裝無袖型資訊時預設有袖、領口包覆，
+     不露胸衣肩帶（遮蔽規則也會藏起胸衣）。名字明寫吊帶/無袖才露肩。 */
+  const strappy = /吊帶|無袖|背心/.test(name) || (!uploaded && !/長袖|短袖|泡泡袖|袖/.test(name));
+  const bodiceTop = strappy ? m.bustY + 0.34 : m.neckBaseY - 0.02;
+  const dip = strappy ? 0.22 : 0.18;
+  g.add(torsoShell(m, mat, m.waistY - 0.14, bodiceTop, LAYER.top + 0.012,
+    { dip, steps: 34, seg: 80, slopeScale: strappy ? 1 : 0.6 }));
+  if (!uploaded) g.add(garmentSeams(m, trim, m.waistY, m.bustY + 0.10, LAYER.top + 0.012));
+  g.add(necklineTrim(m, trim, bodiceTop, LAYER.top + 0.012, dip, 0.028, strappy ? 1 : 0.6));
   if (strappy) {
     for (const s of [-1, 1]) {   // 吊帶：前胸領口 → 肩頂 → 後背
       const sx = 0.275, sz = 0.415;
@@ -1880,64 +2082,192 @@ function buildDress(m, item, helpers, kind) {
       g.add(capsuleBetween(trim, shTop, V3(s * sx, bodiceTop - 0.02, -sz + 0.02), 0.038));
     }
   } else {
-    for (const s of [-1, 1]) g.add(buildSleeve(m, mat, s, 0.24, LAYER.top, trim));
+    const frac = /長袖/.test(name) || uploaded ? 0.985 : 0.42;
+    for (const s of [-1, 1]) g.add(buildSleeve(m, sleeveMat, s, frac, LAYER.top + 0.012, trim));
   }
-  // 裙身：褶皺外擴 lathe + 跟隨褶皺的裙襬滾邊
+  // 裙身：褶皺外擴 lathe + 跟隨褶皺的裙襬滾邊；腰部與上身重疊不露腰/內褲
   const hemR = long ? 0.92 : 0.86;
   const skirtZ = 0.87;
-  g.add(skirtShell(mat, m.waistY + 0.04, hemY, m.waistR + LAYER.top + 0.02, hemR, 12, 0.042, skirtZ, 0.60));
+  g.add(skirtShell(skirtMat, m.waistY + 0.06, hemY, m.waistR + LAYER.top + 0.035, hemR, 12, 0.042, skirtZ, 0.60));
   g.add(skirtHemBand(trim, hemY, hemR, 12, 0.042, skirtZ));
-  // 腰帶 + 正面蝴蝶結
-  g.add(bodyBand(trim, m.waistY + 0.02, m.waistR + LAYER.top + 0.004, 0.020, zOf(m)));
-  const b = bow(solidMat(shade(base, 26), 0.75), 0.95);
-  b.position.set(0, m.waistY + 0.03, (m.waistR + LAYER.top + 0.06) * zOf(m));
-  g.add(b);
+  g.add(bodyBand(trim, m.waistY + 0.02, m.waistR + LAYER.top + 0.018, 0.022, zOf(m), null, -0.018));
+  if (!uploaded) {
+    const b = bow(solidMat(shade(base, 26), 0.75), 0.95);
+    b.position.set(0, m.waistY + 0.03, (m.waistR + LAYER.top + 0.07) * zOf(m));
+    g.add(b);
+  }
   return g;
 }
 
 function buildBottom(m, item, helpers, kind) {
   const g = new THREE.Group();
-  const mat = fabricMat(item, helpers, { doubleSide: true });
-  const base = helpers.garmentBase(item);
+  const uploaded = isUploaded(item, kind);
+  const base = effectiveBase(item, helpers);
+  /* 褲子全件共用同一布料材質（臀殼/臀片/襠片/褲管同色同紋理同光影），
+     不再用 colorMul 把臀殼壓深，否則褲襠會讀作深色三角內褲塊。 */
+  const mat = fabricMat(item, helpers,
+    { doubleSide: true, offsetX: uploaded ? 0.25 : 0,
+      repeatX: uploaded ? 0.58 : 1, repeatY: uploaded ? 1.35 : 1.9 });
+  const skirtMat = fabricMat(item, helpers,
+    { doubleSide: true, repeatX: uploaded ? 1.7 : 3, repeatY: uploaded ? 2.0 : 2.4, offsetX: uploaded ? 0.25 : 0 });
+  const legMat = fabricMat(item, helpers,
+    { doubleSide: true, offsetX: uploaded ? 0.25 : 0,
+      repeatX: uploaded ? 0.58 : 1, repeatY: uploaded ? 1.35 : 1.9,
+      emissiveScale: 0.07 });   // 褲管圓面補光，與臀殼正面光影一致
   const trim = solidMat(shade(base, -32), 0.85);
   const name = item.name || '';
-  const isSkirt = kind === 'skirt' || /裙/.test(name);
+  const isSkirt = kind === 'skirt' || kind === 'longskirt' || /裙/.test(name);
   if (isSkirt) {
     if (kind === 'longskirt' || /長裙/.test(name)) {
-      /* 原型淺灰直筒長裙：到腳踝、柔和垂直褶、無蝴蝶結 */
-      const hemY = 0.58, topY = m.waistY - 0.12;
+      /* 原型淺灰直筒長裙：到腳踝、柔和垂直褶、無蝴蝶結；腰頭加高與上衣下襬重疊 */
+      const hemY = 0.58, topY = m.waistY + 0.02;
       const hemR = 0.78 * Math.max(1, m.hipR / 0.565);  // 體型滑桿 refit
-      g.add(skirtShell(mat, topY, hemY, m.waistR + 0.020, hemR, 18, 0.028, 0.86, 0.38, -0.07));
-      g.add(bodyBand(trim, topY + 0.02, m.waistR + 0.028, 0.016, 0.82, null, -0.06));
-      g.add(skirtHemBand(trim, hemY, hemR, 18, 0.028, 0.86, -0.07));
-      // (裙襬滾邊 z 偏移由 skirtShell 本體承載，滾邊近似對齊)
+      const longMat = fabricMat(item, helpers, { doubleSide: true, repeatX: 2.5, repeatY: 3 });
+      g.add(skirtShell(longMat, topY, hemY, m.waistR + 0.030, hemR, 18, 0.028, 0.86, 0.48, -0.05));
+      g.add(bodyBand(trim, topY - 0.02, m.waistR + 0.038, 0.018, 0.82, null, -0.05));
+      g.add(skirtHemBand(trim, hemY, hemR, 18, 0.028, 0.86, -0.05));
       return g;
     }
     const hemY = /短裙|迷你/.test(name) ? m.hipY - 0.85 : m.kneeY + 0.28;
-    const topY = m.waistY - 0.10;
+    const topY = m.waistY + 0.02;
     const hemR = 0.84;
     const skirtZ = 0.87;
-    g.add(skirtShell(mat, topY, hemY, m.waistR + LAYER.bottom + 0.03, hemR, 14, 0.042, skirtZ, 0.58));
-    g.add(bodyBand(trim, topY + 0.02, m.waistR + LAYER.bottom + 0.004, 0.020, zOf(m)));
+    g.add(skirtShell(skirtMat, topY, hemY, m.waistR + LAYER.bottom + 0.045, hemR, 14, 0.042, skirtZ, 0.58));
+    g.add(bodyBand(trim, topY - 0.02, m.waistR + LAYER.bottom + 0.048, 0.022, zOf(m), null, -0.018));
     g.add(skirtHemBand(trim, hemY, hemR, 14, 0.042, skirtZ));
-    const b = bow(solidMat(shade(base, -18), 0.75), 0.95);
-    b.position.set(0, topY + 0.02, (m.waistR + LAYER.bottom + 0.08) * zOf(m));
-    g.add(b);
+    if (!uploaded) {
+      const b = bow(solidMat(shade(base, -18), 0.75), 0.95);
+      b.position.set(0, topY - 0.02, (m.waistR + LAYER.bottom + 0.10) * zOf(m));
+      g.add(b);
+    }
     return g;
   }
-  // 褲子：臀殼 + 雙褲管（跟隨大腿-膝-踝）
+  /* 褲子：臀殼加深加長 + 臀片/襠片 + 雙褲管（跟隨大腿-膝-踝）。
+     V3.5 修背面露屁股破洞與正面褲襠色塊：舊版臀殼下緣 hemRaise 上提，
+     兩褲管之間露出骨盆皮膚；新版臀殼下伸、臀丘加大，並加一體臀襠量體
+     封住兩腿之間的空隙，任何角度不露皮膚/內褲。 */
   const short = /短褲|熱褲/.test(name);
   const cropped = /七分|九分/.test(name);
-  g.add(torsoShell(m, mat, m.hipY - 0.44, m.waistY - 0.02, LAYER.bottom + 0.015,
-    { bustMound: 0, hemRaise: 0.20, steps: 30, seg: 72,
-      rScale: t => 0.97 + 0.03 * t }));
-  g.add(bodyBand(trim, m.waistY - 0.08, m.waistR + LAYER.bottom + 0.002, 0.020, zOf(m)));
+  const off = LAYER.bottom + 0.028;
+  g.add(torsoShell(m, mat, m.hipY - 0.66, m.waistY + 0.04, off,
+    { bustMound: 0, buttMound: 1.22, hemRaise: 0.30, hemBack: 0.10,
+      crotchRecess: 0.17, shadeStrength: 0.18, steps: 40, seg: 80,
+      rScale: t => 0.995 + 0.01 * t }));
+  // 骨盆量體：包住身體骨盆（襠部內收後不露膚），與臀殼/褲管同一材質連續曲面
+  g.add(ellipsoid(mat, m.hipR * 0.94, 0.38, m.hipR * 0.72, 0, m.hipY - 0.20, -0.06));
+  // 襠片：封住兩褲管之間的空隙，內收在褲管前後緣之內，只補空隙不形成色塊
+  const gusset = ellipsoid(legMat, 0.28, 0.36, 0.30, 0, m.hipY - 0.56, -0.06);
+  g.add(gusset);
+  if (kind === 'jeans' || uploaded) {
+    // 正面褲襠縫線（拉鍊區）：沿臀殼正面中央由腰頭垂到襠底
+    const seamMat = solidMat(shade(base, -52), 0.85);
+    // 臀殼表面 z（複刻 organicShell 的 rzRatio/centerZ/腹臀丘，縫線貼面不浮空）
+    const stopsAt = (arr, y) => {
+      if (y <= arr[0][0]) return arr[0][1];
+      for (let i = 0; i < arr.length - 1; i++)
+        if (y <= arr[i + 1][0]) {
+          const t = clamp((y - arr[i][0]) / (arr[i + 1][0] - arr[i][0]), 0, 1);
+          return lerp(arr[i][1], arr[i + 1][1], t * t * (3 - 2 * t));
+        }
+      return arr[arr.length - 1][1];
+    };
+    const rzAt = y => stopsAt([[m.hipY - 0.5, 0.81], [m.hipY, 0.80], [m.waistY, 0.75],
+      [m.bustY - 0.4, 0.77]], y);
+    const czAt = y => stopsAt([[m.hipY - 0.5, -0.055], [m.hipY, -0.048],
+      [m.waistY, -0.018], [m.bustY, 0.038]], y);
+    const pelvisZ = (x, y) => -0.06 + m.hipR * 0.72 * Math.sqrt(Math.max(0,
+      1 - Math.pow(x / (m.hipR * 0.94), 2) - Math.pow((y - (m.hipY - 0.20)) / 0.38, 2)));
+    const frontZ = y => Math.max((m.radiusAt(y) + off) * rzAt(y) + czAt(y)
+      + 0.034 * Math.exp(-Math.pow((y - (m.waistY + 0.02)) / 0.30, 2))
+      - 0.14 * Math.pow(clamp((m.hipY + 0.06 - y) / 0.62, 0, 1), 2),   // 跟隨襠部內收
+      pelvisZ(0, y)) + 0.003;
+    const backZ = (x, y) => {
+      const r = m.radiusAt(y) + off;
+      const cos = -Math.sqrt(Math.max(0, 1 - Math.pow(clamp(x / r, -1, 1), 2)));
+      const butt = 0.095 * 1.22 * Math.pow(-cos, 1.5)
+        * Math.exp(-Math.pow((Math.abs(x) - 0.25) / 0.21, 2))
+        * Math.exp(-Math.pow((y - (m.hipY - 0.04)) / 0.30, 2));
+      const waistDip = 0.038 * Math.exp(-Math.pow((y - (m.waistY + 0.08)) / 0.24, 2))
+        * clamp(1 - Math.pow(x / 0.40, 2), 0, 1);
+      return r * rzAt(y) * cos + czAt(y) - butt + waistDip - 0.003;
+    };
+    const flyPts = [];
+    for (let i = 0; i <= 10; i++) {
+      const y = lerp(m.waistY - 0.08, m.hipY - 0.50, i / 10);
+      flyPts.push(V3(0, y, frontZ(y)));
+    }
+    g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(flyPts), 24, 0.0085, 8), seamMat));
+    // 內側褲縫：由襠底斜上至兩側大腿，界定褲管與褲襠（讀作牛仔褲結構）
+    for (const s of [-1, 1]) {
+      const inseamPts = [];
+      for (let i = 0; i <= 8; i++) {
+        const t = i / 8;
+        const x = s * lerp(0.01, 0.36, Math.pow(t, 0.8));
+        const y = lerp(m.hipY - 0.54, m.hipY - 0.16, t);
+        const r = m.radiusAt(y) + off;
+        const cos = Math.sqrt(Math.max(0.02, 1 - Math.pow(clamp(x / r, -1, 1), 2)));
+        const recess = 0.17 * Math.pow(clamp((m.hipY + 0.06 - y) / 0.62, 0, 1), 2)
+          * (0.55 + 0.45 * Math.exp(-Math.pow(x / 0.30, 2)));
+        inseamPts.push(V3(x, y, Math.max(r * rzAt(y) * cos + czAt(y) - recess,
+          pelvisZ(x, y)) + 0.004));
+      }
+      g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(inseamPts), 20, 0.0075, 8), seamMat));
+    }
+    // 背面中央縫 + 臀部 yoke 弧線：背面讀作牛仔褲臀部，不是素色色塊
+    const backPts = [];
+    for (let i = 0; i <= 10; i++) {
+      const y = lerp(m.waistY - 0.08, m.hipY - 0.42, i / 10);
+      backPts.push(V3(0, y, backZ(0, y)));
+    }
+    g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(backPts), 24, 0.0085, 8), seamMat));
+    const yokePts = [];
+    for (let i = 0; i <= 16; i++) {
+      const a = lerp(-1.05, 1.05, i / 16);
+      const y = m.hipY + 0.26 - 0.09 * Math.cos(a);
+      const r = m.radiusAt(y) + off;
+      const x = r * Math.sin(a) * 0.92;
+      yokePts.push(V3(x, y, backZ(x, y)));
+    }
+    g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(yokePts), 32, 0.008, 8), seamMat));
+    // 後口袋：貼臀部曲面的口袋片 + 車線，打破臀殼素色半圓、讀作牛仔褲背面
+    const pocketMat = solidMat(shade(base, -16), 0.88, true);
+    for (const s of [-1, 1]) {
+      const pw = 0.19, ph = 0.23, pcx = s * 0.26, pcy = m.hipY - 0.30;
+      const shape = new THREE.Shape();
+      shape.moveTo(-pw, ph); shape.lineTo(pw, ph); shape.lineTo(pw * 0.92, -ph * 0.55);
+      shape.lineTo(0, -ph); shape.lineTo(-pw * 0.92, -ph * 0.55); shape.closePath();
+      const pocket = mesh(new THREE.ShapeGeometry(shape, 6), pocketMat,
+        pcx, pcy, backZ(pcx, pcy) - 0.004);
+      pocket.rotation.set(0.10, Math.PI - s * 0.30, 0);
+      g.add(pocket);
+      const outline = [[-pw, ph], [pw, ph], [pw * 0.92, -ph * 0.55], [0, -ph], [-pw * 0.92, -ph * 0.55]]
+        .map(([lx, ly]) => {
+          const x = pcx + lx * Math.cos(0.38);
+          const y = pcy + ly;
+          return V3(x, y, backZ(x, y) - 0.010);
+        });
+      g.add(mesh(new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3(outline, true), 40, 0.007, 8, true), seamMat));
+    }
+    // 臀下摺線：臀殼下緣邊界讀作臀部結構，不是色塊邊緣
+    for (const s of [-1, 1]) {
+      const foldPts = [];
+      for (let i = 0; i <= 10; i++) {
+        const t = i / 10;
+        const x = s * lerp(0.03, 0.46, t);
+        const y = m.hipY - 0.58 + 0.16 * Math.pow(t, 1.6);
+        foldPts.push(V3(x, y, backZ(x, y) - 0.006));
+      }
+      g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(foldPts), 24, 0.007, 8), seamMat));
+    }
+  }
+  g.add(bodyBand(trim, m.waistY - 0.03, m.waistR + off - 0.030, 0.017, zOf(m), null, -0.018));
   g.add(ellipsoid(solidMat('#d9c48a', 0.4), 0.045, 0.045, 0.028,
-    0, m.waistY - 0.08, (m.waistR + LAYER.bottom + 0.05) * zOf(m)));
-  const hemT = short ? 0.34 : cropped ? 0.78 : 0.985;
+    0, m.waistY - 0.03, (m.waistR + off + 0.018) * zOf(m) - 0.018));
+  const hemT = short ? 0.34 : cropped ? 0.78 : 0.99;
   for (const s of [-1, 1]) {
     // 褲管中心線跟隨腿曲線（大腿前凸/小腿肚後隆），半徑=腿剖面+偏移，腿不穿出
-    const hip = V3(s * m.leg.hip.x, m.leg.hip.y + 0.08, 0);
+    const hip = V3(s * m.leg.hip.x * 0.97, m.leg.hip.y + 0.14, 0);
     const knee = V3(s * m.leg.knee.x, m.leg.knee.y, m.leg.knee.z);
     const ank = V3(s * m.leg.ankle.x, m.ankleY + 0.02, 0.01);
     const thighMid = hip.clone().lerp(knee, 0.45); thighMid.z += 0.038;
@@ -1947,8 +2277,7 @@ function buildBottom(m, item, helpers, kind) {
     const end = pointAlong(pts, hemT);
     const rAt = t => profileAt([[0, m.legR.thigh * 1.04], [0.20, m.legR.thigh * 0.99],
           [0.42, m.legR.thigh * 0.77], [0.50, m.legR.thigh * 0.67],
-          [0.60, m.legR.calf * 1.11], [0.78, m.legR.calf * 0.79], [1, 0.096]], t) + 0.038;
-    // 用與腿完全相同的控制點（曲線一致，膝/小腿肚不穿出）；短褲截到 hemT
+          [0.60, m.legR.calf * 1.11], [0.78, m.legR.calf * 0.79], [1, 0.096]], t) + 0.050;
     const ctrl = [];
     {
       let total = 0; const lens = [];
@@ -1961,35 +2290,37 @@ function buildBottom(m, item, helpers, kind) {
       if (ctrl.length < 2 || ctrl[ctrl.length - 1].distanceTo(end) > 0.02) ctrl.push(end);
     }
     const nCtrl = Math.max(3, Math.round(hemT * 9));
-    g.add(taperedTube(mat, ctrl, t => rAt(t * hemT),
-      { segs: 44, radial: 24, capStart: false, capEnd: false, zScale: 1.06, xScale: 0.97 }));
+    g.add(taperedTube(legMat, ctrl,
+      t => rAt(t * hemT) * (1 + 0.07 * (1 - clamp(t / 0.25, 0, 1))),   // 褲管上段加寬覆蓋臀殼
+      { segs: 44, radial: 24, capStart: false, capEnd: false, zScale: 1.06, xScale: 0.97,
+        shadeStrength: 0.18 }));
     const dir = end.clone().sub(pointAlong(pts, Math.max(0, hemT - 0.05))).normalize();
     const cuff = mesh(new THREE.TorusGeometry(rAt(hemT) - 0.006, 0.028, 10, 26), trim, end.x, end.y, end.z);
     cuff.quaternion.setFromUnitVectors(V3(0, 0, 1), dir);
     g.add(cuff);
-    {   // 褲管正面燙線，強調兩條分開的褲管
-      const creasePts = ctrl.map((p, i) => V3(p.x, p.y, p.z + rAt(hemT * i / nCtrl) * 1.06 + 0.004));
-      g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(creasePts), 24, 0.009, 6), trim));
-    }
-    if (kind === 'jeans') {   // 口袋弧線：貼著褲殼表面的深色細線（不要黃色垂環）
+    if (kind === 'jeans' || uploaded) {   // 口袋弧線
       const surfZ = (x, y) => {
-        const r = m.radiusAt(y) + LAYER.bottom + 0.006;
-        return Math.sqrt(Math.max(0.01, r * r - x * x)) * zOf(m);
+        const r = m.radiusAt(y) + LAYER.bottom + 0.004;
+        return Math.sqrt(Math.max(0.01, r * r - x * x)) * zOf(m) - 0.02;
       };
-      const pocketPts = [[0.19, m.waistY - 0.17], [0.36, m.waistY - 0.26], [0.47, m.hipY + 0.30]]
+      const pocketPts = [[0.19, m.waistY - 0.14], [0.36, m.waistY - 0.24], [0.47, m.hipY + 0.30]]
         .map(([x, y]) => V3(s * x, y, surfZ(x, y)));
-      g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pocketPts), 12, 0.011, 8),
+      g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pocketPts), 12, 0.009, 8),
         solidMat(shade(base, -48), 0.8)));
     }
   }
   return g;
 }
 
-function buildInner(m, item, helpers) {
+function buildInner(m, item, helpers, kind, cover) {
   const mat = fabricMat(item, helpers, { doubleSide: true });
-  const base = helpers.garmentBase(item);
+  const base = effectiveBase(item, helpers);
   const trim = solidMat(shade(base, -26), 0.8);
-  return buildUnderwear(m, mat, trim, LAYER.inner);
+  const cv = cover
+    ? { showBra: cover.innerShowBra, showPanty: cover.innerShowPanty }
+    : { showBra: true, showPanty: true };
+  if (!cv.showBra && !cv.showPanty) return new THREE.Group();
+  return buildUnderwear(m, mat, trim, LAYER.inner, cv);
 }
 
 function buildShoes(m, item, helpers, kind) {
@@ -2018,7 +2349,7 @@ function buildShoes(m, item, helpers, kind) {
     return g;
   }
   const mat = fabricMat(item, helpers, { roughness: 0.55, repeatX: 1, repeatY: 1, doubleSide: true });
-  const base = helpers.garmentBase(item);
+  const base = effectiveBase(item, helpers);
   const soleMat = solidMat(shade(base, -52), 0.6);
   const name = item.name || '';
   const heels = kind === 'heels' || /高跟/.test(name);
@@ -2095,7 +2426,7 @@ function buildShoes(m, item, helpers, kind) {
 function buildAccessory(m, item, helpers, kind) {
   const g = new THREE.Group();
   const mat = fabricMat(item, helpers, { roughness: 0.6, repeatX: 1, repeatY: 1 });
-  const base = helpers.garmentBase(item);
+  const base = effectiveBase(item, helpers);
   const name = item.name || '';
   if (kind === 'headband' || /髮箍|髮飾|頭飾/.test(name)) {
     const arc = Math.PI * 0.98;
@@ -2182,7 +2513,22 @@ const GARMENT_BUILDERS = {
 /* ============================================================================
    buildDollGroup — Node 可用（無 document 時純色材質）。wornItems 為 item 物件陣列。
    ========================================================================== */
-function buildGarments(m, wornItems, helpers) {
+/* V3.5 遮蔽規則：穿上裝/洋裝 → 不畫胸衣（肩帶/罩杯不透出）；
+   穿下裝/洋裝 → 不畫內褲（褲邊不露出）；穿內衣褲衣物時預設底層讓位。
+   脫下全部才回到粉色內衣褲底層。 */
+function coverRules(wornItems) {
+  const cats = new Set((wornItems || []).filter(Boolean).map(i => i.cat));
+  const topCover = cats.has('上裝') || cats.has('連衣裙');
+  const bottomCover = cats.has('下裝') || cats.has('連衣裙');
+  const hasInner = cats.has('內衣褲');
+  return {
+    showBra: !topCover && !hasInner,
+    showPanty: !bottomCover && !hasInner,
+    innerShowBra: !topCover,
+    innerShowPanty: !bottomCover,
+  };
+}
+function buildGarments(m, wornItems, helpers, cover) {
   const g = new THREE.Group();
   const items = Array.isArray(wornItems) ? wornItems.filter(Boolean) : [];
   // 繪製順序：內衣褲 → 下裝 → 上裝/洋裝 → 外搭 → 鞋靴 → 配飾（半徑分層為主，順序為輔）
@@ -2191,7 +2537,7 @@ function buildGarments(m, wornItems, helpers) {
   for (const item of sorted) {
     const builder = GARMENT_BUILDERS[item.cat];
     if (!builder) continue;
-    try { g.add(builder(m, item, helpers, helpers.itemKind(item))); }
+    try { g.add(builder(m, item, helpers, helpers.itemKind(item), cover)); }
     catch (e) { if (hasWindow && window.console) console.warn('[Doll3D] garment failed', item, e); }
   }
   return g;
@@ -2200,10 +2546,11 @@ export function buildDollGroup(rawDoll, wornItems, helpers) {
   const m = bodyMetrics(rawDoll);
   const h = resolveHelpers(helpers);
   const g = new THREE.Group();
-  g.add(buildBody(m));
+  const cover = coverRules(wornItems);
+  g.add(buildBody(m, cover));
   g.add(buildHair(m));
   if (m.doll.glasses) g.add(buildGlasses(m));
-  g.add(buildGarments(m, wornItems, h));
+  g.add(buildGarments(m, wornItems, h, cover));
   g.scale.y = m.heightScale;      // 身高縮放，腳底留在 y=0
   g.userData.metrics = m;
   return g;
