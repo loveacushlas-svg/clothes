@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>電子衣帽間 V3.6</title>
+<title>電子衣帽間 V3.7</title>
 <meta name="theme-color" content="#e86a92">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -224,7 +224,7 @@ button:disabled,input:disabled{cursor:not-allowed}
  <header>
   <div class="hrow">
    <button class="iconBtn" id="menuBtn" aria-label="選單">☰</button>
-   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.6</span></div></div>
+   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.7</span></div></div>
    <button class="iconBtn" id="dotsBtn" aria-label="更多">⋯</button>
   </div>
   <nav id="tabs"><div class="capsule">
@@ -317,7 +317,7 @@ button:disabled,input:disabled{cursor:not-allowed}
    <div id="customZoomHint">臉部特寫</div>
   </div>
   <div id="customPanel">
-   <div id="modelNotice">V3.6 圖層與膚色改善：外套完整包住洋裝/上裝，背面側面不再穿出色塊；全身膚色統一，脫下衣服不再有深淺色塊。上傳衣物仍會萃取中央布料、卡通化花紋再穿上身，上裝長袖到手腕、下襬到臀部。表情、五官、髮型、髮色、膚色、耳朵、體型都可以在這裡自由調整，即時套用；脫下所有衣服會回到粉色內衣褲。</div>
+   <div id="modelNotice">V3.7 人體曲線改善：肩膀與身體連續相連不再像斷肢，臀部與內褲平滑貼合，頭髮成為一體量體不再分塊；外套圖層與全身膚色統一維持。上傳衣物仍會萃取中央布料、卡通化花紋再穿上身，上裝長袖到手腕、下襬到臀部。表情、五官、髮型、髮色、膚色、耳朵、體型都可以在這裡自由調整，即時套用；脫下所有衣服會回到粉色內衣褲。</div>
    <div class="ctabPage" data-page="preset" hidden>
     <div class="secTitle">名字</div>
     <label class="f">人偶名字</label><input type="text" id="dollName" maxlength="12">
@@ -398,7 +398,7 @@ button:disabled,input:disabled{cursor:not-allowed}
 </div></div>
 
 <div class="sheet" id="menuSheet"><div class="sheetCard">
- <h3 style="margin:2px 0">電子衣帽間 V3.6</h3>
+ <h3 style="margin:2px 0">電子衣帽間 V3.7</h3>
  <p class="note">衣櫃與穿搭資料存在這台裝置的瀏覽器裡（IndexedDB），不會上傳。換手機或清瀏覽器前，請先匯出備份。</p>
  <button class="btn ghost" id="exportBtn">匯出備份 JSON</button>
  <label class="btn ghost" style="cursor:pointer">匯入備份<input type="file" id="importInput" accept="application/json" hidden></label>
@@ -1565,9 +1565,9 @@ renderDrawerCats();
  if(!localStorage.getItem("wardrobeV35")){
   localStorage.setItem("wardrobeV35","1");
  }
- /* V3.6 遷移（只做一次）：衣物圖層階梯＋全身膚色統一；資料全部保留 */
- if(!localStorage.getItem("wardrobeV36")){
-  localStorage.setItem("wardrobeV36","1");
+ /* V3.7 遷移（只做一次）：肩根連續＋臀部平滑＋頭髮一體；資料全部保留 */
+ if(!localStorage.getItem("wardrobeV37")){
+  localStorage.setItem("wardrobeV37","1");
  }
  saveWorn();
  syncDollControls();renderDoll();renderWorn();renderDrawerGrid();renderWardrobe();renderOutfits();renderCal();
@@ -1611,6 +1611,6 @@ window.onDoll3DReady=function(ok){
  }
 };
 </script>
-<script type="module" src="doll3d.js?v=3.6"></script>
+<script type="module" src="doll3d.js?v=3.7"></script>
 </body>
 </html>

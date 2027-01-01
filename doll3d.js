@@ -122,10 +122,13 @@ export function bodyMetrics(rawDoll) {
   };
   // 軀幹剖面關鍵點 [y, 半徑]（由下而上），身體與衣物殼共用同一剖面
   m.torsoKeys = [
-    [hipY - 0.42, hipR * 0.82], [hipY - 0.10, hipR * 0.985], [hipY + 0.22, hipR * 0.94],
+    // V3.7 骨盆下緣漸收進兩大腿之間（舊版在 hipY-.42 平切成平台，臀下像套殼）
+    [hipY - 0.80, hipR * 0.36], [hipY - 0.66, hipR * 0.56], [hipY - 0.50, hipR * 0.74], [hipY - 0.28, hipR * 0.90],
+    [hipY - 0.04, hipR * 0.99], [hipY + 0.22, hipR * 0.94],
     [waistY, waistR], [waistY + 0.32, waistR * 1.13], [bustY, bustR],
-    [bustY + 0.26, bustR * 0.95], [shoulderY - 0.10, shoulderX * 0.68],
-    [shoulderY + 0.06, shoulderX * 0.57], [neckBaseY, 0.27], [neckBaseY + 0.14, 0.185],
+    // V3.7 肩帶加寬：胸側連到肩頭，不再在腋上凹陷成斷肢縫
+    [bustY + 0.26, bustR * 0.97], [shoulderY - 0.12, shoulderX * 0.79],
+    [shoulderY + 0.04, shoulderX * 0.68], [neckBaseY, 0.29], [neckBaseY + 0.14, 0.19],
   ];
   m.radiusAt = makeRadiusAt(m.torsoKeys);
   return m;
@@ -350,7 +353,7 @@ function organicShell(m, mat, y0, y1, off, o) {
       const sin = Math.sin(phi), cos = Math.cos(phi);
       const front = Math.max(0, cos), back = Math.max(0, -cos), side = Math.abs(sin);
       let y = baseY - topness * ((o.dip || 0) * Math.pow(front, 3)
-        + slopeK * (0.34 * Math.pow(side, 2.1) + 0.09 * back * back));
+        + slopeK * (0.27 * Math.pow(side, 2.1) + 0.09 * back * back));
       if (o.hemRaise) y += o.hemRaise * botness * botness
         * (Math.pow(side, 2.2) + (o.hemBack == null ? 0.38 : o.hemBack) * back * back);   // 褲口弧線：兩側上提、背面下伸包臀
       if (o.hemWave) y += o.hemWave * botK * botK * Math.sin(phi * 7 + 0.8);  // 布料下襬波浪
@@ -366,7 +369,11 @@ function organicShell(m, mat, y0, y1, off, o) {
       foldShade.push(fShade);
       rx = Math.max(0.05, rx);
       const sf = 1;   // 純橢圓截面，無方盒角
-      const x = rx * sin * sf * (o.flareX ? 1 + o.flareX * Math.pow(1 - t, 2) : 1);
+      let x = rx * sin * sf * (o.flareX ? 1 + o.flareX * Math.pow(1 - t, 2) : 1);
+      if (o.pantyShape) {  // V3.7 內褲下段正面收窄成褲襠、背面保留臀面，不再是等寬殼
+        const pk = clamp((m.hipY + 0.02 - y) / 0.52, 0, 1);
+        x *= 1 - pk * pk * (0.08 * Math.pow(front, 1.6) + 0.04 * Math.pow(back, 1.6));
+      }
       let z = rx * rzRatio(y) * cos * sf * (o.flareZ ? 1 + o.flareZ * Math.pow(1 - t, 2) : 1) + centerZ(y);
       if (front > 0.02 && moundK > 0) {                  // 雙胸丘（中央自然凹陷）
         z += moundK * (0.095 + off * 0.30) * Math.pow(front, 1.5)
@@ -377,9 +384,9 @@ function organicShell(m, mat, y0, y1, off, o) {
           * clamp(1 - Math.pow(x / 0.42, 2), 0, 1);
       }
       if (back > 0.02) {                                 // 臀丘 + 肩胛
-        z -= 0.095 * (o.buttMound == null ? 1 : o.buttMound) * Math.pow(back, 1.5)
-          * Math.exp(-Math.pow((Math.abs(x) - 0.25) / 0.21, 2))
-          * Math.exp(-Math.pow((y - (m.hipY - 0.04)) / 0.30, 2));
+        z -= 0.105 * (o.buttMound == null ? 1 : o.buttMound) * Math.pow(back, 1.5)
+          * Math.exp(-Math.pow((Math.abs(x) - 0.24) / 0.22, 2))
+          * Math.exp(-Math.pow((y - (m.hipY - 0.16)) / 0.34, 2));
         z -= 0.036 * back
           * Math.exp(-Math.pow((Math.abs(x) - 0.30) / 0.20, 2))
           * Math.exp(-Math.pow((y - (m.shoulderY - 0.22)) / 0.25, 2));
@@ -417,7 +424,7 @@ function necklineTrim(m, mat, yTop, off, dip, tubeR, slopeScale) {
     const phi = i / 40 * Math.PI * 2, c = Math.cos(phi);
     const slopeK = clamp((yTop - (m.shoulderY - 0.14)) / 0.38, 0, 1) * (slopeScale == null ? 1 : slopeScale);
     const y = yTop - dip * Math.pow(Math.max(0, c), 3)
-      - slopeK * (0.34 * Math.pow(Math.abs(Math.sin(phi)), 2.1)
+      - slopeK * (0.27 * Math.pow(Math.abs(Math.sin(phi)), 2.1)
         + 0.09 * Math.pow(Math.max(0, -c), 2));
     const r = m.radiusAt(y) + off - 0.006;   // 半徑依該點高度，貼著下挖後的殼邊
     pts.push(V3(r * Math.sin(phi), y + 0.004, r * c * 0.80));
@@ -1295,15 +1302,17 @@ function buildBody(m, cover) {
   /* ---- 頸 + 斜方肌：頭-頸-肩一條中心線，肩線平滑下斜 ---- */
   g.add(mesh(new THREE.CylinderGeometry(0.160, 0.202, 0.46, 28), skin,
     0, m.neckBaseY + 0.10, 0.008));
-  const trap = ellipsoid(skin, m.shoulderX * 0.62, 0.102, 0.25, 0, m.shoulderY + 0.01, -0.06);
+  const trap = ellipsoid(skin, m.shoulderX * 0.74, 0.125, 0.27, 0, m.shoulderY + 0.03, -0.05);
   g.add(trap);
+  // 肩頸過渡由斜方肌 + 軀幹殼肩斜 + 肩根一體管形成（不加橢球墊片）
   // 肩頸過渡由軀幹殼肩斜 + 斜方肌 + 三角肌形成（不再加斜坡橢球，會形成墊片）
 
   /* ---- 軀幹：與衣物共用的有機殼（offset 0）+ 胸/骨盆量體 ---- */
-  g.add(torsoShell(m, skin, m.hipY - 0.44, m.neckBaseY + 0.15, 0,
-    { steps: 44, seg: 72, slopeScale: 1, dip: 0.15, crotchRecess: 0.10 }));
+  g.add(torsoShell(m, skin, m.hipY - 0.78, m.neckBaseY + 0.15, 0,
+    { steps: 52, seg: 72, slopeScale: 1, dip: 0.15, crotchRecess: 0.10 }));
   // 胸型由軀幹殼雙胸丘形成（不用橢球，會從內衣殼側邊穿出）
-  g.add(ellipsoid(skin, m.hipR * 0.90, 0.345, m.hipR * 0.68, 0, m.hipY - 0.12, -0.05));  // 骨盆
+  g.add(ellipsoid(skin, m.hipR * 0.88, 0.32, m.hipR * 0.64, 0, m.hipY - 0.14, -0.045));  // 骨盆
+  // 臀形由軀幹殼剖面 + 雙臀丘位移形成（不加臀丘橢球，會穿出內褲成膚色塊）
   g.add(ellipsoid(skin, m.waistR * 0.90, 0.30, m.waistR * 0.70, 0, m.waistY + 0.02, -0.005)); // 腰腹連接
 
   /* ---- 手臂：一體變徑管垂放，與軀幹留間隙；手掌+手指自然大小 ---- */
@@ -1311,18 +1320,25 @@ function buildBody(m, cover) {
     const sh = V3(s * m.arm.shoulder.x, m.arm.shoulder.y, m.arm.shoulder.z);
     const el = V3(s * m.arm.elbow.x, m.arm.elbow.y, m.arm.elbow.z);
     const wr = V3(s * m.arm.wrist.x, m.arm.wrist.y, m.arm.wrist.z);
-    const delt = ellipsoid(skin, 0.155 * Math.sqrt(m.slimF), 0.282, 0.155,
-      sh.x - s * 0.005, sh.y - 0.12, sh.z);
-    delt.rotation.z = s * 0.20;
-    g.add(delt);
     const upperMid = sh.clone().lerp(el, 0.42); upperMid.x += s * 0.010; upperMid.z += 0.022;
     const foreMid = el.clone().lerp(wr, 0.30); foreMid.z += 0.032;
     const u = m.armR.upper, f = m.armR.fore;
-    const shIn = V3(sh.x - s * 0.055, sh.y + 0.07, sh.z);
-    g.add(taperedTube(skin, [shIn, sh, upperMid, el, foreMid, wr],
-      t => profileAt([[0, u * 0.96], [0.10, u * 1.00], [0.26, u * 1.01], [0.48, u * 0.87],
-        [0.56, u * 0.79], [0.66, f * 1.09], [0.84, f * 0.89], [1, f * 0.67]], t),
-      { segs: 52, radial: 28, capStart: false, zScale: 1.07 }));
+    /* V3.7 肩根一體管：中心線由胸骨內側出發，經鎖骨下、肩頭再接上臂，
+       半徑在肩頭最大、向兩端漸收。舊版三角肌是獨立橢球掛在軀幹旁，
+       與胸側之間留縫，看起來像斷肢；現在頸→斜方肌→肩頭→上臂連續，
+       腋下在肩頭下方自然收合，手臂下段仍與軀幹留間隙。 */
+    const yokePts = [
+      V3(s * 0.10, m.shoulderY + 0.13, 0.0),
+      V3(s * 0.32, m.shoulderY + 0.10, 0.005),
+      V3(s * 0.52, m.shoulderY + 0.015, sh.z),
+      V3(sh.x - s * 0.015, sh.y - 0.10, sh.z),
+      upperMid, el, foreMid, wr,
+    ];
+    g.add(taperedTube(skin, yokePts,
+      t => profileAt([[0, 0.145], [0.10, 0.175], [0.20, 0.198], [0.30, 0.178],
+        [0.42, u * 1.02], [0.55, u * 0.88], [0.62, u * 0.80],
+        [0.70, f * 1.09], [0.86, f * 0.89], [1, f * 0.67]], t),
+      { segs: 64, radial: 30, capStart: false, zScale: 1.10 }));
     // 手掌（掌心朝大腿、微前傾）+ 四指 + 拇指
     const handDir = wr.clone().sub(el).normalize();
     const side = V3(-handDir.y, handDir.x, 0).normalize();
@@ -1445,20 +1461,25 @@ function buildUnderwear(m, mat, trim, off, cover) {
   g.add(b);
   }
   if (!cv.showPanty) return g;
-  const briefY0 = m.hipY - 0.42;
-  g.add(torsoShell(m, mat, briefY0, m.hipY + 0.17, off,
-    { bustMound: 0, buttMound: 0.92, hemRaise: 0.24, crotchRecess: 0.10, steps: 30, seg: 72 }));
-  g.add(bodyBand(trim, m.hipY + 0.175, m.radiusAt(m.hipY + 0.16) + off - 0.010, 0.013, 0.81, null, -0.045));
+  const briefY0 = m.hipY - 0.41;
+  const poff = Math.min(off, 0.012) * 0.55;   // V3.7 薄布面貼身，不再是外加殼
+  g.add(torsoShell(m, mat, briefY0, m.hipY + 0.15, poff,
+    { bustMound: 0, buttMound: 1.0, hemRaise: 0.21, hemBack: 0.16,
+      crotchRecess: 0.10, pantyShape: true, steps: 34, seg: 80 }));
+  g.add(bodyBand(trim, m.hipY + 0.152, m.radiusAt(m.hipY + 0.15) + poff - 0.006, 0.0085, 0.81, null, -0.045));
   const hemPts = [];
   for (let i = 0; i < 56; i++) {
     const phi = i / 56 * Math.PI * 2, sin = Math.sin(phi), cos = Math.cos(phi);
-    const y = briefY0 + 0.24 * (Math.pow(Math.abs(sin), 2.2) + 0.38 * Math.pow(Math.max(0, -cos), 2));
-    const r = m.radiusAt(y) + off;
-    hemPts.push(V3(r * 0.995 * sin, y + 0.005, r * 0.795 * cos - 0.045
-      - (cos < 0 ? 0.055 * Math.pow(-cos, 1.5) * Math.exp(-Math.pow((Math.abs(r * sin) - 0.25) / 0.21, 2)) : 0)));
+    const y = briefY0 + 0.21 * (Math.pow(Math.abs(sin), 2.2) + 0.16 * Math.pow(Math.max(0, -cos), 2));
+    const r = m.radiusAt(y) + poff;
+    const pk = clamp((m.hipY + 0.02 - y) / 0.52, 0, 1);
+    const xw = 1 - pk * pk * (0.08 * Math.pow(Math.max(0, cos), 1.6) + 0.04 * Math.pow(Math.max(0, -cos), 1.6));
+    hemPts.push(V3(r * 0.995 * sin * xw, y + 0.004, r * 0.795 * cos - 0.045
+      - (cos < 0 ? 0.075 * Math.pow(-cos, 1.5) * Math.exp(-Math.pow((Math.abs(r * sin) - 0.24) / 0.22, 2))
+          * Math.exp(-Math.pow((y - (m.hipY - 0.16)) / 0.34, 2)) : 0)));
   }
   g.add(mesh(new THREE.TubeGeometry(
-    new THREE.CatmullRomCurve3(hemPts, true), 96, 0.015, 8, true), trim));
+    new THREE.CatmullRomCurve3(hemPts, true), 96, 0.008, 8, true), trim));
   return g;
 }
 
@@ -1469,18 +1490,18 @@ function hairTexture(color) {
   const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S;
   const ctx = cv.getContext('2d');
   const vg = ctx.createLinearGradient(0, 0, 0, S);    // 髮根略深、髮尾略亮
-  vg.addColorStop(0, shade(color, -16)); vg.addColorStop(0.45, color);
-  vg.addColorStop(1, shade(color, 14));
+  vg.addColorStop(0, shade(color, -7)); vg.addColorStop(0.45, color);
+  vg.addColorStop(1, shade(color, 7));
   ctx.fillStyle = vg; ctx.fillRect(0, 0, S, S);
   let seed = 29; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   for (let x = 0; x < S; x += 2) {                     // 細髮絲
     const v = rnd();
-    ctx.fillStyle = v < 0.42 ? rgba(shade(color, -40), 0.17 + rnd() * 0.19)
-      : v < 0.78 ? rgba(shade(color, 30), 0.16 + rnd() * 0.20) : rgba(shade(color, -14), 0.14);
+    ctx.fillStyle = v < 0.42 ? rgba(shade(color, -22), 0.10 + rnd() * 0.10)
+      : v < 0.78 ? rgba(shade(color, 18), 0.09 + rnd() * 0.11) : rgba(shade(color, -8), 0.08);
     ctx.fillRect(x, 0, 0.8 + rnd() * 1.6, S);
   }
   for (let i = 0; i < 30; i++) {                       // 成束柔和高光（帶波浪）
-    ctx.strokeStyle = rgba(shade(color, 48), 0.09 + rnd() * 0.12);
+    ctx.strokeStyle = rgba(shade(color, 26), 0.05 + rnd() * 0.07);
     ctx.lineWidth = 2.5 + rnd() * 4;
     const x0 = rnd() * S;
     ctx.beginPath(); ctx.moveTo(x0, 0);
@@ -1550,8 +1571,8 @@ function bangs(mat, m, phiCenter, phiWidth, thetaStart, thetaLen, sweep) {
     const teeth = 0.016 * (1 - Math.abs(((u * 5.5) % 1 + 1) % 1 * 2 - 1));
     return -0.17 * Math.pow(Math.abs(u), 1.7) + teeth + (sweep || 0) * u;
   });
-  const ms = mesh(geo, mat, 0, m.headCY + 0.05, -0.005);
-  ms.scale.set(m.headR.x * 1.075 + 0.016, m.headR.y * 1.075 + 0.026, m.headR.z * 1.075 + 0.016);
+  const ms = mesh(geo, mat, 0, m.headCY + 0.055, -0.020);   // V3.7 與髮蓋同中心同尺度，無接縫線
+  ms.scale.set(m.headR.x * 1.045 + 0.010, m.headR.y * 1.045 + 0.040, m.headR.z * 1.045 + 0.014);
   return ms;
 }
 /* 後髮：寬而薄的量體（正面看得到垂在手臂內側、側面不是厚平板），
@@ -1560,7 +1581,7 @@ function backHair(mat, m, topY, len, widthScale, zOff) {
   const g = new THREE.Group();
   const ws = (widthScale || 1) * 1.02;
   const z0 = zOff == null ? -0.35 : zOff;
-  const prof = [[0.19, 0], [0.325, 0.06], [0.455, 0.18], [0.54, 0.38],
+  const prof = [[0.36, 0], [0.47, 0.06], [0.53, 0.18], [0.565, 0.38],
     [0.57, 0.58], [0.54, 0.78], [0.455, 0.92], [0.28, 1.0]];   // 兩端內收、髮尾圓潤
   const profR = t => {
     for (let i = 0; i < prof.length - 1; i++) {
@@ -1580,8 +1601,8 @@ function backHair(mat, m, topY, len, widthScale, zOff) {
       const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
       const t = clamp((y - (topY - len * lScale)) / (len * lScale), 0, 1);
       const phi = Math.atan2(x, z);
-      const ripple = 1 + (0.072 * Math.sin(phi * 13 + 0.7)
-        + 0.022 * Math.sin(phi * 27 + 2.1)) * (1 - t * 0.40);   // 髮束起伏
+      const ripple = 1 + (0.030 * Math.sin(phi * 13 + 0.7)
+        + 0.010 * Math.sin(phi * 27 + 2.1)) * (1 - t * 0.40);   // V3.7 輕微髮束起伏，不切塊
       let ny = y;
       if (t < 0.32) {   // 髮尾參差波浪邊緣（中央略長、兩側收起）
         const cxr = clamp(1 - Math.pow(x / Math.max(0.2, 0.62 * ws), 2), 0, 1);
@@ -1595,9 +1616,8 @@ function backHair(mat, m, topY, len, widthScale, zOff) {
     ms.scale.z = 0.47;                                  // 後髮有前後厚度，側面不是平板
     return ms;
   };
-  if (hairMats) g.add(panel(hairMats.dark, 1.07, z0 - 0.055, 0.965));  // 深色底層露邊、髮尾錯層
-  g.add(panel(mat, 1, z0, 1));
-  if (hairMats) {                                       // 表面髮束（淺/深交替）
+  g.add(panel(mat, 1, z0, 1));   // V3.7 單一後髮量體（舊版深色底層+髮束管造成分塊）
+  if (false) {
     for (const fx of [-0.78, -0.56, -0.34, -0.12, 0.11, 0.33, 0.55, 0.77]) {
       const pts = [];
       for (let i = 0; i <= 6; i++) {
@@ -1618,30 +1638,24 @@ function backHair(mat, m, topY, len, widthScale, zOff) {
 function sideLock(mat, m, s, topY, len, r, z, flat) {
   const g = new THREE.Group();
   const rr = Math.min(0.132, (r || 0.09) * 1.16);
-  const z0 = z == null ? 0.10 : z;
+  const z0 = z == null ? 0.03 : z;
   const strand = (smat, xOff, zz, rad, lScale) => {
-    const a = V3(s * (m.headR.x - 0.040 + xOff), topY + 0.06, zz);
-    const b = V3(s * (m.headR.x - 0.006 + xOff), topY - len * lScale * 0.55, zz + 0.040);
-    const c = V3(s * (m.headR.x + 0.008 + xOff), topY - len * lScale, zz + 0.062);
+    const a = V3(s * (m.headR.x - 0.17 + xOff), topY + 0.10, zz - 0.04);   // V3.7 起點埋入髮蓋
+    const b = V3(s * (m.headR.x - 0.020 + xOff), topY - len * lScale * 0.55, zz + 0.030);
+    const c = V3(s * (m.headR.x + 0.004 + xOff), topY - len * lScale, zz + 0.055);
     return taperedTube(smat, [a, b, c],
       t => profileAt([[0, rad * 0.92], [0.30, rad], [0.72, rad * 0.82], [0.93, rad * 0.48], [1, rad * 0.16]], t),
-      { segs: 34, radial: 20, zFlat: flat ? 0.72 : 0.88, capStart: true });
+      { segs: 34, radial: 20, zFlat: flat ? 0.72 : 0.88, capStart: false });
   };
-  if (hairMats) g.add(strand(hairMats.dark, 0.016, z0 - 0.075, rr * 0.90, 0.94));
-  g.add(strand(mat, 0, z0, rr, 1));
-  if (hairMats) {   // 前緣淺色髮絲線
-    const a = V3(s * (m.headR.x + 0.02), topY - 0.02, z0 + rr * 0.52);
-    const b = V3(s * (m.headR.x + 0.055), topY - len * 0.9, z0 + rr * 0.52 + 0.03);
-    g.add(capsuleBetween(hairMats.light, a, b, 0.013));
-  }
+  g.add(strand(mat, 0, z0, rr * 1.14, 1));   // V3.7 單一側髮量體，無深色後束/淺色線分離
   return g;
 }
 function buildHair(m) {
   const d = m.doll, g = new THREE.Group();
   const hair = hairMat(d.hairColor, 0.52);
   hair.userData.shared = true;
-  const hairDark = hairMat(shade(d.hairColor, -46), 0.58);
-  const hairLight = hairMat(shade(d.hairColor, 44), 0.48);
+  const hairDark = hairMat(shade(d.hairColor, -17), 0.56);   // V3.7 深淺只留輕微層次，不再分塊
+  const hairLight = hairMat(shade(d.hairColor, 17), 0.50);
   hairMats = { main: hair, dark: hairDark, light: hairLight };
   const bowMat = solidMat('#f2a7c3', 0.7);
   const style = clamp(d.hair | 0, 0, 15);
@@ -1657,10 +1671,7 @@ function buildHair(m) {
     }[kind];
     if (!conf) return;
     const [pc, pw, ts, tl, sw] = conf;
-    const under = bangs(hairDark, m, pc, pw * 0.99, ts + 0.015, tl + 0.006, sw);  // 底層只露細邊，避免瀏海下緣出現深色邊線
-    under.scale.multiplyScalar(0.988);
-    g.add(under);
-    g.add(bangs(hair, m, pc, pw, ts, tl, sw));
+    g.add(bangs(hair, m, pc, pw, ts, tl, sw));   // V3.7 單層瀏海與髮蓋一體
   };
   const addBow = (x, y, z, s, rz) => {
     const b = bow(bowMat, s || 1); b.position.set(x, y, z); if (rz) b.rotation.z = rz; g.add(b);
@@ -1678,10 +1689,10 @@ function buildHair(m) {
       for (const s of [-1, 1]) {
         for (let i = 0; i < 4; i++) {   // 側邊波浪捲
           const y = m.headCY + 0.18 - i * 0.42;
-          g.add(ellipsoid(i % 2 ? hairDark : hair, 0.115, 0.19, 0.105, s * (m.headR.x + 0.055 + (i % 2) * 0.04), y, 0.08));
+          g.add(ellipsoid(hair, 0.115, 0.19, 0.105, s * (m.headR.x + 0.055 + (i % 2) * 0.04), y, 0.08));
         }
         for (let i = 0; i < 3; i++) {   // 髮尾捲筒
-          const curl = mesh(new THREE.TorusGeometry(0.13, 0.065, 10, 22), hairDark,
+          const curl = mesh(new THREE.TorusGeometry(0.13, 0.065, 10, 22), hair,
             s * (0.34 + i * 0.16), m.waistY - 0.18 - (i % 2) * 0.14, -0.34);
           curl.rotation.set(0.4, s * 0.5, 0.3);
           g.add(curl);
@@ -1697,7 +1708,7 @@ function buildHair(m) {
           s * (m.headR.x + 0.03), m.headCY - 0.42, 0.17);
         lock.scale.z = 0.55;
         g.add(lock);
-        g.add(ellipsoid(hairDark, 0.108, 0.06, 0.06, s * (m.headR.x + 0.03), m.headCY - 1.19, 0.17));
+        g.add(ellipsoid(hair, 0.108, 0.06, 0.06, s * (m.headR.x + 0.03), m.headCY - 1.19, 0.17));
       }
       break;
     case 3: // 中分長髮：無瀏海，兩側前掃
@@ -1716,13 +1727,11 @@ function buildHair(m) {
       g.add(sideLock(hair, m, 1, m.headCY + 0.28, 1.55, 0.09));
       break;
     case 5: // 及肩直髮（原型：紅棕及肩、齊瀏海、髮尾垂到肩下）
-      g.add(hairCap(hair, m, 1.64, 0.33, 1.035));
-      { const layer = hairCap(hairDark, m, 1.52, 0.40, 1.055);   // 後層髮片增加量體層次
-        layer.position.z -= 0.035; layer.position.y += 0.012; g.add(layer); }
+      g.add(hairCap(hair, m, 1.64, 0.33, 1.035));   // V3.7 單層髮蓋
       addBangs('thick');
       g.add(backHair(hair, m, topY + 0.05, topY - (m.shoulderY - 0.34), 0.88, -0.30));
       for (const s of [-1, 1]) {
-        g.add(sideLock(hair, m, s, m.headCY + 0.26, 1.38, 0.090, 0.10));
+        g.add(sideLock(hair, m, s, m.headCY + 0.26, 1.38, 0.098, 0.02));
       }
       break;
     case 6: // 短鮑伯
@@ -1735,8 +1744,8 @@ function buildHair(m) {
       const base = V3(0, topY + 0.02, -0.30);
       const pts = [base, V3(0, topY - 0.35, -0.62), V3(0, m.shoulderY + 0.15, -0.66),
         V3(0, m.waistY + 0.25, -0.58), V3(0, m.waistY - 0.35, -0.48)];
-      for (let i = 0; i < pts.length - 1; i++)
-        g.add(capsuleBetween(i % 2 ? hairDark : hair, pts[i], pts[i + 1], 0.138 - i * 0.020));
+      g.add(taperedTube(hair, pts, t => profileAt([[0, 0.145], [0.4, 0.125], [0.75, 0.098], [1, 0.045]], t),
+        { segs: 40, radial: 20, capStart: false }));   // V3.7 馬尾一體管，無分段環
       addBow(0, topY + 0.06, -0.24, 1.15);
       for (const s of [-1, 1]) g.add(sideLock(hair, m, s, m.headCY + 0.26, 0.62, 0.07));
       break;
@@ -1745,8 +1754,8 @@ function buildHair(m) {
       g.add(hairCap(hair, m, 1.60, 0.35)); addBangs('wispy');
       const pts = [V3(0, m.headCY - 0.34, -0.46), V3(0, m.shoulderY - 0.1, -0.60),
         V3(0, m.waistY + 0.3, -0.56), V3(0, m.waistY - 0.4, -0.46)];
-      for (let i = 0; i < pts.length - 1; i++)
-        g.add(capsuleBetween(i % 2 ? hairDark : hair, pts[i], pts[i + 1], 0.130 - i * 0.018));
+      g.add(taperedTube(hair, pts, t => profileAt([[0, 0.138], [0.4, 0.118], [0.75, 0.094], [1, 0.042]], t),
+        { segs: 40, radial: 20, capStart: false }));
       addBow(0, m.headCY - 0.28, -0.40, 1.05);
       for (const s of [-1, 1]) g.add(sideLock(hair, m, s, m.headCY + 0.26, 0.80, 0.075));
       break;
@@ -1761,8 +1770,8 @@ function buildHair(m) {
           V3(s * 0.72, baseY - 0.75, -0.10),
           V3(s * 0.78, m.waistY + 0.55, -0.06),
           V3(s * 0.72, m.waistY - 0.30, 0.0)];
-        for (let i = 0; i < pts.length - 1; i++)
-          g.add(capsuleBetween(i % 2 ? hairDark : hair, pts[i], pts[i + 1], 0.128 - i * 0.018));
+        g.add(taperedTube(hair, pts, t => profileAt([[0, 0.135], [0.35, 0.122], [0.72, 0.098], [1, 0.044]], t),
+          { segs: 44, radial: 20, capStart: false }));   // V3.7 雙馬尾一體管
         addBow(s * 0.47, baseY + 0.08, 0.02, 1.0, s * 0.3);
       }
       break;
@@ -1774,7 +1783,7 @@ function buildHair(m) {
       const bunR = fluffy ? 0.40 : 0.295;
       const bun = ellipsoid(hair, bunR, bunR * 0.88, bunR, 0, topY + bunR * 0.52, -0.10);
       g.add(bun);
-      const wrap = mesh(new THREE.TorusGeometry(bunR * 0.72, 0.055, 10, 28), hairDark,
+      const wrap = mesh(new THREE.TorusGeometry(bunR * 0.72, 0.055, 10, 28), hair,
         0, topY + bunR * 0.30, -0.10);
       wrap.rotation.x = Math.PI / 2 - 0.35;
       g.add(wrap);
@@ -1795,7 +1804,7 @@ function buildHair(m) {
         p.x += Math.sin(t * Math.PI) * 0.10 + (i % 2 ? 0.045 : -0.045);
         p.z += Math.sin(t * Math.PI * 0.9) * 0.10;
         const r = lerp(0.145, 0.085, t);
-        const seg = ellipsoid(i % 2 ? hairDark : hair, r, r * 1.18, r * 0.9, p.x, p.y, p.z);
+        const seg = ellipsoid(hair, r, r * 1.18, r * 0.9, p.x, p.y, p.z);
         seg.rotation.z = i % 2 ? 0.5 : -0.5;
         g.add(seg);
       }
@@ -1824,7 +1833,7 @@ function buildHair(m) {
       }
       for (let i = 0; i < 5; i++) {
         const fx = -0.24 + i * 0.12;
-        g.add(taperedTube(i % 2 ? hairDark : hair,
+        g.add(taperedTube(hair,
           [V3(fx, m.headCY + 0.34, -0.40),
            V3(fx * 1.08, m.headCY - 0.18, -0.47),
            V3(fx * 0.92, m.neckBaseY + 0.14 - Math.abs(fx) * 0.25, -0.42)],
@@ -1975,11 +1984,11 @@ function buildTop(m, item, helpers, kind, cover) {
     const hemY = m.hipY - 0.14, topY = m.neckBaseY + (cover && cover.hasOuter ? 0.0 : 0.24), dip = 0.17;   // V3.6 穿外套時領口不越過外套領
     const off = LAYER.top + 0.096;
     g.add(torsoShell(m, mat, hemY, topY, off,
-      { flare: 0.026, dip, bustMound: 0.18, backBoost: 0.075, folds: [13, 0.024],
+      { flare: 0.026, dip, bustMound: 0.18, buttMound: 1.32, backBoost: 0.075, folds: [13, 0.024],
         slopeScale: 0.36, steps: 44,
         rScale: t => 1 + 0.09 * Math.pow(clamp((t - 0.70) / 0.30, 0, 1), 1.6) }));  // 肩部加寬包住三角肌
     g.add(torsoShell(m, rib, hemY - 0.03, hemY + 0.27, off + 0.005,
-      { bustMound: 0.08, buttMound: 0.7, backBoost: 0.075, folds: [26, 0.006], steps: 14 }));   // 羅紋下襬
+      { bustMound: 0.08, buttMound: 1.32, backBoost: 0.075, folds: [26, 0.006], steps: 14 }));   // 羅紋下襬
     g.add(necklineTrim(m, rib, topY, off, dip, 0.044, 0.42));  // 羅紋圓領
     for (const s of [-1, 1]) {
       g.add(buildSleeve(m, sleeveMat, s, 0.985, off, rib, { wide: true, bridgeScale: cover && cover.hasOuter ? 0.80 : 1 }));
@@ -1997,10 +2006,10 @@ function buildTop(m, item, helpers, kind, cover) {
     : m.waistY - 0.24;
   const topY = (uploaded && !(cover && cover.hasOuter)) ? m.neckBaseY + 0.12 : m.neckBaseY - 0.02;
   const dip = uploaded ? 0.10 : isKnit ? 0.12 : 0.24;   // 上傳毛衣圓領包頸根
-  const off = LAYER.top + (uploaded ? 0.056 : 0.010);
+  const off = LAYER.top + (uploaded ? 0.070 : 0.065);   // V3.7 圖層規則：上裝下襬在正/側/背都蓋住下裝腰頭（臀丘同步加大，背面不被褲殼反壓）
   g.add(torsoShell(m, mat, hemY, topY, off,
     { flare: uploaded ? 0.042 : 0.016, dip, steps: 40, seg: 80,
-      bustMound: uploaded ? 0.45 : 1, buttMound: 0.85, backBoost: uploaded ? 0.075 : 0,
+      bustMound: uploaded ? 0.45 : 1, buttMound: 1.32, backBoost: uploaded ? 0.075 : 0,
       slopeScale: uploaded ? 0.50 : 1,
       rScale: uploaded
         ? t => 1 + 0.12 * Math.pow(clamp((t - 0.72) / 0.28, 0, 1), 1.5)
@@ -2008,7 +2017,7 @@ function buildTop(m, item, helpers, kind, cover) {
   if (uploaded || isKnit) {
     // 羅紋下襬 + 羅紋圓領（原圖毛衣的領口/袖口/下襬特徵）
     g.add(torsoShell(m, rib, hemY - 0.02, hemY + 0.26, off + 0.005,
-      { bustMound: 0.05, buttMound: 0.85, backBoost: 0.05, folds: [26, 0.006], steps: 14, seg: 80 }));
+      { bustMound: 0.05, buttMound: 1.32, backBoost: 0.05, folds: [26, 0.006], steps: 14, seg: 80 }));
     g.add(necklineTrim(m, rib, topY, off, dip, 0.046, uploaded ? 0.50 : 1));
   } else {
     g.add(garmentSeams(m, trim, hemY + 0.04, m.bustY + 0.18, off));
@@ -2168,13 +2177,13 @@ function buildBottom(m, item, helpers, kind, cover) {
   const cropped = /七分|九分/.test(name);
   const off = LAYER.bottom + 0.028;
   g.add(torsoShell(m, mat, m.hipY - 0.66, m.waistY + 0.04, off,
-    { bustMound: 0, buttMound: 1.22, hemRaise: 0.30, hemBack: 0.10,
+    { bustMound: 0, buttMound: 1.12, hemRaise: 0.30, hemBack: 0.10,
       crotchRecess: 0.17, shadeStrength: 0.18, steps: 40, seg: 80,
       rScale: t => 0.995 + 0.01 * t }));
   // 骨盆量體：包住身體骨盆（襠部內收後不露膚），與臀殼/褲管同一材質連續曲面
-  g.add(ellipsoid(mat, m.hipR * 0.94, 0.38, m.hipR * 0.72, 0, m.hipY - 0.20, -0.06));
+  g.add(ellipsoid(mat, m.hipR * 0.98, 0.42, m.hipR * 0.74, 0, m.hipY - 0.22, -0.06));
   // 襠片：封住兩褲管之間的空隙，內收在褲管前後緣之內，只補空隙不形成色塊
-  const gusset = ellipsoid(legMat, 0.28, 0.36, 0.30, 0, m.hipY - 0.56, -0.06);
+  const gusset = ellipsoid(legMat, 0.36, 0.46, 0.34, 0, m.hipY - 0.62, -0.06);
   g.add(gusset);
   if (kind === 'jeans' || uploaded) {
     // 正面褲襠縫線（拉鍊區）：沿臀殼正面中央由腰頭垂到襠底
