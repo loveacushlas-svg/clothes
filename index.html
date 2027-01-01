@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>電子衣帽間 V2.2</title>
+<title>電子衣帽間 V3.0</title>
 <meta name="theme-color" content="#e86a92">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -45,6 +45,16 @@ header{padding:calc(6px + env(safe-area-inset-top)) 12px 4px;z-index:6}
 #dollHost{position:absolute;inset:0}
 #dollHost svg.doll{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 12px rgba(120,55,80,.28))}
 #wornHost{position:absolute;inset:0;pointer-events:none}
+#glHost{position:absolute;inset:0;z-index:2}
+#glHost canvas,#customGlHost canvas{display:block;touch-action:none;cursor:grab}
+#glHost canvas:active,#customGlHost canvas:active{cursor:grabbing}
+#glHint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:3;font-size:12px;font-weight:700;color:#7c4258;background:rgba(255,255,255,.72);backdrop-filter:blur(6px);padding:4px 12px;border-radius:14px;pointer-events:none;white-space:nowrap}
+#glFallback{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;font-size:12px;color:#7c4258;background:rgba(255,240,200,.92);padding:4px 12px;border-radius:14px;white-space:nowrap}
+#rotBtn{background:#fff;color:var(--pinkD)}
+#rotBtn.on{background:linear-gradient(135deg,var(--pink),var(--pinkD));color:#fff}
+#customGlHost{position:absolute;inset:0;z-index:1}
+body.gl3d #dollWrap,body.gl3d #customHost{display:none}
+body:not(.gl3d) #glHost,body:not(.gl3d) #customGlHost,body:not(.gl3d) #glHint{display:none}
 .worn{position:absolute;pointer-events:none;user-select:none}
 .worn .clip{position:absolute;inset:0;overflow:hidden}
 .worn img{width:100%;height:100%;object-fit:cover;display:block}
@@ -206,7 +216,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
  <header>
   <div class="hrow">
    <button class="iconBtn" id="menuBtn" aria-label="選單">☰</button>
-   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V2.2</span></div></div>
+   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.0</span></div></div>
    <button class="iconBtn" id="dotsBtn" aria-label="更多">⋯</button>
   </div>
   <nav id="tabs"><div class="capsule">
@@ -217,7 +227,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
  <!-- 換裝 -->
  <section class="view on" id="viewDress">
   <div id="stageRow">
-   <div id="stage"><div id="dollWrap"><div id="floorShadow"></div><div id="dollSway"><div id="dollHost"></div><div id="wornHost"></div></div></div></div>
+   <div id="stage"><div id="glHost"></div><div id="glHint">拖曳旋轉・雙指縮放</div><div id="dollWrap"><div id="floorShadow"></div><div id="dollSway"><div id="dollHost"></div><div id="wornHost"></div></div></div></div>
    <div class="rail" id="railR">
     <button class="pill" id="randomBtn">隨機搭</button>
     <button class="pill" id="undressBtn">脫下</button>
@@ -229,6 +239,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
   <div id="bottomBar">
    <button class="roundBtn" id="panBtn" aria-label="左右滑看衣帽間">↔</button>
    <button class="roundBtn" id="drawerBtn" aria-label="衣物抽屜">▼</button>
+   <button class="roundBtn" id="rotBtn" aria-label="自動旋轉" title="自動旋轉">⟳</button>
   </div>
   <div id="drawer"><div id="drawerInner">
    <div id="panelClothes">
@@ -245,7 +256,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
    </div>
    <div id="panelUpload" hidden>
     <div class="panelTitle">📷 上傳衣物照片</div>
-    <p class="note">拍下衣服／褲子／內衣褲等照片，App 自動去背（純色背景效果最好），照片會當作布料紋理，依分類做成貼合脖子、手臂、腰臀與腿部的衣片穿上身。</p>
+    <p class="note">拍下衣服／褲子／內衣褲等照片，App 自動去背（純色背景效果最好），照片會當作布料紋理，依分類做成立體衣片（袖子、褲管、裙襬）穿在 3D 人偶身上，可拖曳旋轉查看。</p>
     <input type="file" id="fileInput" accept="image/*"><img id="uploadPreview" alt="去背預覽">
     <label class="f">去背強度（容差）<span id="vTol"></span></label><input type="range" id="tol" min="10" max="140" value="55">
     <label class="f">名稱</label><input type="text" id="upName" placeholder="例如：粉色針織上衣">
@@ -293,6 +304,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
   <div id="customStage">
    <div id="customGlow"></div>
    <div id="customHost"></div>
+   <div id="customGlHost"></div>
    <button id="fullBtn">全顯示</button>
    <div id="customZoomHint">臉部特寫</div>
   </div>
@@ -373,7 +385,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
 </div></div>
 
 <div class="sheet" id="menuSheet"><div class="sheetCard">
- <h3 style="margin:2px 0">電子衣帽間 V2.2</h3>
+ <h3 style="margin:2px 0">電子衣帽間 V3.0</h3>
  <p class="note">衣櫃與穿搭資料存在這台裝置的瀏覽器裡（IndexedDB），不會上傳。換手機或清瀏覽器前，請先匯出備份。</p>
  <button class="btn ghost" id="exportBtn">匯出備份 JSON</button>
  <label class="btn ghost" style="cursor:pointer">匯入備份<input type="file" id="importInput" accept="application/json" hidden></label>
@@ -941,6 +953,7 @@ function dollSvgString(vb){
 }
 function renderDoll(){
  $("dollHost").innerHTML=dollSvgString();
+ if(window.Doll3D&&window.Doll3D.available)window.Doll3D.update();
  $("dollNameLabel").textContent=doll.name||"人偶";
  localStorage.setItem("wardrobeDoll",JSON.stringify(doll));
  if(typeof customOpen!=="undefined"&&customOpen)renderCustomStage();
@@ -1028,6 +1041,7 @@ function fitDoll(){
  const W=st.clientWidth,H=st.clientHeight;if(!W||!H)return;
  const h=Math.min(H,W*2),w=h/2;
  wrap.style.width=w+"px";wrap.style.height=h+"px";
+ if(window.Doll3D&&window.Doll3D.available&&window.Doll3D.resize)window.Doll3D.resize();
 }
 addEventListener("resize",fitDoll);
 /* ---------- views & drawer ---------- */
@@ -1037,7 +1051,7 @@ function switchView(v){
  $("viewDress").classList.toggle("on",v==="dress");
  $("viewWardrobe").classList.toggle("on",v==="wardrobe");
  $("viewCal").classList.toggle("on",v==="cal");
- if(v==="dress")requestAnimationFrame(fitDoll);
+ if(v==="dress")requestAnimationFrame(()=>{fitDoll();if(window.Doll3D&&window.Doll3D.available&&!customOpen)window.Doll3D.setMode("dress")});
  if(v==="wardrobe")renderWardrobe();
  if(v==="cal")renderCal();
 }
@@ -1196,6 +1210,10 @@ $("editDelete").onclick=async()=>{
 };
 /* ---------- outfits + calendar ---------- */
 function outfitThumb(){
+ if(window.Doll3D&&window.Doll3D.available){
+  const snap=window.Doll3D.snapshot({width:300,height:600});
+  if(snap)return snap;
+ }
  const inner=$("dollHost").innerHTML.replace(/^<svg[^>]*>/,"").replace(/<\/svg>$/,"");
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800"><rect width="400" height="800" fill="#f9e3ec"/>${inner}</svg>`;
  return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
@@ -1266,7 +1284,10 @@ $("coverBtn").onclick=async()=>{
   ctx.drawImage(bg,(W-bw)/2+panX*2,(H-bh)/2,bw,bh);
   ctx.fillStyle="rgba(255,200,220,.22)";ctx.fillRect(0,0,W,H);
   const dh=H*0.92,dw=dh/2,dx=(W-dw)/2,dy=H-dh;
-  const dollImg=await loadImg("data:image/svg+xml;charset=utf-8,"+encodeURIComponent($("dollHost").innerHTML.replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg"')));
+  let dollSrc=null;
+  if(window.Doll3D&&window.Doll3D.available)dollSrc=window.Doll3D.snapshot({width:700,height:1280,transparent:true});
+  if(!dollSrc)dollSrc="data:image/svg+xml;charset=utf-8,"+encodeURIComponent($("dollHost").innerHTML.replace("<svg",'<svg xmlns="http://www.w3.org/2000/svg"'));
+  const dollImg=await loadImg(dollSrc);
   ctx.drawImage(dollImg,dx,dy,dw,dh);
   ctx.fillStyle="rgba(255,255,255,.92)";ctx.font="bold 40px sans-serif";ctx.textAlign="center";
   ctx.shadowColor="rgba(160,60,100,.6)";ctx.shadowBlur=12;
@@ -1336,6 +1357,7 @@ function customIsClose(){
 function renderCustomStage(){
  const close=customIsClose();
  $("customHost").innerHTML=dollSvgString(close?FACE_VB:null);
+ if(window.Doll3D&&window.Doll3D.available){window.Doll3D.setMode("custom");window.Doll3D.setClose(close);if(window.Doll3D.resetView)window.Doll3D.resetView()}
  $("fullBtn").textContent=close?"全顯示":"特寫";
  $("customZoomHint").textContent=close?"臉部特寫・即時預覽":"全身顯示";
 }
@@ -1353,6 +1375,7 @@ function openCustom(tab){
 }
 function closeCustom(){
  customOpen=false;$("customView").hidden=true;
+ if(window.Doll3D&&window.Doll3D.available)window.Doll3D.setMode("dress");
  renderDoll();fitDoll();setTimeout(fitDoll,80);
 }
 document.querySelectorAll("#customTabs button").forEach(b=>b.onclick=()=>setCustomTab(b.dataset.ctab));
@@ -1450,8 +1473,26 @@ renderDrawerCats();
  syncDollControls();renderDoll();renderWorn();renderDrawerGrid();renderWardrobe();renderOutfits();renderCal();
  fitDoll();setTimeout(fitDoll,300);
 })();
-window.WardrobeApp={garmentSvg,garmentParts,bodyParams,renderDoll,renderWorn,toggleWear,randomOutfit,setDrawer,switchView,openCustom,closeCustom,setCustomTab,dollSvgString,get customState(){return{open:customOpen,tab:customTab,close:customIsClose()}},get doll(){return doll},get worn(){return worn},get items(){return items},get outfits(){return outfits},get calendar(){return calendar}};
+window.WardrobeApp={garmentSvg,garmentParts,bodyParams,garmentBase,itemKind,renderDoll,renderWorn,toggleWear,randomOutfit,setDrawer,switchView,openCustom,closeCustom,setCustomTab,dollSvgString,get customState(){return{open:customOpen,tab:customTab,close:customIsClose()}},get doll(){return doll},get worn(){return worn},get items(){return items},get outfits(){return outfits},get calendar(){return calendar}};
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+/* 3D auto-rotate toggle */
+let autoRot=false;
+$("rotBtn").onclick=()=>{
+ autoRot=!autoRot;$("rotBtn").classList.toggle("on",autoRot);
+ if(window.Doll3D&&window.Doll3D.available)window.Doll3D.setAutoRotate(autoRot);
+ toast(autoRot?"自動旋轉開啟 ⟳":"自動旋轉關閉");
+};
+/* called by doll3d.js once WebGL init succeeds/fails */
+window.onDoll3DReady=function(ok){
+ document.body.classList.toggle("gl3d",!!ok);
+ if(ok){window.Doll3D.setMode(customOpen?"custom":"dress");if(customOpen)window.Doll3D.setClose(customIsClose());window.Doll3D.update();fitDoll()}
+ else if(!document.getElementById("glFallback")){
+  const n=document.createElement("div");n.id="glFallback";
+  n.textContent="此裝置不支援 WebGL，已切換 2D 人偶";
+  $("stage").appendChild(n);setTimeout(()=>n.remove(),5000);
+ }
+};
 </script>
+<script type="module" src="doll3d.js"></script>
 </body>
 </html>
