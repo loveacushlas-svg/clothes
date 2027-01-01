@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>電子衣帽間 V3.2.3</title>
+<title>電子衣帽間 V3.3</title>
 <meta name="theme-color" content="#e86a92">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -224,7 +224,7 @@ button:disabled,input:disabled{cursor:not-allowed}
  <header>
   <div class="hrow">
    <button class="iconBtn" id="menuBtn" aria-label="選單">☰</button>
-   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.2.3</span></div></div>
+   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.3</span></div></div>
    <button class="iconBtn" id="dotsBtn" aria-label="更多">⋯</button>
   </div>
   <nav id="tabs"><div class="capsule">
@@ -337,6 +337,8 @@ button:disabled,input:disabled{cursor:not-allowed}
     <label class="f">腮紅（6 種）</label><div class="chips" id="blushChips"></div>
     <label class="f">瞳色</label><div class="chips" id="irisChips"></div>
     <label class="f">唇色</label><div class="chips" id="lipChips"></div>
+    <div class="secTitle">眼鏡</div>
+    <div class="chips"><button class="chip" id="glassesOn">👓 戴眼鏡</button><button class="chip" id="glassesOff">不戴眼鏡</button></div>
     <div class="secTitle">皮膚</div>
     <label class="f">皮膚顏色</label><div class="chips" id="skinChips"></div>
     <button id="skinPalBtn"><span id="skinPalCur"></span>選擇皮膚顏色（色盤）</button>
@@ -396,7 +398,7 @@ button:disabled,input:disabled{cursor:not-allowed}
 </div></div>
 
 <div class="sheet" id="menuSheet"><div class="sheetCard">
- <h3 style="margin:2px 0">電子衣帽間 V3.2.3</h3>
+ <h3 style="margin:2px 0">電子衣帽間 V3.3</h3>
  <p class="note">衣櫃與穿搭資料存在這台裝置的瀏覽器裡（IndexedDB），不會上傳。換手機或清瀏覽器前，請先匯出備份。</p>
  <button class="btn ghost" id="exportBtn">匯出備份 JSON</button>
  <label class="btn ghost" style="cursor:pointer">匯入備份<input type="file" id="importInput" accept="application/json" hidden></label>
@@ -418,7 +420,8 @@ const EYES=["杏眼","圓眼","垂眼","銳利眼","笑眼","貓眼","大眼","�
 const BROWS=["自然眉","平眉","彎月眉","英氣眉","細眉","無辜眉"];
 const NOSES=["小巧鼻","挺鼻","圓鼻","精緻鼻","淡淡鼻"];
 const BLUSH=["無","淡粉","蜜桃","玫瑰","曬傷妝","雀斑"];
-const DEFAULT_DOLL={name:"小雪",hair:15,faceShape:"oval",hairColor:"#63362a",expr:0,eye:0,iris:"#7a5c3e",brow:0,nose:0,lip:"#d98a9e",blush:1,skin:"#e9bd97",skinGloss:50,elf:false,earSize:50,earPos:50,earRot:50,height:100,slim:100,shoulder:100,waist:100,hip:100,leg:100};
+/* V3.3 預設 = 原型照片：紅棕及肩直髮+齊瀏海、圓框眼鏡、柔和鵝蛋臉、溫柔微笑、自然膚色 */
+const DEFAULT_DOLL={name:"小雪",hair:5,faceShape:"egg",hairColor:"#6e4230",expr:0,eye:2,iris:"#4a3220",brow:0,nose:0,lip:"#c97f8a",blush:1,skin:"#f3d3b8",skinGloss:35,elf:false,glasses:true,earSize:50,earPos:50,earRot:50,height:100,slim:100,shoulder:100,waist:100,hip:100,leg:100};
 let doll=Object.assign({},DEFAULT_DOLL,JSON.parse(localStorage.getItem("wardrobeDoll")||"{}"));
 const normWorn=a=>(Array.isArray(a)?a:[]).map(w=>typeof w==="string"?w:w&&w.id).filter(Boolean);
 let items=[],outfits=[],calendar={},worn=normWorn(JSON.parse(localStorage.getItem("wardrobeWorn")||"[]"));
@@ -470,7 +473,8 @@ function itemKind(it){
  const s=SEED_DEFS.find(x=>x.name===it.name);return s?s.kind:null;
 }
 const SEED_PALETTE={dress:"#e88cae",dress2:"#b79ae0",blouse:"#fdf6ee",knit:"#f2a7c3",
- jeans:"#5b7fb8",skirt:"#fdfafc",coat:"#c49a72",heels:"#e86a92",bag:"#fdf6ee",headband:"#e8cf9a"};
+ jeans:"#5b7fb8",skirt:"#fdfafc",coat:"#c49a72",heels:"#e86a92",bag:"#fdf6ee",headband:"#e8cf9a",
+ sweater:"#a9c8dd",longskirt:"#c7c7c4",socks:"#e9edf2"};
 function garmentBase(it){const k=itemKind(it);return (k&&SEED_PALETTE[k])||colorHex(it.color)}
 /* sleeve wrapping one arm from shoulder to endY (elbow 348 / 3-4 378 / wrist 420) */
 function sleevePiece(B,s,endY){
@@ -965,6 +969,7 @@ function dollSvgString(vb){
  <g class="skinGloss" opacity="${f(((d.skinGloss==null?50:d.skinGloss)/100)*.85)}"><ellipse cx="176" cy="96" rx="8.5" ry="4.6" fill="#ffffff" opacity=".34" transform="rotate(-18 176 96)"/><ellipse cx="224" cy="96" rx="8.5" ry="4.6" fill="#ffffff" opacity=".34" transform="rotate(18 224 96)"/><ellipse cx="200" cy="100" rx="2.4" ry="6" fill="#ffffff" opacity=".4"/><ellipse cx="200" cy="47" rx="13" ry="6.5" fill="#ffffff" opacity=".3"/></g>
  <ellipse cx="200" cy="126" rx="9" ry="4.6" fill="${skinD}" opacity=".16"/>
  ${blushSvg}${brow(183,-1)}${brow(217,1)}${eye(183,-1)}${eye(217,1)}${noses[d.nose]}${mouths[expr]}
+ ${d.glasses?`<g fill="rgba(220,235,245,.10)" stroke="#3d2c26" stroke-width="2.3"><ellipse cx="183" cy="90" rx="15.5" ry="13.5"/><ellipse cx="217" cy="90" rx="15.5" ry="13.5"/><path d="M198.5 84 Q200 81.5 201.5 84" fill="none"/><path d="M167.5 85 L161 83 M232.5 85 L239 83" fill="none"/></g>`:""}
  ${bangs}
  ${garments.front}
 </g></svg>`;
@@ -1006,10 +1011,16 @@ function seedImg(kind){
  if(kind==="coat")body=`<path d="M132 26 L268 26 L338 76 L378 300 L306 316 L312 492 L88 492 L94 316 L22 300 L62 76Z" fill="#c49a72"/><path d="M132 26 L268 26 L338 76 L378 300 L306 316 L312 492 L88 492 L94 316 L22 300 L62 76Z" fill="url(#g)"/><path d="M168 26 L200 150 L232 26 L258 26 L214 190 L186 190 L142 26Z" fill="#a97e57"/><path d="M186 190 L200 492 M214 190 L200 492" stroke="rgba(90,60,35,.35)" stroke-width="5"/><rect x="94" y="300" width="212" height="26" fill="#8f6a45"/><rect x="182" y="298" width="36" height="30" rx="5" fill="none" stroke="#e8cf9a" stroke-width="6"/><circle cx="200" cy="240" r="8" fill="#6e4f30"/><circle cx="200" cy="380" r="8" fill="#6e4f30"/><circle cx="200" cy="440" r="8" fill="#6e4f30"/>`;
  if(kind==="heels")body=`<path d="M40 300 Q40 210 105 190 L150 300 L168 300 L176 420 L140 420 L128 330 Q80 345 40 330Z" fill="#e86a92"/><path d="M232 300 Q232 210 297 190 L342 300 L360 300 L368 420 L332 420 L320 330 Q272 345 232 330Z" fill="#e86a92"/><path d="M40 300 Q90 262 150 300 L128 330 Q80 345 40 330Z" fill="#f7c8d8"/><path d="M232 300 Q282 262 342 300 L320 330 Q272 345 232 330Z" fill="#f7c8d8"/><path d="M96 196 L72 168 Q96 150 108 176 L132 150 Q150 172 122 196Z" fill="#fff0f5" stroke="#e86a92" stroke-width="4"/><path d="M288 196 L264 168 Q288 150 300 176 L324 150 Q342 172 314 196Z" fill="#fff0f5" stroke="#e86a92" stroke-width="4"/>`;
  if(kind==="bag")body=`<path d="M140 150 Q140 50 200 50 Q260 50 260 150" fill="none" stroke="#d9b48f" stroke-width="15"/><path d="M92 150 L308 150 L330 420 Q200 452 70 420Z" fill="#fdf6ee"/><path d="M92 150 L308 150 L330 420 Q200 452 70 420Z" fill="url(#g)"/><path d="M92 150 L308 150 L316 240 Q200 272 84 240Z" fill="#f2a7c3"/><circle cx="200" cy="252" r="17" fill="#e8cf9a" stroke="#c9a45b" stroke-width="5"/><path d="M200 330 l11 21 23 3 -16 16 4 23 -22 -11 -22 11 4 -23 -16 -16 23 -3Z" fill="#f2a7c3"/>`;
+ if(kind==="sweater")body=`<path d="M150 34 Q200 66 250 34 L338 78 L388 236 L306 258 L300 448 Q200 466 100 448 L94 258 L12 236 L62 78Z" fill="#a9c8dd"/><path d="M150 34 Q200 66 250 34 L338 78 L388 236 L306 258 L300 448 Q200 466 100 448 L94 258 L12 236 L62 78Z" fill="url(#g)"/><path d="M150 34 Q200 66 250 34 L244 62 Q200 90 156 62Z" fill="#8fb4cc"/>${[0,1,2,3,4,5,6,7,8,9].map(i=>`<path d="M${116+i*19} 110 L${112+i*19} 414" stroke="rgba(255,255,255,.30)" stroke-width="5"/>`).join("")}<rect x="98" y="408" width="204" height="42" fill="#93b8d0"/>${[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>`<path d="M${108+i*17} 410 L${108+i*17} 448" stroke="rgba(70,100,130,.45)" stroke-width="4"/>`).join("")}<path d="M28 224 L96 244 L92 268 L34 248Z M372 224 L304 244 L308 268 L366 248Z" fill="#93b8d0"/>`;
+ if(kind==="longskirt")body=`<path d="M126 26 L274 26 L306 470 Q200 492 94 470Z" fill="#c7c7c4"/><path d="M126 26 L274 26 L306 470 Q200 492 94 470Z" fill="url(#g)"/>${[0,1,2,3,4,5,6].map(i=>`<path d="M${146+i*18} 44 L${122+i*26} 466" stroke="rgba(105,105,112,.35)" stroke-width="7"/>`).join("")}<rect x="120" y="16" width="160" height="30" rx="7" fill="#b4b4b0"/>`;
+ if(kind==="socks")body=`<path d="M112 60 L176 60 L176 330 Q176 380 214 402 L214 446 L96 446 Q84 446 88 420 L104 330Z" fill="#f7f7f4"/><path d="M240 60 L304 60 L320 330 L336 420 Q340 446 328 446 L210 446 L210 402 Q248 380 248 330Z" fill="#f7f7f4"/>${[0,1,2,3].map(i=>`<path d="M${124+i*15} 66 L${124+i*15} 320 M${254+i*15} 66 L${254+i*15} 320" stroke="rgba(170,180,195,.55)" stroke-width="5"/>`).join("")}<rect x="108" y="52" width="72" height="22" rx="6" fill="#e8ecf0"/><rect x="236" y="52" width="72" height="22" rx="6" fill="#e8ecf0"/><path d="M84 446 L218 446 L218 468 L84 468Z M206 446 L340 446 L340 468 L206 468Z" fill="#dfe5ea"/>`;
  if(kind==="headband")body=`<path d="M70 330 Q70 110 200 100 Q330 110 330 330" fill="none" stroke="#e8cf9a" stroke-width="17"/>${[0,1,2,3,4,5,6,7,8,9,10].map(i=>{const a=Math.PI*(0.08+0.84*i/10);const x=200+128*Math.cos(a),y=322-214*Math.sin(a);return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="15" fill="#fffaf2" stroke="#e3d3b8" stroke-width="3"/><circle cx="${(x-5).toFixed(0)}" cy="${(y-5).toFixed(0)}" r="4.5" fill="#fff"/>`}).join("")}<path d="M200 96 L162 66 Q150 96 170 112Z M200 96 L238 66 Q250 96 230 112Z" fill="#f7c8d8" stroke="#e86a92" stroke-width="4"/><circle cx="200" cy="96" r="12" fill="#e86a92"/>`;
  return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520">${defs}${body}</svg>`);
 }
 const SEED_DEFS=[
+ {name:"淺藍寬鬆毛衣",cat:"上裝",color:"藍色",season:"秋",kind:"sweater"},
+ {name:"淺灰長裙",cat:"下裝",color:"灰色",season:"四季",kind:"longskirt"},
+ {name:"白色短襪",cat:"鞋靴",color:"白色",season:"四季",kind:"socks"},
  {name:"粉色碎花洋裝",cat:"連衣裙",color:"粉色",season:"春",kind:"dress"},
  {name:"米白襯衫上衣",cat:"上裝",color:"米色",season:"四季",kind:"blouse"},
  {name:"經典藍牛仔褲",cat:"下裝",color:"藍色",season:"四季",kind:"jeans"},
@@ -1020,13 +1031,19 @@ const SEED_DEFS=[
  {name:"粉色蝴蝶結高跟鞋",cat:"鞋靴",color:"粉色",season:"四季",kind:"heels"},
  {name:"白色小包包",cat:"配飾",color:"白色",season:"四季",kind:"bag"},
  {name:"珍珠髮箍",cat:"配飾",color:"白色",season:"四季",kind:"headband"}];
-async function seedIfNeeded(){
- if(localStorage.getItem("wardrobeSeededV2"))return;
- for(const s of SEED_DEFS){if(items.some(i=>i.name===s.name))continue;
+async function ensureSeeds(defs){
+ for(const s of defs){if(items.some(i=>i.name===s.name||i.kind===s.kind))continue;
   const it={id:uid(),name:s.name,cat:s.cat,color:s.color,season:s.season,img:seedImg(s.kind),kind:s.kind,hue:0,tint:0,tintColor:colorHex(s.color),added:today()};
   await put("items",it);items.push(it)}
- localStorage.setItem("wardrobeSeededV2","1");
- /* GLB 模型自帶服裝即預設穿搭，不再預設穿種子洋裝 */
+}
+async function seedIfNeeded(){
+ if(!localStorage.getItem("wardrobeSeededV2")){
+  await ensureSeeds(SEED_DEFS);
+  localStorage.setItem("wardrobeSeededV2","1");
+ }else{
+  /* V3.3：既有使用者補上原型穿搭三件（已存在同 kind 不重複加） */
+  await ensureSeeds(SEED_DEFS.slice(0,3));
+ }
 }
 /* ---------- worn: auto-fit, no dragging ---------- */
 function saveWorn(){localStorage.setItem("wardrobeWorn",JSON.stringify(worn))}
@@ -1335,6 +1352,7 @@ function syncChipStates(){
  .forEach(([elId,key])=>{const el=document.getElementById(elId);if(!el)return;
   el.querySelectorAll(".sw").forEach(b=>b.classList.toggle("on",String(b.dataset.c).toLowerCase()===String(doll[key]).toLowerCase()))});
  if(typeof syncEarToggle==="function"&&document.getElementById("earElf"))syncEarToggle();
+ if(typeof syncGlassesToggle==="function"&&document.getElementById("glassesOn"))syncGlassesToggle();
 }
 const FACE_SHAPES=[["natural","自然"],["oval","瓜子臉"],["round","圓臉"],["egg","鵝蛋臉"]];
 function faceShapeGroup(){
@@ -1353,7 +1371,7 @@ function syncDollControls(){
  swGroup("hairColorChips",["#e8e2d4","#f5efe0","#c9c9d4","#f2d38a","#d9a45b","#a9744f","#6b4632","#3a2a26","#1e1a1a","#e88cae","#9b7ed9","#5b8dd9"],"hairColor");
  swGroup("irisChips",["#7a5c3e","#4a3220","#2e2e2e","#5b8dd9","#6fbf8a","#9b7ed9","#c95d86","#d9a45b"],"iris");
  swGroup("lipChips",["#d98a9e","#e58aa0","#c95d6d","#b23a48","#e8a9a0","#d97757","#a34a5e","#f0c0c8"],"lip");
- swGroup("skinChips",["#fbeadd","#f6ddcb","#f0cdb2","#e3b48f","#c98d64","#9c6a45"],"skin");
+ swGroup("skinChips",["#fbeadd","#f3d3b8","#f0cdb2","#e3b48f","#c98d64","#9c6a45"],"skin");
  applyModelCustomLimits();
 }
 /* V3.2 模板客製化全開 */
@@ -1376,10 +1394,11 @@ function updateDollLabels(){
 let customOpen=false,customTab="face",zoomOverride=null;
 const FACE_VB="92 -14 216 268";
 const PRESETS=[
- {name:"鉑金精靈",emoji:"🧝‍♀️",desc:"鉑金長髮・尖耳朵・清冷氣質",set:{hair:0,hairColor:"#e8e2d4",expr:15,eye:0,iris:"#6fbf8a",brow:0,nose:3,lip:"#d98a9e",blush:1,skin:"#fbeadd",skinGloss:55,elf:true,earSize:62,earPos:52,earRot:55,height:102,slim:94,shoulder:96,waist:92,hip:98,leg:104}},
- {name:"日常少女",emoji:"🌸",desc:"自然棕髮・甜笑・鄰家感",set:{hair:4,hairColor:"#6b4632",expr:2,eye:1,iris:"#4a3220",brow:0,nose:0,lip:"#e58aa0",blush:2,skin:"#f6ddcb",skinGloss:40,elf:false,earSize:50,earPos:50,earRot:50,height:98,slim:100,shoulder:100,waist:100,hip:102,leg:98}},
- {name:"獵人風",emoji:"🏹",desc:"高馬尾・銳利眼・英氣眉",set:{hair:7,hairColor:"#3a2a26",expr:7,eye:3,iris:"#7a5c3e",brow:3,nose:1,lip:"#a34a5e",blush:0,skin:"#e9bd97",skinGloss:35,elf:true,earSize:55,earPos:50,earRot:60,height:104,slim:96,shoulder:108,waist:94,hip:96,leg:106}},
- {name:"粉色甜心",emoji:"🎀",desc:"雙馬尾・粉髮・害羞腮紅",set:{hair:9,hairColor:"#e88cae",expr:4,eye:6,iris:"#c95d86",brow:5,nose:2,lip:"#e58aa0",blush:3,skin:"#fbeadd",skinGloss:65,elf:false,earSize:46,earPos:50,earRot:45,height:94,slim:102,shoulder:92,waist:96,hip:104,leg:94}}];
+ {name:"原型日常",emoji:"👓",desc:"紅棕及肩髮・圓框眼鏡・溫柔微笑",set:{hair:5,faceShape:"egg",hairColor:"#6e4230",expr:0,eye:2,iris:"#4a3220",brow:0,nose:0,lip:"#c97f8a",blush:1,skin:"#f3d3b8",skinGloss:35,elf:false,glasses:true,earSize:50,earPos:50,earRot:50,height:100,slim:100,shoulder:100,waist:100,hip:100,leg:100}},
+ {name:"鉑金精靈",emoji:"🧝‍♀️",desc:"鉑金長髮・尖耳朵・清冷氣質",set:{hair:0,hairColor:"#e8e2d4",expr:15,eye:0,iris:"#6fbf8a",brow:0,nose:3,lip:"#d98a9e",blush:1,skin:"#fbeadd",skinGloss:55,elf:true,glasses:false,earSize:62,earPos:52,earRot:55,height:102,slim:94,shoulder:96,waist:92,hip:98,leg:104}},
+ {name:"日常少女",emoji:"🌸",desc:"自然棕髮・甜笑・鄰家感",set:{hair:4,hairColor:"#6b4632",expr:2,eye:1,iris:"#4a3220",brow:0,nose:0,lip:"#e58aa0",blush:2,skin:"#f3d3b8",skinGloss:40,elf:false,glasses:false,earSize:50,earPos:50,earRot:50,height:98,slim:100,shoulder:100,waist:100,hip:102,leg:98}},
+ {name:"獵人風",emoji:"🏹",desc:"高馬尾・銳利眼・英氣眉",set:{hair:7,hairColor:"#3a2a26",expr:7,eye:3,iris:"#7a5c3e",brow:3,nose:1,lip:"#a34a5e",blush:0,skin:"#e9bd97",skinGloss:35,elf:true,glasses:false,earSize:55,earPos:50,earRot:60,height:104,slim:96,shoulder:108,waist:94,hip:96,leg:106}},
+ {name:"粉色甜心",emoji:"🎀",desc:"雙馬尾・粉髮・害羞腮紅",set:{hair:9,hairColor:"#e88cae",expr:4,eye:6,iris:"#c95d86",brow:5,nose:2,lip:"#e58aa0",blush:3,skin:"#fbeadd",skinGloss:65,elf:false,glasses:false,earSize:46,earPos:50,earRot:45,height:94,slim:102,shoulder:92,waist:96,hip:104,leg:94}}];
 const STYLES=[
  {name:"清新",emoji:"🍃",desc:"淡妝・自然唇色",set:{expr:0,blush:1,lip:"#e8a9a0",brow:0,skinGloss:45}},
  {name:"甜美",emoji:"🍓",desc:"蜜桃腮紅・粉唇甜笑",set:{expr:2,blush:2,lip:"#e58aa0",brow:5,skinGloss:60}},
@@ -1389,6 +1408,10 @@ function syncEarToggle(){
  $("earElf").classList.toggle("on",!!doll.elf);
  $("earHuman").classList.toggle("on",!doll.elf);
  $("elfQuick").classList.toggle("on",!!doll.elf);
+}
+function syncGlassesToggle(){
+ $("glassesOn").classList.toggle("on",!!doll.glasses);
+ $("glassesOff").classList.toggle("on",!doll.glasses);
 }
 function customIsClose(){
  if(zoomOverride!==null)return !zoomOverride;
@@ -1433,10 +1456,12 @@ $("styleGrid").querySelectorAll("[data-style]").forEach(b=>b.onclick=()=>{
 $("earElf").onclick=()=>{doll.elf=true;syncEarToggle();renderDoll()};
 $("earHuman").onclick=()=>{doll.elf=false;syncEarToggle();renderDoll()};
 $("elfQuick").onclick=()=>{doll.elf=!doll.elf;syncEarToggle();renderDoll()};
+$("glassesOn").onclick=()=>{doll.glasses=true;syncGlassesToggle();renderDoll()};
+$("glassesOff").onclick=()=>{doll.glasses=false;syncGlassesToggle();renderDoll()};
 /* skin color palette grid */
 const SKIN_PALETTE=(()=>{
  const cols=[];
- const tones=["#fff6ee","#fbeadd","#f6ddcb","#f0cdb2","#e8bd9c","#e3b48f","#d69f72","#c98d64","#b57a52","#9c6a45"];
+ const tones=["#fff6ee","#fbeadd","#f3d3b8","#f0cdb2","#e8bd9c","#e3b48f","#d69f72","#c98d64","#b57a52","#9c6a45"];
  const rows=[tones,
   tones.map(c=>shade(c,-14)),tones.map(c=>shade(c,-30)),
   ["#f3e6dd","#ecd9c8","#e0c2a8","#cfa583","#bd8a63","#a9714b","#8f5a3a","#75482e","#5d3822","#452818"],
@@ -1452,7 +1477,7 @@ function renderSkinPalette(){
  $("skinPalGrid").innerHTML=SKIN_PALETTE.map(c=>`<button class="palSw${doll.skin.toLowerCase()===c.toLowerCase()?" on":""}" data-pal="${c}" style="background:${c}" title="${c}"></button>`).join("");
  $("skinPalGrid").querySelectorAll("[data-pal]").forEach(b=>b.onclick=()=>{
   doll.skin=b.dataset.pal;renderSkinPalette();
-  swGroup("skinChips",["#fbeadd","#f6ddcb","#f0cdb2","#e3b48f","#c98d64","#9c6a45"],"skin");
+  swGroup("skinChips",["#fbeadd","#f3d3b8","#f0cdb2","#e3b48f","#c98d64","#9c6a45"],"skin");
   updateDollLabels();renderDoll()});
 }
 $("skinPalBtn").onclick=()=>{const p=$("skinPalette");p.hidden=!p.hidden;if(!p.hidden)renderSkinPalette()};
@@ -1464,13 +1489,13 @@ $("customRandom").onclick=()=>{
   expr:rnd(0,15),eye:rnd(0,7),iris:pick(["#7a5c3e","#4a3220","#5b8dd9","#6fbf8a","#9b7ed9","#c95d86"]),
   brow:rnd(0,5),nose:rnd(0,4),lip:pick(["#d98a9e","#e58aa0","#c95d6d","#b23a48","#e8a9a0"]),
   blush:rnd(0,5),skin:pick(SKIN_PALETTE.slice(0,30)),skinGloss:rnd(20,85),
-  elf:Math.random()<.5,earSize:rnd(30,80),earPos:rnd(35,65),earRot:rnd(30,70),
+  elf:Math.random()<.5,glasses:Math.random()<.5,earSize:rnd(30,80),earPos:rnd(35,65),earRot:rnd(30,70),
   height:rnd(92,106),slim:rnd(88,115),shoulder:rnd(88,115),waist:rnd(85,118),hip:rnd(88,118),leg:rnd(92,108)});
  syncDollControls();renderDoll();toast("隨機造型完成 🎲");
 };
 $("customReset").onclick=()=>{
  if(!confirm("確定把人物重置為預設造型？"))return;
- doll=Object.assign({},DEFAULT_DOLL);
+ doll=Object.assign({},DEFAULT_DOLL,{name:doll.name});
  syncDollControls();renderDoll();toast("已重置人物");
 };
 /* ---------- menu / backup ---------- */
@@ -1519,6 +1544,15 @@ renderDrawerCats();
  if(!localStorage.getItem("wardrobeTemplateV32")){
   localStorage.setItem("wardrobeTemplateV32","1");
   Object.assign(doll,{hair:15,faceShape:"oval",hairColor:"#63362a",expr:0,eye:0,brow:0,nose:0,blush:1,skin:"#e9bd97",skinGloss:50,elf:false,earSize:50,earPos:50,earRot:50,height:100,slim:100,shoulder:100,waist:100,hip:100,leg:100});
+ }
+ /* V3.3 一次性遷移：預設改為原型照片造型+原型穿搭（保留名字/衣櫃/穿搭/日曆/封面/備份） */
+ if(!localStorage.getItem("wardrobeV33")){
+  localStorage.setItem("wardrobeV33","1");
+  const keepName=doll.name;
+  Object.assign(doll,JSON.parse(JSON.stringify(DEFAULT_DOLL)),{name:keepName});
+  const proto=["sweater","longskirt","socks"].map(k=>items.find(i=>i.kind===k)).filter(Boolean);
+  if(proto.length===3)worn=proto.map(i=>i.id);
+  localStorage.setItem("wardrobeDoll",JSON.stringify(doll));
  }
  saveWorn();
  syncDollControls();renderDoll();renderWorn();renderDrawerGrid();renderWardrobe();renderOutfits();renderCal();
