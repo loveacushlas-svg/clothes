@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>電子衣帽間 V3.2</title>
+<title>電子衣帽間 V3.2.1</title>
 <meta name="theme-color" content="#e86a92">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -50,6 +50,11 @@ header{padding:calc(6px + env(safe-area-inset-top)) 12px 4px;z-index:6}
 #glHost canvas:active,#customGlHost canvas:active{cursor:grabbing}
 #glHint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:3;font-size:12px;font-weight:700;color:#7c4258;background:rgba(255,255,255,.72);backdrop-filter:blur(6px);padding:4px 12px;border-radius:14px;pointer-events:none;white-space:nowrap}
 #glFallback{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;font-size:12px;color:#7c4258;background:rgba(255,240,200,.92);padding:4px 12px;border-radius:14px;white-space:nowrap}
+.dollBanner{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:95;background:rgba(96,26,44,.96);color:#fff;border:1.5px solid #ffb3c2;border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.55;box-shadow:0 10px 30px rgba(60,10,30,.45)}
+.dollBanner b{font-size:15px}
+.dollBanner .btns{margin-top:9px;display:flex;gap:9px}
+.dollBanner button{border:none;border-radius:999px;padding:8px 18px;font-size:14px;font-weight:800;cursor:pointer;background:#fff;color:#8c1d3f}
+.dollBanner button.ghost{background:rgba(255,255,255,.18);color:#fff}
 #rotBtn{background:#fff;color:var(--pinkD)}
 #rotBtn.on{background:linear-gradient(135deg,var(--pink),var(--pinkD));color:#fff}
 #customGlHost{position:absolute;inset:0;z-index:1}
@@ -219,7 +224,7 @@ button:disabled,input:disabled{cursor:not-allowed}
  <header>
   <div class="hrow">
    <button class="iconBtn" id="menuBtn" aria-label="選單">☰</button>
-   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.2</span></div></div>
+   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.2.1</span></div></div>
    <button class="iconBtn" id="dotsBtn" aria-label="更多">⋯</button>
   </div>
   <nav id="tabs"><div class="capsule">
@@ -389,7 +394,7 @@ button:disabled,input:disabled{cursor:not-allowed}
 </div></div>
 
 <div class="sheet" id="menuSheet"><div class="sheetCard">
- <h3 style="margin:2px 0">電子衣帽間 V3.2</h3>
+ <h3 style="margin:2px 0">電子衣帽間 V3.2.1</h3>
  <p class="note">衣櫃與穿搭資料存在這台裝置的瀏覽器裡（IndexedDB），不會上傳。換手機或清瀏覽器前，請先匯出備份。</p>
  <button class="btn ghost" id="exportBtn">匯出備份 JSON</button>
  <label class="btn ghost" style="cursor:pointer">匯入備份<input type="file" id="importInput" accept="application/json" hidden></label>
@@ -1513,17 +1518,47 @@ $("rotBtn").onclick=()=>{
  if(window.Doll3D&&window.Doll3D.available)window.Doll3D.setAutoRotate(autoRot);
  toast(autoRot?"自動旋轉開啟 ⟳":"自動旋轉關閉");
 };
+/* ---- 3D 載入狀態橫幅 + watchdog（V3.2.1：載入失敗不再靜默退回 2D）---- */
+function showDollBanner(id,html,buttons){
+ hideDollBanner(id);
+ const n=document.createElement("div");n.id=id;n.className="dollBanner";n.setAttribute("role","alert");
+ const t=document.createElement("div");t.innerHTML=html;n.appendChild(t);
+ const row=document.createElement("div");row.className="btns";
+ (buttons||[]).forEach(b=>{const btn=document.createElement("button");btn.textContent=b.label;if(b.ghost)btn.className="ghost";btn.onclick=b.onClick;row.appendChild(btn)});
+ n.appendChild(row);document.body.appendChild(n);return n;
+}
+function hideDollBanner(id){const n=document.getElementById(id);if(n)n.remove()}
+window.__doll3dReady=false;
+const __doll3dWatchdog=setTimeout(()=>{
+ if(window.__doll3dReady)return;
+ showDollBanner("doll3dWatchdog",
+  "<b>3D 人偶載入失敗</b><br>可能是 <b>doll3d.js</b>、<b>three.module.js</b> 或 <b>model.glb</b> 沒有上傳到 GitHub，請確認三個檔案都在 repo 根目錄（和 index.html 同一層），然後重新載入。",
+  [{label:"重新載入",onClick:()=>location.reload()},{label:"先用 2D 人偶",ghost:true,onClick:()=>hideDollBanner("doll3dWatchdog")}]);
+},8000);
+/* 模型（model.glb）載入失敗：持續顯示原因 + 重試，不靜默 */
+window.onDollModelLoading=function(){hideDollBanner("dollModelError")};
+window.onDollModelLoaded=function(){hideDollBanner("dollModelError")};
+window.onDollModelError=function(category){
+ const msgs={
+  notfound:"<b>找不到 model.glb（404）</b><br>模板模型沒有上傳到 GitHub repo 根目錄，或檔名不正確（必須剛好叫 <b>model.glb</b>，和 index.html 同一層）。目前先顯示內建 3D 人偶。",
+  network:"<b>model.glb 下載失敗</b><br>網路連線中斷或檔案太大下載逾時。目前先顯示內建 3D 人偶，請在 Wi-Fi 下按重試。",
+  parse:"<b>model.glb 讀取失敗</b><br>模型檔案可能上傳不完整或損壞，請重新上傳 model.glb 到 repo 根目錄。目前先顯示內建 3D 人偶。"
+ };
+ showDollBanner("dollModelError",msgs[category]||msgs.parse,
+  [{label:"重試載入模型",onClick:()=>{hideDollBanner("dollModelError");if(window.Doll3D&&window.Doll3D.retryModel)window.Doll3D.retryModel()}},{label:"關閉",ghost:true,onClick:()=>hideDollBanner("dollModelError")}]);
+};
 /* called by doll3d.js once WebGL init succeeds/fails */
 window.onDoll3DReady=function(ok){
+ window.__doll3dReady=true;clearTimeout(__doll3dWatchdog);hideDollBanner("doll3dWatchdog");
  document.body.classList.toggle("gl3d",!!ok);
  if(ok){window.Doll3D.setMode(customOpen?"custom":"dress");if(customOpen)window.Doll3D.setClose(customIsClose());window.Doll3D.update();fitDoll()}
- else if(!document.getElementById("glFallback")){
-  const n=document.createElement("div");n.id="glFallback";
-  n.textContent="此裝置不支援 WebGL，已切換 2D 人偶";
-  $("stage").appendChild(n);setTimeout(()=>n.remove(),5000);
+ else{
+  showDollBanner("doll3dWatchdog",
+   "<b>此裝置不支援 WebGL</b><br>3D 人偶無法啟動，已切換 2D 人偶。這和檔案上傳無關，請改用支援 WebGL 的瀏覽器（iPhone Safari 需開啟 WebGL）。",
+   [{label:"重新載入",onClick:()=>location.reload()},{label:"關閉",ghost:true,onClick:()=>hideDollBanner("doll3dWatchdog")}]);
  }
 };
 </script>
-<script type="module" src="doll3d.js"></script>
+<script type="module" src="doll3d.js?v=3.2.1"></script>
 </body>
 </html>

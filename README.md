@@ -1,6 +1,13 @@
-# 電子衣帽間 V3.2（新模板・客製化全開版）
+# 電子衣帽間 V3.2.1（新模板・客製化全開・3D 載入修復版）
 
 粉色沉浸式衣帽間，頂部「衣櫃｜換裝｜日曆」膠囊分頁，人偶全身置中站在衣帽間裡。V3.2 換上**你新上傳的 GLB 模板**（`model.glb`，紅棕長直髮＋眼鏡、白高領短袖內搭深藍吊帶上衣與短褲、裸腿白襪黑鞋、右手食指上舉、左手下垂），Three.js 真 3D 渲染，可以拖曳 360 度旋轉查看。
+
+## V3.2.1 修復（重要）
+
+- **不再需要 `addons/` 資料夾**：GLTFLoader 已內嵌進 `doll3d.js`。之前若 GitHub 上漏傳 `addons/`，整個 3D 模組會載入失敗、靜默退回 2D 人偶；V3.2.1 起根目錄檔案齊全就會顯示 3D 模板。
+- **載入失敗會顯示橫幅**：3D 模組 8 秒內沒載入、或 `model.glb` 找不到（404）/下載失敗/檔案損壞時，畫面會跳出原因與「重新載入／重試」按鈕，不再默默變 2D。
+- 上傳清單（全部放在 repo **根目錄**，和 `index.html` 同一層）：`index.html`、`doll3d.js`、`three.module.js`、`model.glb`、`background.jpg`、`manifest.json`、`sw.js`、`README.md`、`icons/` 資料夾。**不要**把檔案包在子資料夾裡上傳（例如 `electronic-wardrobe-github/index.html`），GitHub 網頁拖曳資料夾時很容易多一層。
+- Service Worker 快取更新為 `wardrobe-v12`，且不再快取 404 錯誤回應。
 
 ## V3.2 更新重點
 
@@ -13,18 +20,18 @@
   - **預設模板／風格妝容／隨機／重置**：一鍵套用組合，全部即時生效並存檔。
 - **首次開啟 V3.2**：人物會回到新模板原樣一次（模型原髮、紅棕髮色、一般耳、體型歸零），名字、衣櫃、穿搭、日曆都保留；之後的調整都會記住。
 - **預設穿模板自己的衣服**：開啟時不預設穿衣櫃衣物；「脫下」回到模板原本的衣服。衣櫃衣服依新模板地標剪裁疊穿在烘焙服裝外層（領口露脖子、袖子包上臂、褲子雙褲管、裙襬漸擴、鞋包住烘焙鞋），不擋臉、不用拖曳。
-- 模型非同步載入（約 14MB），舞台上方顯示「模型載入中… %」；載入前先顯示內建程序化人偶，載入失敗也會保留內建人偶並顯示提示，不會白畫面。第一次載入請在 Wi-Fi 下先開一次讓它快取（Service Worker `wardrobe-v10`），之後離線也能用。
-- 其餘功能不變：衣櫃分類搜尋、上傳衣物去背當布料紋理、換色、存一套／日曆縮圖、存封面、備份匯出匯入。Three.js 與 GLTFLoader 本地打包（`three.module.js`＋`addons/`），不需連 CDN；不支援 WebGL 時退回 2D 人偶。
+- 模型非同步載入（約 14MB），舞台上方顯示「模型載入中… %」；載入前先顯示內建程序化人偶，載入失敗也會保留內建人偶並顯示提示，不會白畫面。第一次載入請在 Wi-Fi 下先開一次讓它快取（Service Worker `wardrobe-v12`），之後離線也能用。
+- 其餘功能不變：衣櫃分類搜尋、上傳衣物去背當布料紋理、換色、存一套／日曆縮圖、存封面、備份匯出匯入。Three.js 本地打包（`three.module.js`，GLTFLoader 已內嵌於 `doll3d.js`），不需連 CDN；不支援 WebGL 時退回 2D 人偶。
 
 ## 上架到 GitHub Pages
 
-1. 把本資料夾（或 zip 解壓後）的**全部檔案**上傳到 GitHub repo 的根目錄：`index.html`、`doll3d.js`、`three.module.js`、`model.glb`、`addons/` 資料夾（內含 `loaders/GLTFLoader.js` 與 `utils/BufferGeometryUtils.js`）、`background.jpg`、`manifest.json`、`sw.js`、`README.md`、`icons/` 資料夾。
+1. 把本資料夾（或 zip 解壓後）的**全部檔案**上傳到 GitHub repo 的根目錄：`index.html`、`doll3d.js`、`three.module.js`、`model.glb`、`background.jpg`、`manifest.json`、`sw.js`、`README.md`、`icons/` 資料夾。
 2. 到 repo 的 **Settings → Pages**，Source 選 **Deploy from a branch**，Branch 選 `main`、資料夾選 `/ (root)`，按 Save。
 3. 等 1–2 分鐘，打開 Pages 給的網址即可使用。iPhone Safari 可用「分享 → 加入主畫面」安裝成 App。
 
-## 更新版本（V3.1 → V3.2）
+## 更新版本（→ V3.2.1）
 
-把新版檔案覆蓋上傳到 repo 根目錄並 Commit 即可。**這次 `model.glb` 已換成新模板（約 14MB），必須一起覆蓋上傳**，`addons/` 資料夾也要保留；少了模型檔案會退回內建人偶。`sw.js` 快取版本已更新為 `wardrobe-v10`，手機重開 App 就會拿到新版（新模型第一次載入需下載約 14MB，請在 Wi-Fi 下先開一次）；既有衣櫃、穿搭與日曆資料會保留，人物造型首次會回到新模板原樣。
+把新版檔案覆蓋上傳到 repo 根目錄並 Commit 即可。**`doll3d.js`、`three.module.js`、`model.glb`（約 14MB）三個檔案必須都在根目錄**；舊的 `addons/` 資料夾可以刪掉，不再需要。`sw.js` 快取版本已更新為 `wardrobe-v12`，手機重開 App 就會拿到新版（模型第一次載入需下載約 14MB，請在 Wi-Fi 下先開一次）；既有衣櫃、穿搭與日曆資料會保留。若畫面出現「3D 人偶載入失敗」橫幅，代表上述檔案有缺漏或不在根目錄，請照橫幅提示檢查後重新載入。
 
 ## 功能
 
