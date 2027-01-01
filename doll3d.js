@@ -123,12 +123,12 @@ export function bodyMetrics(rawDoll) {
   // 軀幹剖面關鍵點 [y, 半徑]（由下而上），身體與衣物殼共用同一剖面
   m.torsoKeys = [
     // V3.7 骨盆下緣漸收進兩大腿之間（舊版在 hipY-.42 平切成平台，臀下像套殼）
-    [hipY - 0.80, hipR * 0.36], [hipY - 0.66, hipR * 0.56], [hipY - 0.50, hipR * 0.74], [hipY - 0.28, hipR * 0.90],
+    [hipY - 0.80, hipR * 0.27], [hipY - 0.66, hipR * 0.45], [hipY - 0.50, hipR * 0.65], [hipY - 0.28, hipR * 0.86],
     [hipY - 0.04, hipR * 0.99], [hipY + 0.22, hipR * 0.94],
     [waistY, waistR], [waistY + 0.32, waistR * 1.13], [bustY, bustR],
     // V3.7 肩帶加寬：胸側連到肩頭，不再在腋上凹陷成斷肢縫
-    [bustY + 0.26, bustR * 0.97], [shoulderY - 0.12, shoulderX * 0.79],
-    [shoulderY + 0.04, shoulderX * 0.68], [neckBaseY, 0.29], [neckBaseY + 0.14, 0.19],
+    [bustY + 0.26, bustR * 0.97], [shoulderY - 0.12, shoulderX * 0.82],
+    [shoulderY + 0.02, shoulderX * 0.66], [neckBaseY, 0.255], [neckBaseY + 0.16, 0.172],
   ];
   m.radiusAt = makeRadiusAt(m.torsoKeys);
   return m;
@@ -353,7 +353,7 @@ function organicShell(m, mat, y0, y1, off, o) {
       const sin = Math.sin(phi), cos = Math.cos(phi);
       const front = Math.max(0, cos), back = Math.max(0, -cos), side = Math.abs(sin);
       let y = baseY - topness * ((o.dip || 0) * Math.pow(front, 3)
-        + slopeK * (0.27 * Math.pow(side, 2.1) + 0.09 * back * back));
+        + slopeK * ((o.slopeDrop == null ? 0.27 : o.slopeDrop) * Math.pow(side, 2.1) + 0.09 * back * back));
       if (o.hemRaise) y += o.hemRaise * botness * botness
         * (Math.pow(side, 2.2) + (o.hemBack == null ? 0.38 : o.hemBack) * back * back);   // 褲口弧線：兩側上提、背面下伸包臀
       if (o.hemWave) y += o.hemWave * botK * botK * Math.sin(phi * 7 + 0.8);  // 布料下襬波浪
@@ -384,9 +384,9 @@ function organicShell(m, mat, y0, y1, off, o) {
           * clamp(1 - Math.pow(x / 0.42, 2), 0, 1);
       }
       if (back > 0.02) {                                 // 臀丘 + 肩胛
-        z -= 0.105 * (o.buttMound == null ? 1 : o.buttMound) * Math.pow(back, 1.5)
+        z -= 0.082 * (o.buttMound == null ? 1 : o.buttMound) * Math.pow(back, 1.5)
           * Math.exp(-Math.pow((Math.abs(x) - 0.24) / 0.22, 2))
-          * Math.exp(-Math.pow((y - (m.hipY - 0.16)) / 0.34, 2));
+          * Math.exp(-Math.pow((y - (m.hipY - 0.09)) / 0.29, 2));
         z -= 0.036 * back
           * Math.exp(-Math.pow((Math.abs(x) - 0.30) / 0.20, 2))
           * Math.exp(-Math.pow((y - (m.shoulderY - 0.22)) / 0.25, 2));
@@ -741,20 +741,36 @@ function drawFace(ctx, d) {
     ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.translate(-x, -y);
     ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, rx, 0, 7); ctx.fill(); ctx.restore();
   };
-  if (nose !== 4) {
-    noseShade(cx + 13, FACE.noseY - 26, 13, nose === 1 ? 46 : 34, nose === 1 ? 0.20 : 0.14);
-    noseShade(cx - 13, FACE.noseY - 26, 13, nose === 1 ? 46 : 34, nose === 1 ? 0.13 : 0.09);
-  }
-  noseShade(cx, FACE.noseY + 9, 19, 8, 0.16);            // 鼻下影
-  ctx.fillStyle = 'rgba(146,92,76,.42)';
-  const nostrilDX = [8, 9, 11, 7, 8][nose];
+  /* V3.8 五種鼻型肉眼可辨：鼻樑寬/長/陰影、鼻頭大小、鼻翼寬、鼻孔大小全不同
+     0小巧(窄短) 1挺鼻(長直高光+深側影) 2圓鼻(寬鼻翼大鼻頭) 3精緻(細長尖) 4淡淡(幾乎無影) */
+  const NP = [
+    { bridgeDX: 9,  bridgeLen: 30, shade: 0.16, tipR: 10, wingDX: 15, nostrilDX: 7,  nostrilR: 3.0 },
+    { bridgeDX: 11, bridgeLen: 58, shade: 0.34, tipR: 12, wingDX: 18, nostrilDX: 9,  nostrilR: 3.6 },
+    { bridgeDX: 16, bridgeLen: 34, shade: 0.22, tipR: 19, wingDX: 26, nostrilDX: 14, nostrilR: 5.2 },
+    { bridgeDX: 7,  bridgeLen: 48, shade: 0.26, tipR: 8,  wingDX: 13, nostrilDX: 6,  nostrilR: 2.6 },
+    { bridgeDX: 9,  bridgeLen: 20, shade: 0.05, tipR: 9,  wingDX: 14, nostrilDX: 7,  nostrilR: 2.2 },
+  ][nose];
+  noseShade(cx + NP.bridgeDX, FACE.noseY - NP.bridgeLen * 0.55, NP.bridgeDX * 0.95, NP.bridgeLen, NP.shade);
+  noseShade(cx - NP.bridgeDX, FACE.noseY - NP.bridgeLen * 0.55, NP.bridgeDX * 0.95, NP.bridgeLen, NP.shade * 0.68);
+  // 鼻樑中央高光（挺鼻/精緻最明顯，淡淡幾乎沒有）
+  glow(cx, FACE.noseY - NP.bridgeLen * 0.52, Math.max(4, NP.bridgeDX * 0.62), NP.bridgeLen * 0.52,
+    [0.30, 0.62, 0.34, 0.52, 0.08][nose]);
+  noseShade(cx, FACE.noseY + 10, NP.wingDX + 4, 8, nose === 4 ? 0.06 : 0.20);   // 鼻下影
+  ctx.fillStyle = nose === 4 ? 'rgba(146,92,76,.22)' : 'rgba(138,84,68,.55)';
   for (const s of [-1, 1]) {
     ctx.beginPath();
-    ctx.ellipse(cx + s * nostrilDX, FACE.noseY + 5, nose === 2 ? 4.0 : 3.0, 2.3, s * 0.4, 0, 7);
+    ctx.ellipse(cx + s * NP.nostrilDX, FACE.noseY + 5, NP.nostrilR, NP.nostrilR * 0.72, s * 0.4, 0, 7);
     ctx.fill();
-    noseShade(cx + s * (nostrilDX + 7), FACE.noseY + 1, 8, 6, 0.12);   // 鼻翼
+    noseShade(cx + s * NP.wingDX, FACE.noseY + 1, nose === 2 ? 13 : 8, 7, nose === 4 ? 0.04 : 0.18);   // 鼻翼
+    // 鼻翼弧線（圓鼻最寬最明顯）
+    ctx.strokeStyle = `rgba(150,96,78,${[0.30, 0.36, 0.48, 0.28, 0.08][nose]})`;
+    ctx.lineWidth = nose === 2 ? 4.2 : 3.0;
+    ctx.beginPath();
+    ctx.arc(cx + s * NP.nostrilDX, FACE.noseY - 2, NP.wingDX - NP.nostrilDX + 5,
+      s > 0 ? -0.5 : Math.PI - 1.1, s > 0 ? 1.1 : Math.PI + 0.5, s < 0);
+    ctx.stroke();
   }
-  glow(cx, FACE.noseY - 10, 11, 9, glossA * 0.85);
+  glow(cx, FACE.noseY - 8, NP.tipR, NP.tipR * 0.8, glossA * (nose === 4 ? 0.3 : 1.0));   // 鼻頭高光
 
   /* ---- 嘴巴（依表情；畫高補償球面壓縮） ---- */
   const lip = d.lip, lipDark = shade(lip, -46), my = FACE.mouthY;
@@ -1263,9 +1279,25 @@ function buildBody(m, cover) {
   head.scale.set(m.headR.x, m.headR.y, m.headR.z);
   g.add(head);
   // 鼻樑/鼻尖：小而圓的凸起，側面有鼻型、正面不搶五官
-  const nose = ellipsoid(skin, 0.046, 0.098, 0.078, 0, m.headCY - 0.205, m.headR.z * 0.975);
+  /* V3.8 鼻型幾何隨選項變（側面高度/鼻頭/鼻翼都不同，不再只是貼圖陰影） */
+  const noseGeoP = [
+    { rx: 0.033, ry: 0.072, rz: 0.046, dy: -0.200, dz: 0.945, tip: 0.028, wing: 0.017 },
+    { rx: 0.038, ry: 0.118, rz: 0.082, dy: -0.195, dz: 0.962, tip: 0.033, wing: 0.020 },
+    { rx: 0.056, ry: 0.082, rz: 0.062, dy: -0.210, dz: 0.950, tip: 0.046, wing: 0.031 },
+    { rx: 0.028, ry: 0.100, rz: 0.068, dy: -0.198, dz: 0.955, tip: 0.025, wing: 0.015 },
+    { rx: 0.027, ry: 0.060, rz: 0.036, dy: -0.205, dz: 0.932, tip: 0.023, wing: 0.013 },
+  ][clamp(d.nose, 0, 4)];
+  const noseMat = solidMat(shade(d.skin || '#e9bd97', -16), 0.68);
+  const nose = ellipsoid(noseMat, noseGeoP.rx, noseGeoP.ry, noseGeoP.rz,
+    0, m.headCY + noseGeoP.dy, m.headR.z * noseGeoP.dz);
   nose.rotation.x = 0.38;
   g.add(nose);
+  g.add(ellipsoid(noseMat, noseGeoP.tip, noseGeoP.tip * 0.82, noseGeoP.tip * 0.9,
+    0, m.headCY - 0.262, m.headR.z * noseGeoP.dz + noseGeoP.rz * 0.30));   // 鼻頭
+  for (const s of [-1, 1])
+    g.add(ellipsoid(noseMat, noseGeoP.wing * 0.9, noseGeoP.wing * 0.72, noseGeoP.wing * 0.8,
+      s * (noseGeoP.rx + noseGeoP.wing * 0.30), m.headCY - 0.272,
+      m.headR.z * noseGeoP.dz + noseGeoP.rz * 0.02));   // 鼻翼貼臉不凸成球
 
   /* ---- 耳朵 ---- */
   const earScale = 0.62 + clamp(d.earSize, 0, 100) / 100 * 0.85;
@@ -1300,18 +1332,19 @@ function buildBody(m, cover) {
   }
 
   /* ---- 頸 + 斜方肌：頭-頸-肩一條中心線，肩線平滑下斜 ---- */
-  g.add(mesh(new THREE.CylinderGeometry(0.160, 0.202, 0.46, 28), skin,
-    0, m.neckBaseY + 0.10, 0.008));
-  const trap = ellipsoid(skin, m.shoulderX * 0.74, 0.125, 0.27, 0, m.shoulderY + 0.03, -0.05);
+  /* V3.8 拉出頸長、斜方肌收窄下移：肩不再一路黏到脖子，鎖骨區留白 */
+  g.add(mesh(new THREE.CylinderGeometry(0.143, 0.186, 0.60, 28), skin,
+    0, m.neckBaseY + 0.15, 0.008));
+  const trap = ellipsoid(skin, m.shoulderX * 0.57, 0.088, 0.235, 0, m.shoulderY - 0.015, -0.065);
   g.add(trap);
   // 肩頸過渡由斜方肌 + 軀幹殼肩斜 + 肩根一體管形成（不加橢球墊片）
   // 肩頸過渡由軀幹殼肩斜 + 斜方肌 + 三角肌形成（不再加斜坡橢球，會形成墊片）
 
   /* ---- 軀幹：與衣物共用的有機殼（offset 0）+ 胸/骨盆量體 ---- */
-  g.add(torsoShell(m, skin, m.hipY - 0.78, m.neckBaseY + 0.15, 0,
+  g.add(torsoShell(m, skin, m.hipY - 0.52, m.neckBaseY + 0.15, 0,   // V3.8 殼底上提，兩腿之間不再垂一塊膚色三角
     { steps: 52, seg: 72, slopeScale: 1, dip: 0.15, crotchRecess: 0.10 }));
   // 胸型由軀幹殼雙胸丘形成（不用橢球，會從內衣殼側邊穿出）
-  g.add(ellipsoid(skin, m.hipR * 0.88, 0.32, m.hipR * 0.64, 0, m.hipY - 0.14, -0.045));  // 骨盆
+  g.add(ellipsoid(skin, m.hipR * 0.82, 0.185, m.hipR * 0.55, 0, m.hipY + 0.005, -0.038));  // 骨盆（V3.8 收回曲線內，臀下不再鼓一包）
   // 臀形由軀幹殼剖面 + 雙臀丘位移形成（不加臀丘橢球，會穿出內褲成膚色塊）
   g.add(ellipsoid(skin, m.waistR * 0.90, 0.30, m.waistR * 0.70, 0, m.waistY + 0.02, -0.005)); // 腰腹連接
 
@@ -1328,14 +1361,14 @@ function buildBody(m, cover) {
        與胸側之間留縫，看起來像斷肢；現在頸→斜方肌→肩頭→上臂連續，
        腋下在肩頭下方自然收合，手臂下段仍與軀幹留間隙。 */
     const yokePts = [
-      V3(s * 0.10, m.shoulderY + 0.13, 0.0),
-      V3(s * 0.32, m.shoulderY + 0.10, 0.005),
-      V3(s * 0.52, m.shoulderY + 0.015, sh.z),
+      V3(s * 0.10, m.shoulderY + 0.055, 0.0),
+      V3(s * 0.32, m.shoulderY + 0.040, 0.005),
+      V3(s * 0.52, m.shoulderY - 0.015, sh.z),
       V3(sh.x - s * 0.015, sh.y - 0.10, sh.z),
       upperMid, el, foreMid, wr,
     ];
     g.add(taperedTube(skin, yokePts,
-      t => profileAt([[0, 0.145], [0.10, 0.175], [0.20, 0.198], [0.30, 0.178],
+      t => profileAt([[0, 0.128], [0.10, 0.158], [0.20, 0.186], [0.30, 0.172],
         [0.42, u * 1.02], [0.55, u * 0.88], [0.62, u * 0.80],
         [0.70, f * 1.09], [0.86, f * 0.89], [1, f * 0.67]], t),
       { segs: 64, radial: 30, capStart: false, zScale: 1.10 }));
@@ -1343,28 +1376,49 @@ function buildBody(m, cover) {
     const handDir = wr.clone().sub(el).normalize();
     const side = V3(-handDir.y, handDir.x, 0).normalize();
     if (side.x * s < 0) side.negate();
-    const palmC = wr.clone().addScaledVector(handDir, 0.135);
-    const palm = ellipsoid(skin, 0.089, 0.156, 0.054, palmC.x, palmC.y, palmC.z + 0.008);
+    /* V3.8 手掌精細化：掌形+魚際+指節隆起，五指分開三段微彎+指甲，拇指兩段 */
+    const palmC = wr.clone().addScaledVector(handDir, 0.138);
+    const palm = ellipsoid(skin, 0.092, 0.158, 0.056, palmC.x, palmC.y, palmC.z + 0.008);
     palm.quaternion.setFromUnitVectors(V3(0, 1, 0), handDir.clone().negate());
     g.add(palm);
-    const fingerBase = wr.clone().addScaledVector(handDir, 0.252);
-    const fingerLens = [0.160, 0.186, 0.174, 0.132];
+    const thenar = wr.clone().addScaledVector(handDir, 0.115)
+      .addScaledVector(side, -s * 0.052); thenar.z += 0.026;
+    const thenarM = ellipsoid(skin, 0.052, 0.098, 0.050, thenar.x, thenar.y, thenar.z);
+    thenarM.quaternion.setFromUnitVectors(V3(0, 1, 0), handDir.clone().negate());
+    g.add(thenarM);   // 拇指魚際肌
+    const nailMat = solidMat('#f6d9d4', 0.42);
+    const fingerBase = wr.clone().addScaledVector(handDir, 0.258);
+    const fingerLens = [0.168, 0.196, 0.182, 0.138];   // 食/中/無名/小指
     for (let i = 0; i < 4; i++) {
-      const off = (i - 1.5) * 0.038;
+      const off = (i - 1.5) * 0.0435;
       const a = fingerBase.clone().addScaledVector(side, off);
+      const knuckle = ellipsoid(skin, 0.027, 0.030, 0.028, a.x, a.y, a.z + 0.006);
+      g.add(knuckle);   // 指節隆起
+      const mid = a.clone().addScaledVector(handDir, fingerLens[i] * 0.52)
+        .addScaledVector(side, off * 0.10); mid.z += 0.014;   // 微彎（向掌心）
       const b = a.clone().addScaledVector(handDir, fingerLens[i])
-        .addScaledVector(side, off * 0.14);
-      b.z += 0.010;
-      g.add(taperedTube(skin, [a, b],
-        t => profileAt([[0, 0.0215], [0.7, 0.019], [1, 0.0105]], t),
-        { segs: 10, radial: 10, capStart: false }));
+        .addScaledVector(side, off * 0.20); b.z += 0.034;
+      g.add(taperedTube(skin, [a, mid, b],
+        t => profileAt([[0, 0.0245], [0.45, 0.0215], [0.75, 0.0185], [1, 0.0115]], t),
+        { segs: 16, radial: 12, capStart: false }));
+      const nail = ellipsoid(nailMat, 0.0155, 0.021, 0.008,
+        b.x - handDir.x * 0.018, b.y - handDir.y * 0.018, b.z + 0.013);
+      nail.quaternion.setFromUnitVectors(V3(0, 1, 0), handDir.clone().negate());
+      g.add(nail);
     }
-    const thumbA = wr.clone().addScaledVector(handDir, 0.105)
-      .addScaledVector(side, -s * 0.058); thumbA.z += 0.034;
-    const thumbB = thumbA.clone().addScaledVector(handDir, 0.132)
-      .addScaledVector(side, -s * 0.034); thumbB.z += 0.028;
-    g.add(taperedTube(skin, [thumbA, thumbB],
-      t => profileAt([[0, 0.0275], [1, 0.014]], t), { segs: 10, radial: 10, capStart: false }));
+    const thumbA = wr.clone().addScaledVector(handDir, 0.100)
+      .addScaledVector(side, -s * 0.066); thumbA.z += 0.038;
+    const thumbMid = thumbA.clone().addScaledVector(handDir, 0.082)
+      .addScaledVector(side, -s * 0.030); thumbMid.z += 0.030;
+    const thumbB = thumbMid.clone().addScaledVector(handDir, 0.078)
+      .addScaledVector(side, -s * 0.006); thumbB.z += 0.026;
+    g.add(taperedTube(skin, [thumbA, thumbMid, thumbB],
+      t => profileAt([[0, 0.030], [0.55, 0.025], [1, 0.015]], t),
+      { segs: 14, radial: 12, capStart: false }));
+    const thumbNail = ellipsoid(nailMat, 0.017, 0.023, 0.008,
+      thumbB.x - handDir.x * 0.016, thumbB.y - handDir.y * 0.016, thumbB.z + 0.014);
+    thumbNail.quaternion.setFromUnitVectors(V3(0, 1, 0), handDir.clone().negate());
+    g.add(thumbNail);
   }
 
   /* ---- 腿：一體變徑管（大腿→膝→小腿肚→踝）+ 腳 ---- */
@@ -1386,22 +1440,29 @@ function buildBody(m, cover) {
       for (let i = 0; i < pos.count; i++) {
         let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
         const front = clamp((z - 0.12) / 0.88, 0, 1);
-        x *= 1 - 0.30 * front * front;                        // 腳趾端收窄
+        const heelK = clamp((-z - 0.15) / 0.85, 0, 1);
+        x *= (1 - 0.26 * front * front) * (1 - 0.30 * heelK * heelK);   // 趾端與腳跟收窄、足弓內收
         if (y < -0.52) y = -0.52 + (y + 0.52) * 0.30;         // 腳底壓平
-        if (y > 0) y *= 1 - 0.34 * front;                     // 腳背向趾端漸低
+        if (y > 0) y *= 1 - 0.36 * front;                     // 腳背向趾端漸低
         pos.setXYZ(i, x, y, z);
       }
       footGeo.computeVertexNormals();
     }
-    const foot = mesh(footGeo, skin, ank.x, 0.104, 0.155);
-    foot.scale.set(0.131, 0.120, 0.430);
+    const foot = mesh(footGeo, skin, ank.x, 0.104, 0.172);
+    foot.scale.set(0.133, 0.122, 0.462);   // 腳長含趾約身高 13.5%
     g.add(foot);
-    g.add(ellipsoid(skin, 0.106, 0.108, 0.122, ank.x, 0.112, -0.165));   // 腳跟
-    for (let i = 0; i < 4; i++) {
-      const inner = s > 0 ? i : 3 - i;
-      const tr = 0.0305 - inner * 0.0042;
-      g.add(ellipsoid(skin, tr, tr * 0.78, tr * 1.65,
-        ank.x + (i - 1.5) * 0.053, 0.056, 0.548 - inner * 0.020));
+    g.add(ellipsoid(skin, 0.098, 0.110, 0.118, ank.x, 0.112, -0.188));   // 腳跟
+    g.add(ellipsoid(skin, 0.104, 0.082, 0.190, ank.x, 0.150, 0.075));    // 腳背/足弓上隆
+    /* V3.8 五趾分開：大拇趾最大靠內側，依序漸小後退，附趾甲 */
+    const toeNailMat = solidMat('#f6d9d4', 0.42);
+    for (let i = 0; i < 5; i++) {
+      const inner = s > 0 ? i : 4 - i;   // 0=大拇趾（內側）
+      const tr = [0.041, 0.032, 0.029, 0.026, 0.022][inner];
+      const tx = ank.x + (i - 2) * 0.0525;
+      const tz = 0.618 - inner * 0.026;
+      g.add(ellipsoid(skin, tr, tr * 0.80, tr * 1.72, tx, 0.058, tz));
+      g.add(ellipsoid(toeNailMat, tr * 0.62, 0.009, tr * 0.85,
+        tx, 0.058 + tr * 0.72, tz + tr * 0.85));
     }
   }
 
@@ -1461,16 +1522,16 @@ function buildUnderwear(m, mat, trim, off, cover) {
   g.add(b);
   }
   if (!cv.showPanty) return g;
-  const briefY0 = m.hipY - 0.41;
+  const briefY0 = m.hipY - 0.345;   // V3.8 褲口上提沿臀腿弧線，臀下不鼓包
   const poff = Math.min(off, 0.012) * 0.55;   // V3.7 薄布面貼身，不再是外加殼
   g.add(torsoShell(m, mat, briefY0, m.hipY + 0.15, poff,
-    { bustMound: 0, buttMound: 1.0, hemRaise: 0.21, hemBack: 0.16,
+    { bustMound: 0, buttMound: 0.80, hemRaise: 0.17, hemBack: 0.13,
       crotchRecess: 0.10, pantyShape: true, steps: 34, seg: 80 }));
   g.add(bodyBand(trim, m.hipY + 0.152, m.radiusAt(m.hipY + 0.15) + poff - 0.006, 0.0085, 0.81, null, -0.045));
   const hemPts = [];
   for (let i = 0; i < 56; i++) {
     const phi = i / 56 * Math.PI * 2, sin = Math.sin(phi), cos = Math.cos(phi);
-    const y = briefY0 + 0.21 * (Math.pow(Math.abs(sin), 2.2) + 0.16 * Math.pow(Math.max(0, -cos), 2));
+    const y = briefY0 + 0.17 * (Math.pow(Math.abs(sin), 2.2) + 0.13 * Math.pow(Math.max(0, -cos), 2));
     const r = m.radiusAt(y) + poff;
     const pk = clamp((m.hipY + 0.02 - y) / 0.52, 0, 1);
     const xw = 1 - pk * pk * (0.08 * Math.pow(Math.max(0, cos), 1.6) + 0.04 * Math.pow(Math.max(0, -cos), 1.6));
@@ -1899,8 +1960,8 @@ function buildSleeve(m, mat, s, frac, off, cuffMat, opts) {
     * lerp(o.startScale == null ? 0.52 : o.startScale, 1, clamp(t / 0.34, 0, 1));
   // 袖管由軀幹內側長出（落肩一體成形），不再用獨立袖山橢球（白斑/接縫來源）。
   // V3.5 肩部：內段中心線貼肩線包住三角肌（不露膚），半徑漸長使袖頂不凸成肩章翻片。
-  const ctrl = [V3(sh.x - s * 0.34, sh.y + (o.wide ? 0.08 : 0.012), sh.z),
-    V3(sh.x - s * 0.16, sh.y + (o.wide ? 0.04 : 0.018), sh.z + 0.008)];
+  const ctrl = [V3(sh.x - s * 0.34, sh.y + (o.wide ? 0.11 : 0.085), sh.z),
+    V3(sh.x - s * 0.16, sh.y + (o.wide ? 0.075 : 0.060), sh.z + 0.008)];   // V3.8 袖山貼肩線到肩膀點，不空一格
   {
     let total = 0; const lens = [];
     for (let i = 0; i < pts.length - 1; i++) { const l = pts[i].distanceTo(pts[i + 1]); lens.push(l); total += l; }
@@ -1922,8 +1983,8 @@ function buildSleeve(m, mat, s, frac, off, cuffMat, opts) {
       shadeStrength: 0.06 }));   // 袖管側面頂點陰影減弱，袖色與衣身一致不整體變深
   if (frac > 0.2) {
     // 肩部橋接：同布料橢球連衣身肩線與袖管，包住三角肌不露膚，輪廓平滑落肩
-    const bridge = ellipsoid(mat, (o.wide ? 0.27 : 0.24) * (o.bridgeScale || 1), (o.wide ? 0.16 : 0.15) * (o.bridgeScale || 1), 0.20 * (o.bridgeScale || 1),
-      sh.x - s * (o.wide ? 0.12 : 0.10), sh.y + (o.wide ? 0.07 : 0.055), sh.z);
+    const bridge = ellipsoid(mat, (o.wide ? 0.28 : 0.265) * (o.bridgeScale || 1), (o.wide ? 0.185 : 0.180) * (o.bridgeScale || 1), 0.215 * (o.bridgeScale || 1),
+      sh.x - s * (o.wide ? 0.13 : 0.12), sh.y + (o.wide ? 0.095 : 0.085), sh.z);   // V3.8 肩橋包到肩膀點
     bridge.rotation.z = -s * 0.16;
     g.add(bridge);
   }
@@ -1985,11 +2046,11 @@ function buildTop(m, item, helpers, kind, cover) {
     const off = LAYER.top + 0.096;
     g.add(torsoShell(m, mat, hemY, topY, off,
       { flare: 0.026, dip, bustMound: 0.18, buttMound: 1.32, backBoost: 0.075, folds: [13, 0.024],
-        slopeScale: 0.36, steps: 44,
+        slopeScale: 0.36, slopeDrop: 0.115, steps: 44,
         rScale: t => 1 + 0.09 * Math.pow(clamp((t - 0.70) / 0.30, 0, 1), 1.6) }));  // 肩部加寬包住三角肌
     g.add(torsoShell(m, rib, hemY - 0.03, hemY + 0.27, off + 0.005,
       { bustMound: 0.08, buttMound: 1.32, backBoost: 0.075, folds: [26, 0.006], steps: 14 }));   // 羅紋下襬
-    g.add(necklineTrim(m, rib, topY, off, dip, 0.044, 0.42));  // 羅紋圓領
+    g.add(necklineTrim(m, rib, topY, off, dip, 0.044, 0.43));  // 羅紋圓領
     for (const s of [-1, 1]) {
       g.add(buildSleeve(m, sleeveMat, s, 0.985, off, rib, { wide: true, bridgeScale: cover && cover.hasOuter ? 0.80 : 1 }));
     }
@@ -2004,25 +2065,27 @@ function buildTop(m, item, helpers, kind, cover) {
     : uploaded ? m.hipY - 0.18
     : isKnit ? m.hipY - 0.10
     : m.waistY - 0.24;
-  const topY = (uploaded && !(cover && cover.hasOuter)) ? m.neckBaseY + 0.12 : m.neckBaseY - 0.02;
-  const dip = uploaded ? 0.10 : isKnit ? 0.12 : 0.24;   // 上傳毛衣圓領包頸根
+  /* V3.8 衣身包到肩膀點：領口貼頸根、肩斜下掉減半、肩部加寬，
+     不再像一字領掛在胸前空一格（露肩設計名稱明寫才例外，見袖長判斷） */
+  const offShoulder = /露肩|一字領|off.?shoulder/i.test(name);
+  const topY = offShoulder ? m.neckBaseY - 0.10
+    : (cover && cover.hasOuter) ? m.neckBaseY + 0.02 : m.neckBaseY + 0.11;
+  const dip = offShoulder ? 0.30 : uploaded ? 0.10 : isKnit ? 0.11 : 0.15;
   const off = LAYER.top + (uploaded ? 0.070 : 0.065);   // V3.7 圖層規則：上裝下襬在正/側/背都蓋住下裝腰頭（臀丘同步加大，背面不被褲殼反壓）
   g.add(torsoShell(m, mat, hemY, topY, off,
     { flare: uploaded ? 0.042 : 0.016, dip, steps: 40, seg: 80,
       bustMound: uploaded ? 0.45 : 1, buttMound: 1.32, backBoost: uploaded ? 0.075 : 0,
-      slopeScale: uploaded ? 0.50 : 1,
-      rScale: uploaded
-        ? t => 1 + 0.12 * Math.pow(clamp((t - 0.72) / 0.28, 0, 1), 1.5)
-        : undefined }));
+      slopeScale: 1, slopeDrop: offShoulder ? 0.27 : 0.125,
+      rScale: t => 1 + (uploaded ? 0.12 : 0.15) * Math.pow(clamp((t - 0.70) / 0.30, 0, 1), 1.5) }));
   if (uploaded || isKnit) {
     // 羅紋下襬 + 羅紋圓領（原圖毛衣的領口/袖口/下襬特徵）
     g.add(torsoShell(m, rib, hemY - 0.02, hemY + 0.26, off + 0.005,
       { bustMound: 0.05, buttMound: 1.32, backBoost: 0.05, folds: [26, 0.006], steps: 14, seg: 80 }));
-    g.add(necklineTrim(m, rib, topY, off, dip, 0.046, uploaded ? 0.50 : 1));
+    g.add(necklineTrim(m, rib, topY, off, dip, 0.046, offShoulder ? 1 : 0.46));
   } else {
     g.add(garmentSeams(m, trim, hemY + 0.04, m.bustY + 0.18, off));
     g.add(bodyBand(trim, hemY + 0.02, m.radiusAt(hemY) + off + 0.002, 0.016, zOf(m)));
-    g.add(necklineTrim(m, trim, topY, off, dip, 0.021));
+    g.add(necklineTrim(m, trim, topY, off, dip, 0.021, offShoulder ? 1 : 0.46));
   }
   const frac = sleeveLength(item, kind);
   for (const s of [-1, 1])
@@ -2042,8 +2105,10 @@ function buildOuter(m, item, helpers, kind) {
   const trim = solidMat(shade(base, -38), 0.85);
   const hemY = /短/.test(item.name || '') ? m.hipY - 0.15 : 2.48 + m.legShift * 0.4;
   const gap = 1.56;   // 正面開襟角度（phi=0 為 +Z）
-  g.add(torsoShell(m, mat, hemY, m.neckBaseY - 0.01, LAYER.outer + 0.028,
-    { phiStart: gap / 2, phiLength: Math.PI * 2 - gap, flare: 0.24, flareX: 0.18, flareZ: 0.22, seg: 72, steps: 40 }));
+  g.add(torsoShell(m, mat, hemY, m.neckBaseY + 0.07, LAYER.outer + 0.028,
+    { phiStart: gap / 2, phiLength: Math.PI * 2 - gap, flare: 0.24, flareX: 0.18, flareZ: 0.22,
+      slopeDrop: 0.11, seg: 72, steps: 40,
+      rScale: t => 1 + 0.10 * Math.pow(clamp((t - 0.72) / 0.28, 0, 1), 1.5) }));   // V3.8 外套肩線包到肩膀點
   for (const s of [-1, 1]) g.add(buildSleeve(m, sleeveMat, s, 0.985, LAYER.outer, trim, { radiusScale: 1.22, bridgeScale: 1.30 }));   // 外套袖管/肩橋包住內層袖
   // 開襟邊（翻領感）：沿剖面的兩條管
   for (const s of [-1, 1]) {
@@ -2064,7 +2129,7 @@ function buildOuter(m, item, helpers, kind) {
     g.add(lapel);
   }
   // 領口環（後半）+ 腰帶 + 鈕扣
-  const collar = bodyBand(trim, m.neckBaseY - 0.04, 0.295, 0.032, 0.88);
+  const collar = bodyBand(trim, m.neckBaseY + 0.02, 0.285, 0.034, 0.88);
   g.add(collar);
   g.add(bodyBand(trim, m.waistY - 0.05, m.waistR + LAYER.outer + 0.004, 0.024, zOf(m)));
   const buckle = mesh(new THREE.TorusGeometry(0.085, 0.022, 8, 4), solidMat('#e8cf9a', 0.35),
@@ -2089,13 +2154,15 @@ function buildDress(m, item, helpers, kind, cover) {
   const hemY = long ? 1.12 : (kind === 'dress2' ? 2.26 : 2.52) + m.legShift * 0.5;
   /* 種子洋裝維持吊帶設計；上傳洋裝無袖型資訊時預設有袖、領口包覆，
      不露胸衣肩帶（遮蔽規則也會藏起胸衣）。名字明寫吊帶/無袖才露肩。 */
-  const strappy = /吊帶|無袖|背心/.test(name) || (!uploaded && !/長袖|短袖|泡泡袖|袖/.test(name));
-  const bodiceTop = strappy ? m.bustY + 0.34 : m.neckBaseY - 0.02;
-  const dip = strappy ? 0.22 : 0.18;
+  const strappy = /吊帶|無袖|背心|露肩/.test(name);   // V3.8 只有明寫吊帶/露肩才露肩，種子洋裝也包肩
+  const bodiceTop = strappy ? m.bustY + 0.34 : m.neckBaseY + 0.09;
+  const dip = strappy ? 0.22 : 0.14;
   g.add(torsoShell(m, mat, m.waistY - 0.14, bodiceTop, LAYER.top + 0.012,
-    { dip, steps: 34, seg: 80, slopeScale: strappy ? 1 : 0.6 }));
+    { dip, steps: 34, seg: 80, slopeScale: 1, slopeDrop: strappy ? 0.27 : 0.125,
+      rScale: strappy ? undefined
+        : t => 1 + 0.14 * Math.pow(clamp((t - 0.66) / 0.34, 0, 1), 1.5) }));
   if (!uploaded) g.add(garmentSeams(m, trim, m.waistY, m.bustY + 0.10, LAYER.top + 0.012));
-  g.add(necklineTrim(m, trim, bodiceTop, LAYER.top + 0.012, dip, 0.028, strappy ? 1 : 0.6));
+  g.add(necklineTrim(m, trim, bodiceTop, LAYER.top + 0.012, dip, 0.028, strappy ? 1 : 0.46));
   if (strappy) {
     for (const s of [-1, 1]) {   // 吊帶：前胸領口 → 肩頂 → 後背
       const sx = 0.275, sz = 0.415;
@@ -2104,14 +2171,14 @@ function buildDress(m, item, helpers, kind, cover) {
       g.add(capsuleBetween(trim, shTop, V3(s * sx, bodiceTop - 0.02, -sz + 0.02), 0.038));
     }
   } else {
-    const frac = /長袖/.test(name) || uploaded ? 0.985 : 0.42;
+    const frac = /長袖/.test(name) || uploaded ? 0.985 : 0.46;   // 種子洋裝短袖包肩頭
     for (const s of [-1, 1]) g.add(buildSleeve(m, sleeveMat, s, frac, LAYER.top + 0.012, trim));
   }
   // 裙身：褶皺外擴 lathe + 跟隨褶皺的裙襬滾邊；腰部與上身重疊不露腰/內褲
   /* V3.6 穿外套時裙身收窄貼身（真實穿搭裙子在外套內被壓住），
      裙襬只從外套下緣下方露出，不從外套布面穿出色塊。 */
   const underOuter = !!(cover && cover.hasOuter);
-  const hemR = (long ? 0.92 : 0.86) * (underOuter ? 0.82 : 1);
+  const hemR = (long ? 0.92 : 0.86) * (underOuter ? 0.74 : 1);   // V3.8 外套內再收，避免裙襬碎片穿出
   const skirtZ = underOuter ? 0.80 : 0.87;
   const foldAmp = underOuter ? 0.026 : 0.042;
   g.add(skirtShell(skirtMat, m.waistY + 0.06, hemY, m.waistR + LAYER.top + 0.035, hemR, 12, foldAmp, skirtZ, 0.60));
@@ -2181,9 +2248,9 @@ function buildBottom(m, item, helpers, kind, cover) {
       crotchRecess: 0.17, shadeStrength: 0.18, steps: 40, seg: 80,
       rScale: t => 0.995 + 0.01 * t }));
   // 骨盆量體：包住身體骨盆（襠部內收後不露膚），與臀殼/褲管同一材質連續曲面
-  g.add(ellipsoid(mat, m.hipR * 0.98, 0.42, m.hipR * 0.74, 0, m.hipY - 0.22, -0.06));
+  g.add(ellipsoid(mat, m.hipR * 0.94, 0.335, m.hipR * 0.66, 0, m.hipY - 0.15, -0.055));   // V3.8 收小，臀下不多一包
   // 襠片：封住兩褲管之間的空隙，內收在褲管前後緣之內，只補空隙不形成色塊
-  const gusset = ellipsoid(legMat, 0.36, 0.46, 0.34, 0, m.hipY - 0.62, -0.06);
+  const gusset = ellipsoid(legMat, 0.33, 0.33, 0.30, 0, m.hipY - 0.50, -0.055);   // V3.8 只補空隙不下垂成尿布包
   g.add(gusset);
   if (kind === 'jeans' || uploaded) {
     // 正面褲襠縫線（拉鍊區）：沿臀殼正面中央由腰頭垂到襠底
@@ -2366,21 +2433,38 @@ function buildShoes(m, item, helpers, kind) {
       rim.rotation.x = Math.PI / 2;
       g.add(rim);
       const footZ = 0.165;
-      const sockFoot = ellipsoid(sockMat, 0.135, 0.108, 0.442, fx, 0.102, footZ + 0.01);
+      const sockFoot = ellipsoid(sockMat, 0.138, 0.110, 0.470, fx, 0.102, footZ + 0.02);
       g.add(sockFoot);
-      const sole = ellipsoid(soleMat2, 0.139, 0.036, 0.452, fx, 0.032, footZ);
+      const sole = ellipsoid(soleMat2, 0.142, 0.036, 0.480, fx, 0.032, footZ + 0.01);
       g.add(sole);
       const strap = ellipsoid(sockMat, 0.137, 0.080, 0.190, fx, 0.112, footZ + 0.22);
       g.add(strap);   // 拖鞋鞋面
     }
     return g;
   }
-  const mat = fabricMat(item, helpers, { roughness: 0.55, repeatX: 1, repeatY: 1, doubleSide: true });
+  /* V3.8 上傳鞋靴卡通化：依名稱判斷鞋型（無法判斷預設運動鞋包覆款），
+     顏色取自照片分析主色（黑鞋面→淺色厚鞋底），尺寸完整包住腳掌。
+     觸發布料分析取得 _fabricBase；既有已上傳鞋自動套用不需重傳。 */
+  const uploaded = isUploaded(item, kind);
+  if (uploaded) fabricTexture(item, helpers);
   const base = effectiveBase(item, helpers);
-  const soleMat = solidMat(shade(base, -52), 0.6);
   const name = item.name || '';
-  const heels = kind === 'heels' || /高跟/.test(name);
-  const boots = /靴/.test(name);
+  const shoeType = kind === 'heels' || /高跟/.test(name) ? 'heels'
+    : /靴/.test(name) ? 'boots'
+    : /涼鞋|拖鞋|slipper|sandal/i.test(name) ? 'sandals'
+    : /皮鞋|樂福|loafer|oxford/i.test(name) ? 'loafers'
+    : 'sneakers';   // 運動/跑/球鞋/上傳未知 → 運動鞋
+  const mat = uploaded
+    ? solidMat(base, 0.62, true)
+    : fabricMat(item, helpers, { roughness: 0.55, repeatX: 1, repeatY: 1, doubleSide: true });
+  const baseLum = (() => { const [r, g2, b] = hexRgb(base); return (r + g2 + b) / 3; })();
+  const soleMat = solidMat(shoeType === 'sneakers'
+    ? (baseLum < 110 ? '#eef1f4' : shade(base, -70))   // 黑運動鞋→白鞋底邊
+    : shade(base, -52), 0.6);
+  const accentMat = solidMat(shoeType === 'sneakers'
+    ? (baseLum < 110 ? '#f4f6f8' : shade(base, 46)) : shade(base, 34), 0.6);
+  const heels = shoeType === 'heels';
+  const boots = shoeType === 'boots';
   for (const s of [-1, 1]) {
     const fx = s * m.leg.ankle.x;
     const shoe = new THREE.Group();
@@ -2414,42 +2498,76 @@ function buildShoes(m, item, helpers, kind) {
       return ms;
     };
     if (heels) {
-      // 鞋面輪廓：尖頭低、鞋口在腳踝、後跟包覆
-      shoe.add(shoeProfile([[0.55, 0.045], [0.52, 0.11], [0.34, 0.155], [0.12, 0.30],
-        [-0.02, 0.40], [-0.15, 0.42], [-0.20, 0.30], [-0.19, 0.16], [-0.05, 0.10],
-        [0.18, 0.045], [0.42, 0.035]], 0.215, mat));
-      // 細高跟（後傾）+ 鞋底
-      const heel = mesh(new THREE.CylinderGeometry(0.026, 0.038, 0.30, 12), soleMat, 0, 0.15, -0.135);
+      shoe.add(shoeProfile([[0.64, 0.045], [0.60, 0.11], [0.40, 0.155], [0.14, 0.30],
+        [-0.02, 0.40], [-0.17, 0.42], [-0.23, 0.30], [-0.22, 0.16], [-0.05, 0.10],
+        [0.20, 0.045], [0.48, 0.035]], 0.225, mat));
+      const heel = mesh(new THREE.CylinderGeometry(0.026, 0.038, 0.30, 12), soleMat, 0, 0.15, -0.155);
       heel.rotation.x = 0.10;
       shoe.add(heel);
-      shoe.add(shoeProfile([[0.50, 0.012], [0.30, 0.02], [0.05, 0.075], [-0.14, 0.13],
-        [-0.165, 0.09], [-0.05, 0.035], [0.20, 0.0], [0.44, 0.0]], 0.19, soleMat));
-      {
-        const strap = mesh(new THREE.TorusGeometry(0.108, 0.022, 8, 24), mat, 0, m.ankleY + 0.05, 0.0);
-        strap.rotation.x = Math.PI / 2 - 0.22;
+      shoe.add(shoeProfile([[0.58, 0.012], [0.34, 0.02], [0.05, 0.075], [-0.16, 0.13],
+        [-0.19, 0.09], [-0.05, 0.035], [0.22, 0.0], [0.50, 0.0]], 0.20, soleMat));
+      const strap = mesh(new THREE.TorusGeometry(0.108, 0.022, 8, 24), mat, 0, m.ankleY + 0.05, 0.0);
+      strap.rotation.x = Math.PI / 2 - 0.22;
+      shoe.add(strap);
+      const b = bow(solidMat(shade(base, 34), 0.65), 0.48);
+      b.position.set(0, 0.17, 0.54); b.rotation.x = -0.35;
+      shoe.add(b);
+    } else if (shoeType === 'sandals') {
+      shoe.add(shoeProfile([[0.67, 0.0], [0.67, 0.055], [0.2, 0.06], [-0.26, 0.055],
+        [-0.26, 0.0]], 0.26, soleMat));
+      for (const [zy, zz] of [[0.16, 0.42], [0.20, 0.16]]) {
+        const strap = mesh(new THREE.TorusGeometry(0.125, 0.030, 8, 24), mat, 0, zy, zz);
+        strap.rotation.x = Math.PI / 2 - 0.45;
+        strap.scale.set(1, 1, 0.72);
         shoe.add(strap);
       }
     } else {
-      shoe.add(shoeProfile([[0.57, 0.05], [0.54, 0.12], [0.36, 0.165], [0.14, 0.205],
-        [-0.04, 0.25], [-0.17, 0.245], [-0.22, 0.14], [-0.21, 0.05], [0.0, 0.035],
-        [0.38, 0.035]], 0.23, mat));
-      shoe.add(shoeProfile([[0.58, 0.0], [0.58, 0.045], [0.2, 0.05], [-0.22, 0.045],
-        [-0.22, 0.0]], 0.24, soleMat));
-      if (/涼鞋/.test(name)) {
-        const strap = mesh(new THREE.TorusGeometry(0.11, 0.022, 8, 24), mat, 0, 0.17, 0.20);
-        strap.rotation.x = Math.PI / 2 - 0.5;
-        shoe.add(strap);
+      /* 運動鞋/樂福：包覆鞋面+鞋舌+厚鞋底+後跟，完整包住腳掌（鞋長≈腳長+餘裕） */
+      const collarH = shoeType === 'sneakers' ? 0.335 : 0.27;
+      shoe.add(shoeProfile([[0.68, 0.075], [0.655, 0.155], [0.46, 0.205], [0.24, 0.265],
+        [0.06, collarH], [-0.10, collarH + 0.015], [-0.215, 0.30], [-0.265, 0.16],
+        [-0.255, 0.075], [0.0, 0.06], [0.44, 0.06]], 0.275, mat));
+      // 厚鞋底（淺色邊條，運動鞋特徵）
+      shoe.add(shoeProfile([[0.695, 0.0], [0.69, 0.108], [0.3, 0.118], [-0.26, 0.112],
+        [-0.275, 0.0]], 0.295, soleMat));
+      // 鞋頭包覆片 + 後跟片（同色系深淺，讀作拼接鞋面）
+      const toeCap = ellipsoid(solidMat(shade(base, baseLum < 110 ? 26 : -22), 0.6, true),
+        0.132, 0.085, 0.170, 0, 0.115, 0.52);
+      shoe.add(toeCap);
+      const heelCounter = ellipsoid(solidMat(shade(base, baseLum < 110 ? 20 : -18), 0.6, true),
+        0.128, 0.150, 0.085, 0, 0.20, -0.205);
+      shoe.add(heelCounter);
+      if (shoeType === 'sneakers') {
+        // 鞋舌
+        const tongue = ellipsoid(mat, 0.085, 0.150, 0.045, 0, 0.335, 0.055);
+        tongue.rotation.x = -0.42;
+        shoe.add(tongue);
+        // 鞋帶：四道交叉橫帶（淺色，與黑鞋面對比）
+        for (let i = 0; i < 4; i++) {
+          const t = i / 3, lz = lerp(0.30, 0.085, t), ly = lerp(0.235, 0.345, t);
+          shoe.add(capsuleBetween(accentMat, V3(-0.082, ly, lz), V3(0.082, ly + 0.012, lz - 0.045), 0.0165));
+          shoe.add(capsuleBetween(accentMat, V3(0.082, ly, lz), V3(-0.082, ly + 0.012, lz - 0.045), 0.0165));
+        }
+        // 側邊條紋
+        for (const sd of [-1, 1]) {
+          const stripe = capsuleBetween(accentMat,
+            V3(sd * 0.138, 0.115, -0.16), V3(sd * 0.140, 0.165, 0.34), 0.020);
+          shoe.add(stripe);
+        }
+        // 鞋領口環
+        const collar = mesh(new THREE.TorusGeometry(0.112, 0.026, 10, 26), mat, 0, 0.345, -0.015);
+        collar.rotation.x = Math.PI / 2 - 0.18;
+        shoe.add(collar);
+      } else {
+        // 樂福鞋橫帶
+        const strapBar = ellipsoid(accentMat, 0.140, 0.038, 0.075, 0, 0.255, 0.20);
+        shoe.add(strapBar);
       }
     }
-    const b = bow(solidMat(shade(base, 34), 0.65), 0.48);
-    b.position.set(0, heels ? 0.17 : 0.19, 0.47);
-    b.rotation.x = -0.35;
-    shoe.add(b);
     g.add(shoe);
   }
   return g;
 }
-
 function buildAccessory(m, item, helpers, kind, cover) {
   const g = new THREE.Group();
   const mat = fabricMat(item, helpers, { roughness: 0.6, repeatX: 1, repeatY: 1 });
