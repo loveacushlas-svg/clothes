@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>電子衣帽間 V3.8</title>
+<title>電子衣帽間 V3.9.1</title>
 <meta name="theme-color" content="#e86a92">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -224,7 +224,7 @@ button:disabled,input:disabled{cursor:not-allowed}
  <header>
   <div class="hrow">
    <button class="iconBtn" id="menuBtn" aria-label="選單">☰</button>
-   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.8</span></div></div>
+   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.9.1</span></div></div>
    <button class="iconBtn" id="dotsBtn" aria-label="更多">⋯</button>
   </div>
   <nav id="tabs"><div class="capsule">
@@ -317,7 +317,7 @@ button:disabled,input:disabled{cursor:not-allowed}
    <div id="customZoomHint">臉部特寫</div>
   </div>
   <div id="customPanel">
-    <div id="modelNotice">V3.8 改善：衣服肩線包到肩膀點不再空一格，頸肩比例與臀部曲線更自然（不再黏脖子、不再像包尿布）；鼻子 5 種各有可見差異，手掌五指分開、腳掌五趾與足弓更精細；上傳鞋子會依照片顏色與鞋型卡通化穿上（運動鞋有鞋帶與厚鞋底）。上傳衣物仍會萃取布料卡通化，表情、五官、髮型、髮色、膚色、耳朵、體型都可即時調整；脫下所有衣服會回到粉色內衣褲。</div>
+    <div id="modelNotice">V3.9.1 圖層冒出修復：背面肩頭與下襬交界不再冒出皮膚、斜方肌與肩根柔化、手腳比例收短加粗、高跟鞋跟杯成立。V3.9 身體解剖重塑：全身同一膚色材質、斜方肌與頸長重做、臀部改為雙瓣臀丘與臀溝、預設 C 罩杯胸型（體型頁可調胸圍）、手掌腳掌比例重做、衣服肩部連續曲面不再拼接、圖層交界全面稽核不再冒出色塊。上傳衣物仍會萃取布料卡通化，表情、五官、髮型、髮色、膚色、耳朵、體型都可即時調整；脫下所有衣服會回到粉色內衣褲。</div>
    <div class="ctabPage" data-page="preset" hidden>
     <div class="secTitle">名字</div>
     <label class="f">人偶名字</label><input type="text" id="dollName" maxlength="12">
@@ -375,7 +375,8 @@ button:disabled,input:disabled{cursor:not-allowed}
     <label class="f sliderLab">腰圍 <span id="vWaist"></span></label><input type="range" id="sWaist" min="75" max="135">
     <label class="f sliderLab">臀圍 <span id="vHip"></span></label><input type="range" id="sHip" min="80" max="135">
     <label class="f sliderLab">腿長比例 <span id="vLeg"></span></label><input type="range" id="sLeg" min="88" max="112">
-    <p class="note">身高、身形、肩寬、腰圍、臀圍、腿長都會即時塑形模型，衣服自動貼合、不需要拖曳。</p>
+    <label class="f sliderLab">胸圍 <span id="vBust"></span></label><input type="range" id="sBust" min="75" max="140">
+    <p class="note">身高、身形、肩寬、腰圍、臀圍、腿長、胸圍都會即時塑形模型，衣服自動貼合、不需要拖曳。</p>
    </div>
   </div>
  </div>
@@ -398,7 +399,7 @@ button:disabled,input:disabled{cursor:not-allowed}
 </div></div>
 
 <div class="sheet" id="menuSheet"><div class="sheetCard">
- <h3 style="margin:2px 0">電子衣帽間 V3.8</h3>
+ <h3 style="margin:2px 0">電子衣帽間 V3.9.1</h3>
  <p class="note">衣櫃與穿搭資料存在這台裝置的瀏覽器裡（IndexedDB），不會上傳。換手機或清瀏覽器前，請先匯出備份。</p>
  <button class="btn ghost" id="exportBtn">匯出備份 JSON</button>
  <label class="btn ghost" style="cursor:pointer">匯入備份<input type="file" id="importInput" accept="application/json" hidden></label>
@@ -421,7 +422,7 @@ const BROWS=["自然眉","平眉","彎月眉","英氣眉","細眉","無辜眉"];
 const NOSES=["小巧鼻","挺鼻","圓鼻","精緻鼻","淡淡鼻"];
 const BLUSH=["無","淡粉","蜜桃","玫瑰","曬傷妝","雀斑"];
 /* V3.3 預設 = 原型照片：紅棕及肩直髮+齊瀏海、圓框眼鏡、柔和鵝蛋臉、溫柔微笑、自然膚色 */
-const DEFAULT_DOLL={name:"小雪",hair:5,faceShape:"egg",hairColor:"#6e4230",expr:0,eye:2,iris:"#4a3220",brow:0,nose:0,lip:"#c97f8a",blush:1,skin:"#f3d3b8",skinGloss:35,elf:false,glasses:true,earSize:50,earPos:50,earRot:50,height:100,slim:100,shoulder:100,waist:100,hip:100,leg:100};
+const DEFAULT_DOLL={name:"小雪",hair:5,faceShape:"egg",hairColor:"#6e4230",expr:0,eye:2,iris:"#4a3220",brow:0,nose:0,lip:"#c97f8a",blush:1,skin:"#f3d3b8",skinGloss:35,elf:false,glasses:true,earSize:50,earPos:50,earRot:50,height:100,slim:100,shoulder:100,waist:100,hip:100,leg:100,bust:115};
 let doll=Object.assign({},DEFAULT_DOLL,JSON.parse(localStorage.getItem("wardrobeDoll")||"{}"));
 const normWorn=a=>(Array.isArray(a)?a:[]).map(w=>typeof w==="string"?w:w&&w.id).filter(Boolean);
 let items=[],outfits=[],calendar={},worn=normWorn(JSON.parse(localStorage.getItem("wardrobeWorn")||"[]"));
@@ -1363,7 +1364,7 @@ function faceShapeGroup(){
 function syncDollControls(){
  $("dollName").value=doll.name;
  $("sHeight").value=doll.height;$("sSlim").value=doll.slim;$("sShoulder").value=doll.shoulder;
- $("sWaist").value=doll.waist;$("sHip").value=doll.hip;$("sLeg").value=doll.leg;
+ $("sWaist").value=doll.waist;$("sHip").value=doll.hip;$("sLeg").value=doll.leg;$("sBust").value=doll.bust==null?115:doll.bust;
  $("sEarSize").value=doll.earSize;$("sEarPos").value=doll.earPos;$("sEarRot").value=doll.earRot;$("sGloss").value=doll.skinGloss;
  updateDollLabels();syncEarToggle();
  faceShapeGroup();chipGroup("hairChips",["原型直髮",...HAIRS],"hair",-1);chipGroup("exprChips",EXPRS,"expr");chipGroup("eyeChips",EYES,"eye");
@@ -1380,12 +1381,12 @@ $("dollName").addEventListener("input",e=>{doll.name=e.target.value;renderDoll()
 function updateDollLabels(){
  $("vHeight").textContent=Math.round(150+(doll.height-85)*1.3)+" cm";
  $("vSlim").textContent=doll.slim;$("vShoulder").textContent=doll.shoulder;
- $("vWaist").textContent=doll.waist;$("vHip").textContent=doll.hip;$("vLeg").textContent=doll.leg;
+ $("vWaist").textContent=doll.waist;$("vHip").textContent=doll.hip;$("vLeg").textContent=doll.leg;$("vBust").textContent=(doll.bust==null?115:doll.bust)+"（C 罩杯≈115）";
  $("vEarSize").textContent=doll.earSize;$("vEarPos").textContent=doll.earPos;$("vEarRot").textContent=doll.earRot;
  $("vGloss").textContent=doll.skinGloss;
  $("skinPalCur").style.background=doll.skin;
 }
-[["sHeight","height"],["sSlim","slim"],["sShoulder","shoulder"],["sWaist","waist"],["sHip","hip"],["sLeg","leg"],
+[["sHeight","height"],["sSlim","slim"],["sShoulder","shoulder"],["sWaist","waist"],["sHip","hip"],["sLeg","leg"],["sBust","bust"],
  ["sEarSize","earSize"],["sEarPos","earPos"],["sEarRot","earRot"],["sGloss","skinGloss"]].forEach(([id,key])=>{
  $(id).addEventListener("input",e=>{doll[key]=+e.target.value;updateDollLabels();renderDoll()});
 });
@@ -1569,9 +1570,15 @@ renderDrawerCats();
  if(!localStorage.getItem("wardrobeV37")){
   localStorage.setItem("wardrobeV37","1");
  }
- /* V3.8 遷移（只做一次）：肩線包覆＋頸肩/臀部比例＋鼻型/手腳/上傳鞋；資料全部保留 */
- if(!localStorage.getItem("wardrobeV38")){
-  localStorage.setItem("wardrobeV38","1");
+ /* V3.9 遷移（只做一次）：身體解剖重塑＋預設胸圍提升到 C（115，可再自行調小）；資料全部保留 */
+ if(!localStorage.getItem("wardrobeV39")){
+  if(doll.bust==null||doll.bust<115)doll.bust=115;
+  localStorage.setItem("wardrobeDoll",JSON.stringify(doll));
+  localStorage.setItem("wardrobeV39","1");
+ }
+ /* V3.9.1 遷移（只做一次）：圖層冒出/肩根/手腳/高跟鞋修復；資料全部保留 */
+ if(!localStorage.getItem("wardrobeV391")){
+  localStorage.setItem("wardrobeV391","1");
  }
  saveWorn();
  syncDollControls();renderDoll();renderWorn();renderDrawerGrid();renderWardrobe();renderOutfits();renderCal();
@@ -1615,6 +1622,6 @@ window.onDoll3DReady=function(ok){
  }
 };
 </script>
-<script type="module" src="doll3d.js?v=3.8"></script>
+<script type="module" src="doll3d.js?v=3.9.1"></script>
 </body>
 </html>
