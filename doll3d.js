@@ -1,5 +1,5 @@
 /* ============================================================================
-   doll3d.js — 電子衣帽間 3D 人偶（Three.js r160；V3.1 起載入使用者 GLB 模型 model.glb，
+   doll3d.js — 電子衣帽間 3D 人偶（Three.js r160；V3.2 新 GLB 模板 model.glb＋App 端客製化（面罩/髮型覆蓋/頂點變形/貼圖換色），
    載入前/失敗時使用程序化人偶；衣物殼依模型地標包覆烘焙服裝）
    ----------------------------------------------------------------------------
    公開 API（window.Doll3D，模組載入時自動 init 並呼叫 window.onDoll3DReady）：
@@ -61,8 +61,8 @@ function resolveHelpers(helpers) {
   };
 }
 
-const DEFAULT_DOLL = { name: '小雪', hair: 0, hairColor: '#e8e2d4', expr: 0, eye: 0, iris: '#7a5c3e',
-  brow: 0, nose: 0, lip: '#d98a9e', blush: 1, skin: '#f6ddcb', skinGloss: 50, elf: true,
+const DEFAULT_DOLL = { name: '小雪', hair: -1, hairColor: '#63362a', expr: 0, eye: 0, iris: '#7a5c3e',
+  brow: 0, nose: 0, lip: '#d98a9e', blush: 1, skin: '#e9bd97', skinGloss: 50, elf: false,
   earSize: 50, earPos: 50, earRot: 50, height: 100, slim: 100, shoulder: 100, waist: 100, hip: 100, leg: 100 };
 function normDoll(doll) { return Object.assign({}, DEFAULT_DOLL, doll || {}); }
 
@@ -131,38 +131,49 @@ function makeRadiusAt(keys) {
 
 /* ============================================================================
    modelMetrics — 使用者 GLB 模型（單一靜態網格、無骨架/表情、姿勢與服裝已烘焙：
-   棕髮眼鏡、寬鬆淺灰衛衣、寬版白褲；右手比 YA、左手胸前拿手機、手肘外張）。
+   紅棕長直髮＋眼鏡、白高領短袖內搭深藍吊帶上衣與短褲、裸腿白襪黑鞋；右手食指上舉、左手下垂）。
    模型縮放到身高 7.18、腳底 y=0 後的地標/半徑；衣物殼半徑必須大於烘焙衛衣/寬褲
    才不會穿模。身高/身形改由整個 group 縮放（見 buildModelGroup），故此處 slim=100，
    肩寬/腰圍/臀圍/腿長對靜態模型不支援，一律以 100 計算。
    ========================================================================== */
 export function modelMetrics(rawDoll) {
-  const m = bodyMetrics(Object.assign({}, rawDoll, { slim: 100, shoulder: 100, waist: 100, hip: 100, leg: 100 }));
+  const d = normDoll(rawDoll);
+  const m = bodyMetrics(Object.assign({}, d, { slim: 100, shoulder: 100, waist: 100, hip: 100, leg: 100 }));
   m.isModel = true;
-  m.slimF = 1; m.legShift = 0;
-  m.ankleY = 0.35; m.kneeY = 1.85; m.hipY = 3.55; m.waistY = 4.35; m.bustY = 5.15;
-  m.shoulderY = 5.60; m.neckBaseY = 5.95; m.headCY = 6.55;
-  m.chinY = 6.15; m.eyeY = 6.58; m.browY = 6.85;
-  m.headR = { x: 0.52, y: 0.62, z: 0.50 };
-  m.waistR = 1.045; m.hipR = 1.12; m.bustR = 1.13; m.shoulderX = 0.82; m.legX = 0.36;
-  m.torsoZ = 0.82;                       // 烘焙衛衣截面近矩形（實測前 z~.6/後 z~-1.05），殼取 .90 防側後穿模
-  // z 為衣物群組座標（群組整體 z=-0.20 對齊模型身體軸，見 buildModelGroup）
-  m.armPaths = {                         // 左右不對稱彎曲手臂（s=+1 左手拿手機、s=-1 右手比 YA）
-    '1':  { shoulder: V3(0.82, 5.60, 0),    elbow: V3(1.33, 4.15, 0.45),  wrist: V3(0.15, 5.20, 1.05) },
-    '-1': { shoulder: V3(-0.82, 5.60, 0),   elbow: V3(-1.36, 4.35, 0.35), wrist: V3(-1.08, 5.95, 0.60) },
+  const slimF = Math.pow(clamp(d.slim, 78, 130) / 100, 0.8);
+  const legF = clamp(d.leg, 88, 112) / 100;
+  const legShift = (legF - 1) * 3.73;
+  m.slimF = slimF; m.legShift = legShift;
+  m.ankleY = 0.55 * legF; m.kneeY = 1.92 * legF;
+  m.hipY = 3.80 + legShift; m.waistY = 4.16 + legShift; m.bustY = 5.10 + legShift;
+  m.shoulderY = 5.62 + legShift; m.neckBaseY = 5.88 + legShift; m.headCY = 6.70 + legShift;
+  m.chinY = 6.12 + legShift; m.eyeY = 6.66 + legShift; m.browY = 6.84 + legShift;
+  m.headR = { x: 0.44, y: 0.52, z: 0.46 };
+  m.waistR = 0.78 * slimF * Math.pow(clamp(d.waist, 75, 135) / 100, 0.9);
+  m.hipR = 0.90 * slimF * Math.pow(clamp(d.hip, 80, 135) / 100, 0.9);
+  m.bustR = 0.84 * slimF;
+  m.shoulderX = 0.78 * Math.pow(clamp(d.shoulder, 80, 125) / 100, 0.9) * Math.sqrt(slimF);
+  m.legX = 0.34;
+  m.torsoZ = 0.80;
+  const shF = clamp(d.shoulder, 80, 125) / 100, hipF = clamp(d.hip, 80, 135) / 100;
+  m.armPaths = {
+    '1':  { shoulder: V3(0.72 * shF, 5.56 + legShift, 0.02), elbow: V3(0.94 * Math.sqrt(shF), 4.52 + legShift * 0.9, 0.06), wrist: V3(0.90, 3.40 + legShift * 0.85, 0.40) },
+    '-1': { shoulder: V3(-0.72 * shF, 5.56 + legShift, 0.08), elbow: V3(-0.98 * Math.sqrt(shF), 4.78 + legShift * 0.9, 0.24), wrist: V3(-0.75, 5.88 + legShift, 0.46) },
   };
   m.arm = m.armPaths['1'];
-  m.leg = { hip: V3(0.36, 3.50, 0.03), knee: V3(0.34, 1.85, 0.03), ankle: V3(0.28, 0.35, 0.03) };
-  m.armR = { upper: 0.345, fore: 0.31 };  // 烘焙寬鬆袖半徑
-  m.legR = { thigh: 0.46, calf: 0.44 };  // 烘焙寬褲管半徑
-  m.torsoKeys = [                        // 衣物剪裁剖面（非衛衣直筒）：胸/臀外放、腰明顯收窄，
-    [3.21, 1.04], [3.53, 1.12], [3.93, 1.07], [4.35, 1.045], [4.69, 1.07],   // 仍大於烘焙衛衣半寬(腰1.02/胸臀1.08)不穿模
-    [5.15, 1.13], [5.43, 1.08], [5.60, 0.99], [5.78, 0.68], [5.95, 0.37], [6.07, 0.29],
+  m.leg = { hip: V3(0.34 * Math.sqrt(hipF), m.hipY, -0.14), knee: V3(0.33, m.kneeY, -0.13), ankle: V3(0.29, m.ankleY, -0.15) };
+  m.armR = { upper: 0.21, fore: 0.17 };
+  m.legR = { thigh: 0.31 * Math.sqrt(slimF), calf: 0.25 * Math.sqrt(slimF) };
+  const L = legShift, wR = m.waistR, hR = m.hipR, bR = m.bustR;
+  m.torsoKeys = [
+    [2.78 + L, hR * 0.86], [3.25 + L, hR * 0.97], [3.60 + L, hR], [3.92 + L, hR * 0.94], [4.16 + L, wR],
+    [4.52 + L, wR * 1.03], [5.10 + L, bR], [5.42 + L, bR * 0.97],
+    [5.62 + L, m.shoulderX * 0.94], [5.80 + L, 0.50], [5.95 + L, 0.31], [6.07 + L, 0.25],
   ];
   m.radiusAt = makeRadiusAt(m.torsoKeys);
   return m;
 }
-const zOf = m => (m && m.isModel ? 0.82 : 0.74);   // 模型衣物橢圓截面，避免方盒感   // 軀幹殼 z 壓扁比（模型/程序化）
+const zOf = m => (m && m.isModel ? 0.80 : 0.74);   // 模型衣物橢圓截面，避免方盒感   // 軀幹殼 z 壓扁比（模型/程序化）
 
 /* ---------------- 幾何小工具 ---------------- */
 function stdMat(color, rough, opts) {
@@ -1322,8 +1333,8 @@ function buildHair(m) {
     }[kind];
     if (!conf) return;
     const [pc, pw, ts, tl, sw] = conf;
-    const under = bangs(hairDark, m, pc, pw * 0.99, ts + 0.015, tl + 0.030, sw);
-    under.scale.multiplyScalar(0.995);
+    const under = bangs(hairDark, m, pc, pw * 0.99, ts + 0.015, tl + 0.006, sw);  // 底層只露細邊，避免瀏海下緣出現深色邊線
+    under.scale.multiplyScalar(0.988);
     g.add(under);
     g.add(bangs(hair, m, pc, pw, ts, tl, sw));
   };
@@ -1502,17 +1513,17 @@ function buildSleeve(m, mat, s, frac, off, cuffMat) {
   const wr = path ? path.wrist.clone() : V3(s * m.arm.wrist.x, m.arm.wrist.y, m.arm.wrist.z);
   const so = off * 0.62;   // 袖子偏移比軀幹小，肩蓋不要變成大球
   const cap = m.isModel
-    ? ellipsoid(mat, 0.325, 0.315, 0.325, sh.x - s * 0.07, sh.y - 0.01, sh.z)
+    ? ellipsoid(mat, 0.275, 0.255, 0.265, sh.x + s * 0.02, sh.y - 0.01, sh.z)
     : ellipsoid(mat, 0.156 + so, 0.192 + so, 0.156 + so, sh.x - s * 0.012, sh.y + 0.015, 0);
   cap.rotation.z = s * 0.18;
   g.add(cap);
-  if (m.isModel) frac = Math.min(frac, 0.46);   // 模型手臂彎曲：袖子只包上臂段，不做浮空前臂袖管
+  if (m.isModel) frac = Math.min(frac, 0.47);   // 模型手臂彎曲：袖子只包上臂段，不做浮空前臂袖管
   if (frac <= 0) return g;
   const pts = [sh, el, wr];
   const end = pointAlong(pts, frac);
   // 模型模式袖管半徑全程大於烘焙寬鬆袖（上臂 .36/前臂 .32），肘部不收窄以免穿模
   const rAt = m.isModel
-    ? t => profileAt([[0, 0.378], [0.30, 0.365], [0.50, 0.348], [0.72, 0.33], [1, 0.315]], t) + so * 0.5
+    ? t => profileAt([[0, 0.262], [0.30, 0.248], [0.55, 0.232], [0.80, 0.218], [1, 0.208]], t) + so * 0.5
     : t => profileAt([[0, m.armR.upper * 1.04], [0.20, m.armR.upper],
         [0.44, m.armR.upper * 0.84], [0.52, m.armR.upper * 0.77],
         [0.63, m.armR.fore * 1.08], [0.82, m.armR.fore * 0.88], [1, m.armR.fore * 0.66]], t) + so;
@@ -1564,7 +1575,7 @@ function buildTop(m, item, helpers, kind) {
     : isKnit ? m.waistY - 0.26 : m.waistY - 0.04;   // 襯衫紮進下裝，不露一圈白邊
   const topY = m.neckBaseY - 0.02;
   const dip = isKnit ? 0.10 : (m.isModel ? 0.38 : 0.30);   // 正面領口下挖成弧線，露出脖子/鎖骨
-  g.add(torsoShell(m, mat, hemY, topY, LAYER.top, { flare: m.isModel ? 0.008 : 0.025, dip, bustBoost: m.isModel ? 0.012 : undefined }));
+  g.add(torsoShell(m, mat, hemY, topY, LAYER.top, { flare: m.isModel ? 0.008 : 0.025, dip, bustBoost: m.isModel ? 0.055 : undefined }));
   if (m.isModel) g.add(garmentSeams(m, trim, hemY + 0.04, m.bustY + 0.18, LAYER.top));
   g.add(bodyBand(trim, hemY + 0.02, m.radiusAt(hemY) + LAYER.top + 0.012, 0.028, zOf(m)));
   g.add(necklineTrim(m, trim, topY, LAYER.top, dip, isKnit ? 0.040 : 0.021));
@@ -1605,7 +1616,7 @@ function buildOuter(m, item, helpers, kind) {
     g.add(lapel);
   }
   // 領口環（後半）+ 腰帶 + 鈕扣
-  const collar = bodyBand(trim, m.neckBaseY + 0.01, m.isModel ? 0.40 : 0.26, 0.045, 0.82);
+  const collar = bodyBand(trim, m.neckBaseY + 0.01, m.isModel ? 0.34 : 0.26, 0.045, 0.82);
   g.add(collar);
   g.add(bodyBand(trim, m.waistY - 0.05, m.waistR + LAYER.outer + 0.010, 0.048, zOf(m)));
   const buckle = mesh(new THREE.TorusGeometry(0.085, 0.022, 8, 4), solidMat('#e8cf9a', 0.35),
@@ -1628,13 +1639,13 @@ function buildDress(m, item, helpers, kind) {
   const strappy = !/長袖|短袖|泡泡袖|袖/.test(name);
   const bodiceTop = strappy ? m.bustY + (m.isModel ? 0.30 : 0.38) : m.neckBaseY - 0.04;
   const dip = strappy ? (m.isModel ? 0.30 : 0.15) : 0.24;   // 模型：領口弧線下挖，不再直線橫切
-  g.add(torsoShell(m, mat, m.waistY - 0.06, bodiceTop, LAYER.top, { dip, bustBoost: m.isModel ? 0.012 : undefined }));
+  g.add(torsoShell(m, mat, m.waistY - 0.06, bodiceTop, LAYER.top, { dip, bustBoost: m.isModel ? 0.055 : undefined }));
   if (m.isModel) g.add(garmentSeams(m, trim, m.waistY, m.bustY + 0.10, LAYER.top));
   g.add(necklineTrim(m, trim, bodiceTop, LAYER.top, dip, 0.024));
   if (strappy) {
     for (const s of [-1, 1]) {   // 吊帶：前胸領口 → 肩頂 → 後背
-      const sx = m.isModel ? 0.44 : 0.28, sz = m.isModel ? 0.88 : 0.345;
-      const shTop = V3(s * (m.isModel ? 0.46 : 0.30), m.shoulderY + 0.12, 0.0);
+      const sx = m.isModel ? 0.36 : 0.28, sz = m.isModel ? 0.54 : 0.345;
+      const shTop = V3(s * (m.isModel ? 0.40 : 0.30), m.shoulderY + 0.12, 0.0);
       g.add(capsuleBetween(trim, V3(s * sx, bodiceTop - 0.11, sz), shTop, 0.040));
       g.add(capsuleBetween(trim, shTop, V3(s * sx, bodiceTop - 0.02, -sz), 0.040));
     }
@@ -1642,8 +1653,8 @@ function buildDress(m, item, helpers, kind) {
     for (const s of [-1, 1]) g.add(buildSleeve(m, mat, s, 0.24, LAYER.top, trim));
   }
   // 裙身：褶皺外擴 lathe + 跟隨褶皺的裙襬滾邊
-  const hemR = m.isModel ? (long ? 1.38 : 1.34) : (long ? 1.0 : 0.96);   // 模型：自腰漸擴越過寬褲/臀
-  const skirtZ = m.isModel ? 0.82 : 0.80;
+  const hemR = m.isModel ? (long ? 1.10 : 1.06) : (long ? 1.0 : 0.96);   // 模型：自腰漸擴越過寬褲/臀
+  const skirtZ = m.isModel ? 0.80 : 0.80;
   g.add(skirtShell(mat, m.waistY + 0.04, hemY, m.waistR + LAYER.top + 0.02, hemR, 12, m.isModel ? 0.07 : 0.05, skirtZ));
   g.add(skirtHemBand(trim, hemY, hemR, 12, m.isModel ? 0.07 : 0.05, skirtZ));
   // 腰帶 + 正面蝴蝶結
@@ -1665,8 +1676,8 @@ function buildBottom(m, item, helpers, kind) {
     const hemY = /長裙/.test(name) ? 1.05 : /短裙|迷你/.test(name) ? m.hipY - 0.85
       : m.kneeY + 0.28;
     const topY = m.waistY - 0.10;
-    const hemR = m.isModel ? 1.26 : (/長裙/.test(name) ? 0.95 : 0.90);
-    const skirtZ = m.isModel ? 0.82 : 0.80;
+    const hemR = m.isModel ? 1.00 : (/長裙/.test(name) ? 0.95 : 0.90);
+    const skirtZ = m.isModel ? 0.80 : 0.80;
     g.add(skirtShell(mat, topY, hemY, m.waistR + LAYER.bottom + 0.03, hemR, 14, 0.06, skirtZ));
     g.add(bodyBand(trim, topY + 0.02, m.waistR + LAYER.bottom + 0.02, 0.045, zOf(m)));
     g.add(skirtHemBand(trim, hemY, hemR, 14, 0.06, skirtZ));
@@ -1678,20 +1689,20 @@ function buildBottom(m, item, helpers, kind) {
   // 褲子：臀殼 + 雙褲管（跟隨大腿-膝-踝）
   const short = /短褲|熱褲/.test(name);
   const cropped = /七分|九分/.test(name);
-  g.add(torsoShell(m, mat, m.hipY - 0.36, m.waistY - 0.04, LAYER.bottom));
+  g.add(torsoShell(m, mat, m.hipY - (m.isModel ? 0.88 : 0.36), m.waistY - 0.04, LAYER.bottom));
   g.add(bodyBand(trim, m.waistY - 0.08, m.waistR + LAYER.bottom + 0.008, 0.046, zOf(m)));
   g.add(ellipsoid(solidMat('#d9c48a', 0.4), 0.045, 0.045, 0.028,
     0, m.waistY - 0.08, (m.waistR + LAYER.bottom + 0.05) * zOf(m)));
   const hemT = short ? 0.34 : cropped ? 0.78 : 0.985;
   for (const s of [-1, 1]) {
-    const lz = m.isModel ? 0.12 : 0;   // 模型寬褲前片較凸，褲管中心前移避免白褲穿出
+    const lz = m.isModel ? 0.02 : 0;   // 模型寬褲前片較凸，褲管中心前移避免白褲穿出
     const hip = V3(s * m.leg.hip.x, m.leg.hip.y + 0.10, lz);
     const knee = V3(s * m.leg.knee.x, m.leg.knee.y, m.leg.knee.z + lz);
     const ank = V3(s * m.leg.ankle.x, m.ankleY + 0.10, lz);
     const pts = [hip, knee, ank];
     const end = pointAlong(pts, hemT);
     const rAt = m.isModel
-      ? t => profileAt([[0, 0.705], [0.30, 0.685], [0.55, 0.66], [0.80, 0.64], [1, 0.625]], t)
+      ? t => profileAt([[0, 0.545], [0.25, 0.505], [0.50, 0.43], [0.80, 0.365], [1, 0.34]], t) * Math.sqrt(m.slimF || 1)
       : t => profileAt([[0, m.legR.thigh * 1.02], [0.22, m.legR.thigh * 0.97],
           [0.46, m.legR.thigh * 0.74], [0.52, m.legR.thigh * 0.68],
           [0.62, m.legR.calf * 1.10], [0.80, m.legR.calf * 0.82], [1, 0.132]], t) + LAYER.bottom;
@@ -1699,7 +1710,7 @@ function buildBottom(m, item, helpers, kind) {
     const nCtrl = Math.max(3, Math.round(hemT * 9));
     for (let i = 0; i <= nCtrl; i++) ctrl.push(pointAlong(pts, hemT * i / nCtrl));
     g.add(taperedTube(mat, ctrl, t => rAt(t * hemT),
-      { segs: 44, radial: 22, capStart: false, capEnd: false, zFlat: m.isModel ? 1.0 : 1 }));
+      { segs: 44, radial: 22, capStart: false, capEnd: false, zFlat: m.isModel ? 0.90 : 1 }));
     const dir = end.clone().sub(pointAlong(pts, Math.max(0, hemT - 0.05))).normalize();
     const cuff = mesh(new THREE.TorusGeometry(rAt(hemT) - 0.006, 0.028, 10, 26), trim, end.x, end.y, end.z);
     if (m.isModel) cuff.scale.set(1, 1.0, 1);
@@ -1730,14 +1741,14 @@ function buildInner(m, item, helpers) {
   const base = helpers.garmentBase(item);
   const trim = solidMat(shade(base, -26), 0.8);
   // 胸衣：局部殼 + 罩杯 + 肩帶
-  g.add(torsoShell(m, mat, m.bustY - 0.34, m.bustY + 0.22, LAYER.inner, { dip: 0.12, bustBoost: m.isModel ? 0.012 : undefined }));
+  g.add(torsoShell(m, mat, m.bustY - 0.34, m.bustY + 0.22, LAYER.inner, { dip: 0.12, bustBoost: m.isModel ? 0.055 : undefined }));
   for (const s of [-1, 1]) {
     const bf = Math.pow(m.slimF, 0.9);
     if (m.isModel) {   // 罩杯/肩帶移到烘焙衛衣外側，避免整件埋進衛衣
-      g.add(ellipsoid(mat, 0.34, 0.36, 0.26, s * 0.42, m.bustY - 0.03, 0.82));
-      const shTop = V3(s * 0.46, m.shoulderY + 0.14, 0.0);
-      g.add(capsuleBetween(trim, V3(s * 0.44, m.bustY + 0.20, 0.90), shTop, 0.028));
-      g.add(capsuleBetween(trim, shTop, V3(s * 0.44, m.bustY + 0.24, -0.90), 0.028));
+      g.add(ellipsoid(mat, 0.27, 0.29, 0.21, s * 0.34, m.bustY - 0.03, 0.52));
+      const shTop = V3(s * 0.40, m.shoulderY + 0.14, 0.0);
+      g.add(capsuleBetween(trim, V3(s * 0.36, m.bustY + 0.20, 0.58), shTop, 0.028));
+      g.add(capsuleBetween(trim, shTop, V3(s * 0.36, m.bustY + 0.24, -0.58), 0.028));
     } else {
       g.add(ellipsoid(mat, 0.205 * Math.sqrt(m.slimF), 0.215, 0.160 * bf,
         s * 0.228 * Math.sqrt(m.slimF), m.bustY - 0.03, 0.240 * bf));
@@ -1768,7 +1779,7 @@ function buildShoes(m, item, helpers, kind) {
     const fx = s * m.leg.ankle.x;
     const shoe = new THREE.Group();
     shoe.position.x = fx;
-    if (m.isModel) { shoe.scale.set(1.35, 1.25, 1.65); shoe.position.z = 0.34; }   // 包住烘焙鞋（鞋尖 z 約 1.02）
+    if (m.isModel) { shoe.scale.set(1.62, 1.32, 1.85); shoe.position.z = 0.02; }   // 包住烘焙鞋（鞋尖 z 約 1.02）
     if (boots) {
       const top = V3(0, m.kneeY - 0.18, 0.01), bot = V3(0, m.ankleY + 0.02, 0);
       shoe.add(taperedTube(mat, [bot, bot.clone().lerp(top, 0.5), top],
@@ -1839,33 +1850,33 @@ function buildAccessory(m, item, helpers, kind) {
   if (kind === 'headband' || /髮箍|髮飾|頭飾/.test(name)) {
     const arc = Math.PI * 0.98;
     const band = mesh(new THREE.TorusGeometry(0.50, 0.034, 12, 44, arc), mat,
-      0, m.headCY + 0.03, -0.01);
+      m.isModel ? 0.14 : 0, m.headCY + 0.03, -0.01);
     band.rotation.z = (Math.PI - arc) / 2;
     band.rotation.x = -0.10;
-    const hbPad = m.isModel ? 0.11 : 0.045;
+    const hbPad = m.isModel ? 0.02 : 0.045;
     band.scale.set((m.headR.x + hbPad) / 0.50, (m.headR.y + (m.isModel ? 0.07 : 0.03)) / 0.50, 1);
     g.add(band);
     const pearl = solidMat('#fffaf2', 0.32);
     for (let i = 0; i < 11; i++) {
       const a = (Math.PI - arc) / 2 + arc * i / 10;
       g.add(ellipsoid(pearl, 0.046, 0.046, 0.046,
-        Math.cos(a) * (m.headR.x + hbPad),
-        m.headCY + 0.03 + Math.sin(a) * (m.headR.y + (m.isModel ? 0.07 : 0.03)), m.isModel ? 0.10 : 0.03));
+        (m.isModel ? 0.14 : 0) + Math.cos(a) * (m.headR.x + hbPad),
+        m.headCY + 0.03 + Math.sin(a) * (m.headR.y + (m.isModel ? 0.07 : 0.03)), m.isModel ? 0.06 : 0.03));
     }
     const b = bow(solidMat('#f7c8d8', 0.65), 1.0);
-    b.position.set(0.32, m.headCY + 0.54, m.isModel ? 0.62 : 0.16);
+    b.position.set(m.isModel ? 0.44 : 0.32, m.headCY + 0.50, m.isModel ? 0.30 : 0.16);
     b.rotation.z = 0.35;
     g.add(b);
     return g;
   }
   if (/項鍊|頸鏈|吊墜/.test(name)) {
     const gold = solidMat(base === '#c9b8c4' ? '#e8cf9a' : base, 0.3);
-    const chain = mesh(new THREE.TorusGeometry(m.isModel ? 0.36 : 0.235, 0.018, 10, 40), gold,
-      0, m.neckBaseY + 0.04, m.isModel ? 0.30 : 0.05);
+    const chain = mesh(new THREE.TorusGeometry(m.isModel ? 0.34 : 0.235, 0.018, 10, 40), gold,
+      0, m.neckBaseY + 0.04, m.isModel ? 0.20 : 0.05);
     chain.rotation.x = Math.PI / 2 - 0.42;
     g.add(chain);
     g.add(ellipsoid(solidMat('#f2a7c3', 0.25), 0.055, 0.07, 0.04, 0,
-      m.neckBaseY - (m.isModel ? 0.28 : 0.17), m.isModel ? 1.04 : 0.30));
+      m.neckBaseY - (m.isModel ? 0.28 : 0.17), m.isModel ? 0.62 : 0.30));
     return g;
   }
   if (/耳環/.test(name)) {
@@ -1880,7 +1891,7 @@ function buildAccessory(m, item, helpers, kind) {
   }
   // 預設：托特斜背包（圓角方盒 + 正面上翻蓋，垂在右臀外側、手不重疊）
   const trim = solidMat(shade(base, -30), 0.65);
-  const bagX = m.hipR + (m.isModel ? 0.50 : 0.54), bagY = m.hipY - 0.40, bagZ = 0.10;
+  const bagX = m.hipR + (m.isModel ? 0.42 : 0.54), bagY = m.hipY - 0.40, bagZ = 0.10;
   const roundedBox = (w, h, depth, rad) => {
     const sh = new THREE.Shape(), x = -w / 2, y = -h / 2;
     sh.moveTo(x + rad, y);
@@ -1908,8 +1919,8 @@ function buildAccessory(m, item, helpers, kind) {
   g.add(b);
   // 模型模式：肩帶走烘焙衛衣外側（z 約 .88），包垂在右臀外側、避開胸前手機與臉
   const strapPts = m.isModel
-    ? [V3(-0.68, m.shoulderY + 0.16, 0.62), V3(-0.30, m.bustY + 0.02, 1.10),
-       V3(0.38, m.waistY + 0.02, 1.08), V3(bagX - 0.16, bagY + 0.28, bagZ + 0.10)]
+    ? [V3(-0.62, m.shoulderY + 0.16, 0.40), V3(-0.26, m.bustY + 0.02, 0.72),
+       V3(0.34, m.waistY + 0.02, 0.70), V3(bagX - 0.16, bagY + 0.28, bagZ + 0.10)]
     : [V3(-m.shoulderX + 0.06, m.shoulderY + 0.10, 0.14),
        V3(-0.18, m.bustY + 0.02, 0.52), V3(0.30, m.waistY + 0.02, 0.46),
        V3(bagX - 0.16, bagY + 0.28, bagZ + 0.06)];
@@ -1950,19 +1961,242 @@ export function buildDollGroup(rawDoll, wornItems, helpers) {
   g.userData.metrics = m;
   return g;
 }
+
+/* ============================================================================
+   V3.2 模板客製化（GLB 為單一靜態網格、無骨架/表情 morph，全部在 App 端完成）：
+   - 表情/五官：膚色曲面面罩（橢球、貼合實測臉部地標）蓋住烘焙五官與眼鏡，
+     面罩貼圖沿用 drawFace（16 表情/8 眼/6 眉/5 鼻/腮紅/瞳色/唇色）。
+   - 髮型：程序化 3D 髮型覆蓋烘焙髮（hair=-1 為模型原髮，不覆蓋）；
+     烘焙髮色以貼圖換色同步，避免髮絲穿出時顏色不一致。
+   - 膚色/髮色：basecolor 貼圖像素分類（色相區分膚/髮）後換色重上傳。
+   - 體型：頂點變形（平滑 Y 帶權重縮放 XZ、腿長 Y 扭曲），不撕裂網格。
+   - 耳朵：程序化耳（一般/尖）貼在頭側，大小/位置/旋轉可調。
+   ========================================================================== */
+function buildFacePatch(m) {
+  const d = m.doll;
+  const gloss = clamp(d.skinGloss, 0, 100) / 100;
+  const geo = new THREE.SphereGeometry(1, 48, 36);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const ox = x, oy = y, oz = z;
+    const t = clamp((-y - 0.05) / 0.85, 0, 1);          // 下顎收窄
+    x *= 1 - 0.13 * Math.pow(t, 1.6);
+    if (z > 0) z -= 0.10 * t * t;                        // 下巴後收
+    if (y < -0.55) y = -0.55 + (y + 0.55) * 1.16;          // 下巴加長蓋住烘焙下顎
+    if (z > 0 && y < -0.40) z += (-y - 0.40) * 0.20;       // 下顎前推
+    if (z < 0) z *= 0.52;                                // 背面壓扁，藏進後髮不露膚色圓頂
+    if (z > 0 && y > 0.15) z -= (y - 0.15) * 0.50;       // 額頭後收（減弱：面罩前推蓋住瀏海下烘焙眼鏡殘影、邊線藏進瀏海）
+    if (y > 0.35) y = 0.35 + (y - 0.35) * 0.58;          // 頭頂壓低於烘焙髮
+    if (oy > 0.10) x *= 1 - 0.12 * clamp((oy - 0.10) / 0.55, 0, 1);  // 額頭兩側收窄，不露膚色圓頂於瀏海旁
+    /* 左頰/下顎覆蓋凸起（+x 側）：烘焙眼鏡灰色殘影會從面罩邊緣探出，
+       以平滑高斯凸起把面罩該區前推＋外擴蓋住，讀作臉頰/下顎曲面 */
+    if (oz > 0 && ox > 0) {
+      const g = Math.exp(-(Math.pow((ox - 0.66) / 0.36, 2) + Math.pow((oy + 0.58) / 0.32, 2)));
+      z += 0.20 * g; x += 0.09 * g;
+    }
+    pos.setXYZ(i, x, y, z);
+  }
+  geo.computeVertexNormals();
+  const tex = faceTexture(d);
+  const mat = tex
+    ? new THREE.MeshStandardMaterial({ map: tex, roughness: 0.66 - gloss * 0.36, metalness: 0 })
+    : stdMat(d.skin, 0.7);
+  if (tex) mat.userData.cachedMap = true;
+  const patch = mesh(geo, mat, 0.14, m.headCY - 0.04, -0.14);
+  patch.scale.set(0.45, 0.56, 0.52);
+  patch.castShadow = false;
+  return patch;
+}
+function buildModelEars(m) {
+  const d = m.doll, g = new THREE.Group();
+  const skin = stdMat(d.skin, 0.68);
+  const skinShadow = stdMat(shade(d.skin, -16), 0.8);
+  const earScale = 0.62 + clamp(d.earSize, 0, 100) / 100 * 0.85;
+  const earY = m.headCY - 0.02 + (clamp(d.earPos, 0, 100) - 50) * 0.0045;
+  const earTilt = (clamp(d.earRot, 0, 100) - 50) * 0.007;
+  for (const s of [-1, 1]) {
+    if (d.elf) {
+      const len = 0.62 * earScale;
+      const tiltA = 0.60 + earTilt;
+      const base = V3(0.14 + s * 0.33, earY - 0.05, -0.08);
+      const dir = V3(s * Math.cos(tiltA), Math.sin(tiltA), -0.10).normalize();
+      const mid = base.clone().addScaledVector(dir, len * 0.52); mid.z -= 0.03;
+      const tip = base.clone().addScaledVector(dir, len); tip.z -= 0.09;
+      g.add(taperedTube(skin, [base, mid, tip],
+        t => profileAt([[0, 0.100 * earScale], [0.35, 0.084 * earScale],
+          [0.72, 0.050 * earScale], [1, 0.010]], t),
+        { segs: 26, radial: 16, zFlat: 0.48, capStart: false }));
+      const iBase = base.clone(); iBase.z += 0.045; iBase.y += 0.015;
+      const iMid = mid.clone(); iMid.z += 0.038;
+      const iTip = base.clone().addScaledVector(dir, len * 0.78); iTip.z -= 0.01;
+      g.add(taperedTube(skinShadow, [iBase, iMid, iTip],
+        t => profileAt([[0, 0.050 * earScale], [0.6, 0.032 * earScale], [1, 0.006]], t),
+        { segs: 20, radial: 12, zFlat: 0.4, capStart: false }));
+    } else {
+      const ear = ellipsoid(skin, 0.050 * earScale, 0.105 * earScale, 0.080 * earScale,
+        0.14 + s * 0.36, earY, -0.10);
+      ear.rotation.z = -s * (0.10 + earTilt);
+      g.add(ear);
+      g.add(ellipsoid(skinShadow, 0.030 * earScale, 0.062 * earScale, 0.045 * earScale,
+        0.14 + s * 0.395, earY, -0.07));
+    }
+  }
+  return g;
+}
+/* 體型頂點變形：以原始頂點為基準，每次依滑桿重算（快取 key 避免重複計算） */
+function deformModel(root, rawDoll) {
+  const meshObj = root && root.userData && root.userData.modelMesh;
+  const orig = root && root.userData && root.userData.origPos;
+  if (!meshObj || !orig) return;
+  const d = normDoll(rawDoll);
+  const key = [d.slim, d.shoulder, d.waist, d.hip, d.leg].join('|');
+  if (root.userData.deformKey === key) return;
+  root.userData.deformKey = key;
+  const posAttr = meshObj.geometry.attributes.position;
+  const arr = posAttr.array;
+  const slimF = Math.pow(clamp(d.slim, 78, 130) / 100, 0.8);
+  const shK = clamp(d.shoulder, 80, 125) / 100 - 1;
+  const waK = clamp(d.waist, 75, 135) / 100 - 1;
+  const hipK = clamp(d.hip, 80, 135) / 100 - 1;
+  const legK = clamp(d.leg, 88, 112) / 100 - 1;
+  const band = (y, c, w) => Math.exp(-Math.pow((y - c) / w, 2));
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const AX = 0, AZ = -0.011, HIPY = 0.52;
+  for (let i = 0; i < posAttr.count; i++) {
+    const x = orig[i * 3], y = orig[i * 3 + 1], z = orig[i * 3 + 2];
+    const headTaper = 1 - 0.68 * smooth(0.80, 0.89, y);      // 頭部少受身形影響
+    let s = 1 + (slimF - 1) * headTaper;
+    s *= 1 + 0.92 * shK * band(y, 0.775, 0.058)
+           + waK * band(y, 0.575, 0.068)
+           + hipK * band(y, 0.495, 0.072);
+    const tLeg = smooth(HIPY - 0.07, HIPY + 0.07, y);
+    const ny = y + legK * (y * (1 - tLeg) + HIPY * tLeg);    // 腿長：腳底不動、臀以上平移
+    let tx = x, tz = z;
+    /* 收納烘焙凸起（上衣前片/側包），讓換裝衣物殼包得住、不穿模 */
+    const tuckF = smooth(0.56, 0.62, y) * (1 - smooth(0.68, 0.74, y));
+    if (tuckF > 0 && tz > 0.055 && tx > -0.03) tz = lerp(tz, 0.055 + (tz - 0.055) * 0.12, tuckF);
+    if (tuckF > 0 && tx < -0.102 && tz > 0.030) tx = lerp(tx, -0.102 + (tx + 0.102) * 0.4, tuckF);
+    if (tuckF > 0 && tx > 0.102 && tz > 0.025) tx = lerp(tx, 0.102 + (tx - 0.102) * 0.4, tuckF);
+    arr[i * 3] = AX + (tx - AX) * s;
+    arr[i * 3 + 1] = ny;
+    arr[i * 3 + 2] = AZ + (tz - AZ) * Math.pow(s, 0.9);
+  }
+  posAttr.needsUpdate = true;
+  meshObj.geometry.computeVertexNormals();
+  if (meshObj.geometry.attributes.normal) meshObj.geometry.attributes.normal.needsUpdate = true;
+}
+/* 膚色/髮色貼圖換色：色相分類像素（膚 hue≈18-42、髮 hue≈0-20 且較暗），保留明暗 */
+function recolorModel(root, rawDoll) {
+  const meshObj = root && root.userData && root.userData.modelMesh;
+  if (!meshObj || !hasDocument) return;
+  const d = normDoll(rawDoll);
+  const mat = meshObj.material;
+  mat.metalness = 0;
+  mat.roughness = 0.94 - (clamp(d.skinGloss, 0, 100) / 100) * 0.58;   // 皮膚光澤
+  if (mat.roughnessMap || mat.metalnessMap) {                          // 移除烘焙高光貼圖（塑膠感）
+    mat.roughnessMap = null; mat.metalnessMap = null; mat.needsUpdate = true;
+  }
+  const img = root.userData.baseImage;
+  if (!img) return;
+  const key = d.skin + '|' + d.hairColor;
+  if (root.userData.recolorKey === key) return;
+  root.userData.recolorKey = key;
+  try {
+    const S = 2048;
+    const cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, S, S);
+    const id = ctx.getImageData(0, 0, S, S);
+    const px = id.data;
+    const skinT = hexRgb(d.skin), hairT = hexRgb(d.hairColor);
+    for (let i = 0; i < px.length; i += 4) {
+      const r = px[i], g = px[i + 1], b = px[i + 2];
+      if (!(r > g + 10 && g >= b - 2 && r > b + 16)) continue;   // 只處理暖色像素
+      const mx = r, mn = Math.min(g, b), delta = mx - mn;
+      if (delta < 18) continue;
+      const hue = 60 * ((g - b) / delta);                        // r 為最大值時的色相（度）
+      const val = mx / 255, sat = delta / Math.max(1, mx);
+      let skinW = 0, hairW = 0;
+      if (val > 0.42 && sat > 0.14 && sat < 0.68 && hue > 13 && hue < 48)
+        skinW = Math.min(1, (hue - 13) / 9) * Math.min(1, (48 - hue) / 9 + 0.4);
+      if (val < 0.62 && sat > 0.15 && hue > -14 && hue < 18)
+        hairW = Math.min(1, (18 - hue) / 8 + 0.2) * (val > 0.50 ? (0.62 - val) / 0.12 : 1);
+      if (skinW > 0.03 && skinW >= hairW) {
+        const ratio = clamp(val / 0.80, 0.52, 1.28), a = Math.min(0.94, skinW);
+        px[i]     = lerp(r, Math.min(255, skinT[0] * ratio), a);
+        px[i + 1] = lerp(g, Math.min(255, skinT[1] * ratio), a);
+        px[i + 2] = lerp(b, Math.min(255, skinT[2] * ratio), a);
+      } else if (hairW > 0.03) {
+        const ratio = clamp(val / 0.34, 0.36, 1.45), a = Math.min(0.95, hairW);
+        px[i]     = lerp(r, Math.min(255, hairT[0] * ratio), a);
+        px[i + 1] = lerp(g, Math.min(255, hairT[1] * ratio), a);
+        px[i + 2] = lerp(b, Math.min(255, hairT[2] * ratio), a);
+      }
+    }
+    ctx.putImageData(id, 0, 0);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.flipY = false;                                            // glTF UV 方向
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 4;
+    if (root.userData.recolorTex) root.userData.recolorTex.dispose();
+    root.userData.recolorTex = tex;
+    mat.map = tex;
+    mat.needsUpdate = true;
+  } catch (e) {
+    if (hasWindow && window.console) console.warn('[Doll3D] recolor failed', e);
+  }
+}
+
 /* GLB 模型版：modelRoot 為已縮放/置中的模型（重複使用、不可 dispose）；
    衣物以 modelMetrics（slim=100）生成，身高 scaleY、身形 scaleX/Z 套在整個 group，
    模型與衣物一起縮放、不重複計算。 */
 export function buildModelGroup(rawDoll, wornItems, helpers, modelRoot) {
-  const m = modelMetrics(rawDoll);
+  const d = normDoll(rawDoll);
+  const m = modelMetrics(d);
   const h = resolveHelpers(helpers);
   const g = new THREE.Group();
-  if (modelRoot) g.add(modelRoot);
+  if (modelRoot) {
+    deformModel(modelRoot, d);          // 身形/肩寬/腰圍/臀圍/腿長：頂點變形
+    recolorModel(modelRoot, d);         // 膚色/髮色/光澤：貼圖換色
+    g.add(modelRoot);
+  }
+  g.add(buildFacePatch(m));             // 表情/五官面罩（蓋烘焙五官與眼鏡）
+  g.add(buildModelEars(m));             // 耳朵（一般/尖、大小/位置/旋轉）
+  if (d.hair < 0) {                     // 模型原髮：補一片瀏海蓋住面罩額頭上緣，與烘焙髮同色
+    const fringe = new THREE.Group();
+    fringe.add(bangs(hairMat(shade(d.hairColor, -16), 0.58), m, Math.PI / 2, 2.30, 0.44, 1.00, 0));
+    fringe.position.set(0.14, -0.05, -0.02);
+    fringe.scale.set(1.0, 1.0, 0.85);
+    g.add(fringe);
+  }
+  { /* 前髮束覆蓋片：沿烘焙兩側前髮束路徑覆蓋同色髮束（烘焙髮貼圖低飽和、
+       純顏色換色分不出來；覆蓋片保證換髮色/髮型時前髮束顏色一致） */
+    const strandMat = hairMat(shade(d.hairColor, -8), 0.56);
+    const shortStyle = [5, 6, 11, 12, 15].includes(d.hair);
+    const endY = (m.headCY - (shortStyle ? 0.78 : 1.55));
+    const L = m.legShift;
+    const paths = [
+      [V3(-0.24, 6.66 + L, 0.10), V3(-0.31, 6.10 + L, 0.17), V3(-0.33, 5.55 + L, 0.16), V3(-0.31, endY, 0.12)],
+      [V3(0.44, 6.66 + L, 0.10), V3(0.48, 6.10 + L, 0.17), V3(0.50, 5.55 + L, 0.16), V3(0.48, endY, 0.12)],
+    ];
+    for (const pts of paths) {
+      g.add(taperedTube(strandMat, pts,
+        t => profileAt([[0, 0.095], [0.35, 0.125], [0.75, 0.105], [1, 0.042]], t),
+        { segs: 30, radial: 16, zFlat: 0.55, capStart: false }));
+    }
+  }
+  if (d.hair >= 0) {                    // 16 種程序化髮型覆蓋烘焙髮；hair=-1 模型原髮
+    const hair = buildHair(m);
+    hair.position.set(0.05, -0.07, -0.03);
+    hair.scale.set(1.05, 1.0, 1.05);
+    g.add(hair);
+  }
   const garments = buildGarments(m, wornItems, h);
-  garments.position.z = -0.20;   // 模型身體軸在 bbox 中心後方約 .20（實測截面），衣物殼對齊身體軸
+  garments.position.z = -0.08;          // 身體軸 z≈-0.08，衣物殼對齊
   g.add(garments);
-  const slimScale = Math.pow(clamp(normDoll(rawDoll).slim, 60, 160) / 100, 0.8);
-  g.scale.set(slimScale, m.heightScale, slimScale);
+  g.scale.set(1, m.heightScale, 1);     // 身高整體縮放，腳底留在地面
   g.userData.metrics = m;
   g.userData.isModelGroup = true;
   return g;
@@ -2016,8 +2250,8 @@ function hostForMode(mode) {
 function fitDistance(aspect, close, legShift) {
   const fov = 32 * Math.PI / 180;
   const modelClose = close && state.modelStatus === 'loaded';
-  const fitH = modelClose ? 1.72 : close ? 2.70 : 8.00 + Math.max(0, legShift || 0) * 1.2;
-  const fitW = modelClose ? 1.78 : close ? 2.2 : 3.7;
+  const fitH = modelClose ? 1.95 : close ? 2.70 : 8.00 + Math.max(0, legShift || 0) * 1.2;
+  const fitW = modelClose ? 1.85 : close ? 2.2 : 3.7;
   const dH = (fitH / 2) / Math.tan(fov / 2);
   const dW = (fitW / 2) / (Math.tan(fov / 2) * Math.max(0.2, aspect));
   return Math.max(dH, dW);
@@ -2025,8 +2259,8 @@ function fitDistance(aspect, close, legShift) {
 function framingGoal(aspect) {
   const close = state.mode === 'custom' && state.close;
   const doll = (hasWindow && window.WardrobeApp && window.WardrobeApp.doll) || DEFAULT_DOLL;
-  const shift = (clamp(doll.leg || 100, 60, 150) - 100) * 0.012;
-  const closeY = state.modelStatus === 'loaded' ? 6.48 : 6.12 + shift;   // 模型臉部特寫：頭肩大畫面
+  const shift = (clamp(doll.leg || 100, 60, 150) - 100) * (state.modelStatus === 'loaded' ? 0.037 : 0.012);
+  const closeY = state.modelStatus === 'loaded' ? 6.58 + shift : 6.12 + shift;   // 模型臉部特寫：頭肩大畫面
   return {
     target: close ? V3(0, closeY, 0) : V3(0, 3.62 + shift * 0.5, 0),
     dist: fitDistance(aspect, close, shift) * state.zoom,
@@ -2122,13 +2356,21 @@ function loadModel() {
         const sc = 7.18 / Math.max(1e-6, size.y);      // 與程序化人偶同高，腳底 y=0、x/z 置中
         inner.scale.setScalar(sc);
         inner.position.set(-center.x * sc, -box.min.y * sc, -center.z * sc);
+        let modelMesh = null;
         inner.traverse(obj => {
           obj.userData.keepModel = true;
-          if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; }
+          if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; modelMesh = obj; }
         });
         const root = new THREE.Group();
         root.userData.keepModel = true;
         root.add(inner);
+        if (modelMesh) {   // V3.2 客製化：保存原始頂點與原始貼圖供變形/換色
+          root.userData.modelMesh = modelMesh;
+          root.userData.origPos = Float32Array.from(modelMesh.geometry.attributes.position.array);
+          const mat = modelMesh.material;
+          if (mat && mat.map && mat.map.image) root.userData.baseImage = mat.map.image;
+          if (mat) { mat.metalness = 0; mat.roughness = 0.65; }
+        }
         state.modelRoot = root;
         state.modelStatus = 'loaded';
         setModelOverlay(null);
@@ -2357,8 +2599,8 @@ function snapshot(opts) {
     const close = o.close !== undefined ? !!o.close
       : (state.mode === 'custom' && state.close);
     const doll = (window.WardrobeApp && window.WardrobeApp.doll) || DEFAULT_DOLL;
-    const shift = (clamp(doll.leg || 100, 60, 150) - 100) * 0.012;
-    state.camTarget.copy(close ? V3(0, state.modelStatus === 'loaded' ? 6.48 : 6.12 + shift, 0) : V3(0, 3.62 + shift * 0.5, 0));
+    const shift = (clamp(doll.leg || 100, 60, 150) - 100) * (state.modelStatus === 'loaded' ? 0.037 : 0.012);
+    state.camTarget.copy(close ? V3(0, state.modelStatus === 'loaded' ? 6.58 + shift : 6.12 + shift, 0) : V3(0, 3.62 + shift * 0.5, 0));
     state.camDist = fitDistance(w / h, close, shift);       // 快照用標準取景（不含使用者縮放）
     state.rotGroup.rotation.y = state.rotY;           // 保留目前旋轉角度
     state.swayGroup.rotation.z = 0;                   // 靜止姿勢，縮圖乾淨

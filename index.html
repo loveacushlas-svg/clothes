@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>電子衣帽間 V3.1</title>
+<title>電子衣帽間 V3.2</title>
 <meta name="theme-color" content="#e86a92">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -219,7 +219,7 @@ button:disabled,input:disabled{cursor:not-allowed}
  <header>
   <div class="hrow">
    <button class="iconBtn" id="menuBtn" aria-label="選單">☰</button>
-   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.1</span></div></div>
+   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.2</span></div></div>
    <button class="iconBtn" id="dotsBtn" aria-label="更多">⋯</button>
   </div>
   <nav id="tabs"><div class="capsule">
@@ -312,7 +312,7 @@ button:disabled,input:disabled{cursor:not-allowed}
    <div id="customZoomHint">臉部特寫</div>
   </div>
   <div id="customPanel">
-   <div id="modelNotice">目前使用你上傳的 GLB 模型（單一靜態模型）：表情、五官、髮型、髮色、膚色、耳朵、肩寬／腰圍／臀圍／腿長不支援調整；可調整名字、身高、身形。</div>
+   <div id="modelNotice">GLB 模型是模板：表情、五官、髮型、髮色、膚色、耳朵、體型都可以在這裡自由調整，即時套用到模型身上（App 端覆蓋／變形／換色）。模型原本的姿勢與烘焙衣服是模板底層，換裝衣服會疊穿在外面。</div>
    <div class="ctabPage" data-page="preset" hidden>
     <div class="secTitle">名字</div>
     <label class="f">人偶名字</label><input type="text" id="dollName" maxlength="12">
@@ -346,7 +346,7 @@ button:disabled,input:disabled{cursor:not-allowed}
     <label class="f sliderLab">耳朵旋轉 <span id="vEarRot"></span></label><input type="range" id="sEarRot" min="0" max="100">
    </div>
    <div class="ctabPage" data-page="hair" hidden>
-    <div class="secTitle">頭髮（16 種髮型）</div>
+    <div class="secTitle">頭髮（模型原髮＋16 種髮型）</div>
     <div class="chips" id="hairChips"></div>
     <label class="f">髮色</label><div class="chips" id="hairColorChips"></div>
     <p class="note">髮型與髮色會即時顯示在上方特寫畫面；按右邊「全顯示」可看整體造型。</p>
@@ -366,7 +366,7 @@ button:disabled,input:disabled{cursor:not-allowed}
     <label class="f sliderLab">腰圍 <span id="vWaist"></span></label><input type="range" id="sWaist" min="75" max="135">
     <label class="f sliderLab">臀圍 <span id="vHip"></span></label><input type="range" id="sHip" min="80" max="135">
     <label class="f sliderLab">腿長比例 <span id="vLeg"></span></label><input type="range" id="sLeg" min="88" max="112">
-    <p class="note">GLB 靜態模型只支援身高與身形（整體縮放）；衣服會依模型地標自動貼合，不需要拖曳。肩寬／腰圍／臀圍／腿長不支援調整。</p>
+    <p class="note">身高、身形、肩寬、腰圍、臀圍、腿長都會即時塑形模型，衣服自動貼合、不需要拖曳。</p>
    </div>
   </div>
  </div>
@@ -389,7 +389,7 @@ button:disabled,input:disabled{cursor:not-allowed}
 </div></div>
 
 <div class="sheet" id="menuSheet"><div class="sheetCard">
- <h3 style="margin:2px 0">電子衣帽間 V3.1</h3>
+ <h3 style="margin:2px 0">電子衣帽間 V3.2</h3>
  <p class="note">衣櫃與穿搭資料存在這台裝置的瀏覽器裡（IndexedDB），不會上傳。換手機或清瀏覽器前，請先匯出備份。</p>
  <button class="btn ghost" id="exportBtn">匯出備份 JSON</button>
  <label class="btn ghost" style="cursor:pointer">匯入備份<input type="file" id="importInput" accept="application/json" hidden></label>
@@ -411,7 +411,7 @@ const EYES=["杏眼","圓眼","垂眼","銳利眼","笑眼","貓眼","大眼","�
 const BROWS=["自然眉","平眉","彎月眉","英氣眉","細眉","無辜眉"];
 const NOSES=["小巧鼻","挺鼻","圓鼻","精緻鼻","淡淡鼻"];
 const BLUSH=["無","淡粉","蜜桃","玫瑰","曬傷妝","雀斑"];
-const DEFAULT_DOLL={name:"小雪",hair:0,hairColor:"#e8e2d4",expr:0,eye:0,iris:"#7a5c3e",brow:0,nose:0,lip:"#d98a9e",blush:1,skin:"#f6ddcb",skinGloss:50,elf:true,earSize:50,earPos:50,earRot:50,height:100,slim:100,shoulder:100,waist:100,hip:100,leg:100};
+const DEFAULT_DOLL={name:"小雪",hair:-1,hairColor:"#63362a",expr:0,eye:0,iris:"#7a5c3e",brow:0,nose:0,lip:"#d98a9e",blush:1,skin:"#e9bd97",skinGloss:50,elf:false,earSize:50,earPos:50,earRot:50,height:100,slim:100,shoulder:100,waist:100,hip:100,leg:100};
 let doll=Object.assign({},DEFAULT_DOLL,JSON.parse(localStorage.getItem("wardrobeDoll")||"{}"));
 const normWorn=a=>(Array.isArray(a)?a:[]).map(w=>typeof w==="string"?w:w&&w.id).filter(Boolean);
 let items=[],outfits=[],calendar={},worn=normWorn(JSON.parse(localStorage.getItem("wardrobeWorn")||"[]"));
@@ -734,8 +734,8 @@ function dollSvgString(vb){
  const slim=d.slim/100,shH=70*(d.shoulder/100)*Math.sqrt(slim),waH=34*(d.waist/100)*slim,hipH=58*(d.hip/100)*slim,bustH=52*slim;
  const hipY=386-(d.leg-100)*1.6,ankY=732,kneeY=hipY+(ankY-hipY)*.52;
  const hc=d.hairColor,hcD=shade(hc,-40),hcDD=shade(hc,-48),hcL=shade(hc,24);
- const hairLen=[445,445,405,445,435,262,212,445,415,425,395,185,195,430,415,182][d.hair];
- const hairW=[92,97,88,86,88,80,72,64,64,99,95,64,72,76,88,70][d.hair];
+ const hairLen=[445,445,405,445,435,262,212,445,415,425,395,185,195,430,415,182][Math.max(0,d.hair)];
+ const hairW=[92,97,88,86,88,80,72,64,64,99,95,64,72,76,88,70][Math.max(0,d.hair)];
  const f=n=>Math.round(n*10)/10;
  /* back hair: layered silhouette with tapered tips, never a flat slab */
  let backHair="";
@@ -851,7 +851,7 @@ function dollSvgString(vb){
   sideLocks=[-1,1].map(s=>`<path d="M${200+s*37} 50 Q${200+s*56} 112 ${200+s*51} 186 Q${200+s*57} 252 ${200+s*42} ${lockLen} Q${200+s*33} 262 ${200+s*35} 196 Q${200+s*32} 118 ${200+s*29} 64Z" fill="url(#hairV)"/>
    <path d="M${200+s*45} 82 Q${200+s*47} 180 ${200+s*41} ${lockLen-38}" stroke="${hcL}" stroke-width="3.2" fill="none" opacity=".34" stroke-linecap="round"/>
    <path d="M${200+s*35} 94 Q${200+s*36} 188 ${200+s*35} ${lockLen-72}" stroke="${hcD}" stroke-width="2.2" fill="none" opacity=".3" stroke-linecap="round"/>`).join("")}
- else if([5,6,15].includes(d.hair)){const lockLen=[0,0,0,0,0,238,196,0,0,0,0,0,0,0,0,172][d.hair];
+ else if([5,6,15].includes(d.hair)){const lockLen=[0,0,0,0,0,238,196,0,0,0,0,0,0,0,0,172][Math.max(0,d.hair)];
   sideLocks=[-1,1].map(s=>`<path d="M${200+s*40} 52 Q${200+s*49} 120 ${200+s*44} ${lockLen} Q${200+s*34} ${lockLen-8} ${200+s*33} 150 Q${200+s*33} 96 ${200+s*31} 62Z" fill="url(#hairG)"/>
    <path d="M${200+s*41} 76 Q${200+s*43} 150 ${200+s*39} ${lockLen-24}" stroke="${hcL}" stroke-width="3.4" fill="none" opacity=".5" stroke-linecap="round"/>`).join("")}
  /* ---- body: shaped adult limbs with muscle curves + shading ---- */
@@ -956,6 +956,7 @@ function dollSvgString(vb){
 </g></svg>`;
 }
 function renderDoll(){
+ if(typeof syncChipStates==="function")syncChipStates();
  $("dollHost").innerHTML=dollSvgString();
  if(window.Doll3D&&window.Doll3D.available)window.Doll3D.update();
  $("dollNameLabel").textContent=doll.name||"人偶";
@@ -1301,13 +1302,25 @@ $("coverBtn").onclick=async()=>{
  }catch(e){alert("存封面失敗，請再試一次")}
 };
 /* ---------- doll controls ---------- */
-function chipGroup(elId,labels,key){
- const el=$(elId);el.innerHTML=labels.map((l,i)=>`<button class="chip${doll[key]===i?" on":""}" data-i="${i}">${l}</button>`).join("");
- el.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{doll[key]=+b.dataset.i;chipGroup(elId,labels,key);renderDoll()});
+function chipGroup(elId,labels,key,offset){
+ const off=offset||0;
+ const el=$(elId);el.innerHTML=labels.map((l,i)=>`<button class="chip${doll[key]===i+off?" on":""}" data-i="${i+off}">${l}</button>`).join("");
+ el.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{doll[key]=+b.dataset.i;chipGroup(elId,labels,key,off);renderDoll()});
 }
 function swGroup(elId,colors,key){
  const el=$(elId);el.innerHTML=colors.map(c=>`<button class="sw${doll[key]===c?" on":""}" data-c="${c}" style="background:${c}" title="${c}"></button>`).join("");
  el.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{doll[key]=b.dataset.c;swGroup(elId,colors,key);renderDoll()});
+}
+/* 晶片/色票 active 狀態永遠跟 doll 實際狀態同步（renderDoll 每次呼叫；
+   髮型覆蓋顯示時亮該髮型、模型原髮只在 hair=-1 時亮） */
+function syncChipStates(){
+ [["hairChips","hair"],["exprChips","expr"],["eyeChips","eye"],["browChips","brow"],["noseChips","nose"],["blushChips","blush"]]
+ .forEach(([elId,key])=>{const el=document.getElementById(elId);if(!el)return;
+  el.querySelectorAll(".chip").forEach(b=>b.classList.toggle("on",+b.dataset.i===doll[key]))});
+ [["hairColorChips","hairColor"],["irisChips","iris"],["lipChips","lip"],["skinChips","skin"]]
+ .forEach(([elId,key])=>{const el=document.getElementById(elId);if(!el)return;
+  el.querySelectorAll(".sw").forEach(b=>b.classList.toggle("on",String(b.dataset.c).toLowerCase()===String(doll[key]).toLowerCase()))});
+ if(typeof syncEarToggle==="function"&&document.getElementById("earElf"))syncEarToggle();
 }
 function syncDollControls(){
  $("dollName").value=doll.name;
@@ -1315,7 +1328,7 @@ function syncDollControls(){
  $("sWaist").value=doll.waist;$("sHip").value=doll.hip;$("sLeg").value=doll.leg;
  $("sEarSize").value=doll.earSize;$("sEarPos").value=doll.earPos;$("sEarRot").value=doll.earRot;$("sGloss").value=doll.skinGloss;
  updateDollLabels();syncEarToggle();
- chipGroup("hairChips",HAIRS,"hair");chipGroup("exprChips",EXPRS,"expr");chipGroup("eyeChips",EYES,"eye");
+ chipGroup("hairChips",["模型原髮",...HAIRS],"hair",-1);chipGroup("exprChips",EXPRS,"expr");chipGroup("eyeChips",EYES,"eye");
  chipGroup("browChips",BROWS,"brow");chipGroup("noseChips",NOSES,"nose");chipGroup("blushChips",BLUSH,"blush");
  swGroup("hairColorChips",["#e8e2d4","#f5efe0","#c9c9d4","#f2d38a","#d9a45b","#a9744f","#6b4632","#3a2a26","#1e1a1a","#e88cae","#9b7ed9","#5b8dd9"],"hairColor");
  swGroup("irisChips",["#7a5c3e","#4a3220","#2e2e2e","#5b8dd9","#6fbf8a","#9b7ed9","#c95d86","#d9a45b"],"iris");
@@ -1323,21 +1336,8 @@ function syncDollControls(){
  swGroup("skinChips",["#fbeadd","#f6ddcb","#f0cdb2","#e3b48f","#c98d64","#9c6a45"],"skin");
  applyModelCustomLimits();
 }
-/* V3.1 GLB 靜態模型：停用不支援的客製化控制項（保留名字/身高/身形） */
-function applyModelCustomLimits(){
- const off=el=>{if(!el)return;el.disabled=true;el.classList.add("limitOff")};
- ["face","hair","style"].forEach(pg=>{
-  const page=document.querySelector(`.ctabPage[data-page="${pg}"]`);
-  if(page){page.classList.add("limitOff");page.querySelectorAll("button,input,select").forEach(el=>{el.disabled=true})}
- });
- document.querySelectorAll("#presetGrid button").forEach(off);
- off($("customRandom"));
- ["sShoulder","sWaist","sHip","sLeg"].forEach(id=>{
-  off($(id));
-  const lab=$(id)&&$(id).previousElementSibling;
-  if(lab)lab.classList.add("limitOff");
- });
-}
+/* V3.2 模板客製化全開 */
+function applyModelCustomLimits(){/* V3.2：模板客製化全開，不再停用任何控制項 */}
 $("dollName").addEventListener("input",e=>{doll.name=e.target.value;renderDoll()});
 function updateDollLabels(){
  $("vHeight").textContent=Math.round(150+(doll.height-85)*1.3)+" cm";
@@ -1358,7 +1358,7 @@ const FACE_VB="92 -14 216 268";
 const PRESETS=[
  {name:"鉑金精靈",emoji:"🧝‍♀️",desc:"鉑金長髮・尖耳朵・清冷氣質",set:{hair:0,hairColor:"#e8e2d4",expr:15,eye:0,iris:"#6fbf8a",brow:0,nose:3,lip:"#d98a9e",blush:1,skin:"#fbeadd",skinGloss:55,elf:true,earSize:62,earPos:52,earRot:55,height:102,slim:94,shoulder:96,waist:92,hip:98,leg:104}},
  {name:"日常少女",emoji:"🌸",desc:"自然棕髮・甜笑・鄰家感",set:{hair:4,hairColor:"#6b4632",expr:2,eye:1,iris:"#4a3220",brow:0,nose:0,lip:"#e58aa0",blush:2,skin:"#f6ddcb",skinGloss:40,elf:false,earSize:50,earPos:50,earRot:50,height:98,slim:100,shoulder:100,waist:100,hip:102,leg:98}},
- {name:"獵人風",emoji:"🏹",desc:"高馬尾・銳利眼・英氣眉",set:{hair:7,hairColor:"#3a2a26",expr:7,eye:3,iris:"#7a5c3e",brow:3,nose:1,lip:"#a34a5e",blush:0,skin:"#f0cdb2",skinGloss:35,elf:true,earSize:55,earPos:50,earRot:60,height:104,slim:96,shoulder:108,waist:94,hip:96,leg:106}},
+ {name:"獵人風",emoji:"🏹",desc:"高馬尾・銳利眼・英氣眉",set:{hair:7,hairColor:"#3a2a26",expr:7,eye:3,iris:"#7a5c3e",brow:3,nose:1,lip:"#a34a5e",blush:0,skin:"#e9bd97",skinGloss:35,elf:true,earSize:55,earPos:50,earRot:60,height:104,slim:96,shoulder:108,waist:94,hip:96,leg:106}},
  {name:"粉色甜心",emoji:"🎀",desc:"雙馬尾・粉髮・害羞腮紅",set:{hair:9,hairColor:"#e88cae",expr:4,eye:6,iris:"#c95d86",brow:5,nose:2,lip:"#e58aa0",blush:3,skin:"#fbeadd",skinGloss:65,elf:false,earSize:46,earPos:50,earRot:45,height:94,slim:102,shoulder:92,waist:96,hip:104,leg:94}}];
 const STYLES=[
  {name:"清新",emoji:"🍃",desc:"淡妝・自然唇色",set:{expr:0,blush:1,lip:"#e8a9a0",brow:0,skinGloss:45}},
@@ -1490,10 +1490,15 @@ renderDrawerCats();
  await seedIfNeeded();
  items.forEach(it=>{if(!it.season)it.season="四季";if(it.cat==="連身裙")it.cat="連衣裙"});
  worn=worn.filter(id=>items.some(i=>i.id===id));
- /* V3.1 GLB 遷移（只做一次）：若穿著的只有舊版預設種子洋裝，清空回到模型原本的衣服 */
+ /* V3.2 GLB 遷移（只做一次）：若穿著的只有舊版預設種子洋裝，清空回到模型原本的衣服 */
  if(!localStorage.getItem("wardrobeGlbDefaultV31")){
   localStorage.setItem("wardrobeGlbDefaultV31","1");
   if(worn.length===1){const only=items.find(i=>i.id===worn[0]);if(only&&only.name==="粉色碎花洋裝")worn=[]}
+ }
+ /* V3.2 遷移（只做一次）：換上新模板，人物回到模板原樣（原髮、紅棕髮色、一般耳、體型歸零），名字與穿著保留 */
+ if(!localStorage.getItem("wardrobeTemplateV32")){
+  localStorage.setItem("wardrobeTemplateV32","1");
+  Object.assign(doll,{hair:-1,hairColor:"#63362a",expr:0,eye:0,brow:0,nose:0,blush:1,skin:"#e9bd97",skinGloss:50,elf:false,earSize:50,earPos:50,earRot:50,height:100,slim:100,shoulder:100,waist:100,hip:100,leg:100});
  }
  saveWorn();
  syncDollControls();renderDoll();renderWorn();renderDrawerGrid();renderWardrobe();renderOutfits();renderCal();
