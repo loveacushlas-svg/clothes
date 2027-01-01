@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>電子衣帽間 V3.0</title>
+<title>電子衣帽間 V3.1</title>
 <meta name="theme-color" content="#e86a92">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -12,10 +12,10 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--pink:#e86a92;--pinkD:#d14f7c;--pinkL:#f7c8d8;--cream:rgba(255,248,246,.94);--ink:#5a3a46;--muted:#9a7282;--line:rgba(216,140,165,.35)}
-html,body{margin:0;padding:0;height:100dvh;overflow:hidden;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:#f3d9de}
+html,body{margin:0;padding:0;height:100dvh;overflow:hidden;overflow-x:hidden;max-width:100vw;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:#f3d9de}
 #bg{position:fixed;inset:0 -12%;background:url(background.jpg) center/cover no-repeat;transition:transform .25s ease;will-change:transform}
 #bgTint{position:fixed;inset:0;background:linear-gradient(180deg,rgba(255,205,220,.34),rgba(255,228,236,.10) 34%,rgba(255,214,226,.16) 72%,rgba(240,170,195,.34));pointer-events:none}
-#app{position:relative;height:100dvh;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+#app{position:relative;height:100dvh;width:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto;overflow:hidden}
 header{padding:calc(6px + env(safe-area-inset-top)) 12px 4px;z-index:6}
 .hrow{display:flex;align-items:flex-start}
 .iconBtn{width:38px;height:38px;border:none;border-radius:50%;background:rgba(255,255,255,.78);backdrop-filter:blur(8px);font-size:18px;color:var(--ink);cursor:pointer;box-shadow:0 2px 10px rgba(160,80,110,.22);flex:0 0 auto}
@@ -32,8 +32,8 @@ header{padding:calc(6px + env(safe-area-inset-top)) 12px 4px;z-index:6}
 /* ---- dress view ---- */
 #stageRow{flex:1;min-height:0;display:flex;align-items:stretch}
 .rail{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:9px;padding:6px 4px;z-index:5}
-#railL{width:56px}#railR{width:68px}
-.pill{border:none;background:rgba(255,255,255,.88);backdrop-filter:blur(8px);color:#7c4258;border-radius:20px;padding:9px 4px;width:100%;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 10px rgba(160,80,110,.22)}
+#railL{width:54px;flex:0 0 auto}#railR{width:78px;flex:0 0 auto}
+.pill{border:none;background:rgba(255,255,255,.88);backdrop-filter:blur(8px);color:#7c4258;border-radius:20px;padding:9px 2px;width:100%;font-size:12.5px;white-space:nowrap;font-weight:700;cursor:pointer;box-shadow:0 2px 10px rgba(160,80,110,.22)}
 .pill:active{transform:scale(.96)}
 .pill.pink{background:linear-gradient(135deg,var(--pink),var(--pinkD));color:#fff}
 .pill.on{outline:2px solid var(--pink);color:var(--pinkD)}
@@ -175,6 +175,9 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
  color:#f2dfae;border-radius:22px;padding:11px 15px;font-size:14.5px;font-weight:800;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.5)}
 #fullBtn:active{transform:scale(.95)}
 #customZoomHint{position:absolute;left:14px;bottom:12px;z-index:3;font-size:12px;color:#a9bcd8;background:rgba(10,16,31,.55);padding:4px 11px;border-radius:14px;pointer-events:none}
+#modelNotice{background:linear-gradient(160deg,rgba(216,196,154,.22),rgba(216,196,154,.10));border:1px solid rgba(216,196,154,.55);color:#f2ead8;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.65;margin-bottom:12px}
+.limitOff{opacity:.42}
+button:disabled,input:disabled{cursor:not-allowed}
 #customPanel{flex:0 1 41dvh;overflow-y:auto;padding:8px 16px 14px;background:linear-gradient(180deg,rgba(16,24,43,.72),rgba(10,16,31,.92));border-top:1px solid rgba(216,196,154,.2)}
 #customView label.f{color:#c7d2e6}
 #customView .note{color:#8fa2c0}
@@ -216,7 +219,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
  <header>
   <div class="hrow">
    <button class="iconBtn" id="menuBtn" aria-label="選單">☰</button>
-   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.0</span></div></div>
+   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.1</span></div></div>
    <button class="iconBtn" id="dotsBtn" aria-label="更多">⋯</button>
   </div>
   <nav id="tabs"><div class="capsule">
@@ -309,6 +312,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
    <div id="customZoomHint">臉部特寫</div>
   </div>
   <div id="customPanel">
+   <div id="modelNotice">目前使用你上傳的 GLB 模型（單一靜態模型）：表情、五官、髮型、髮色、膚色、耳朵、肩寬／腰圍／臀圍／腿長不支援調整；可調整名字、身高、身形。</div>
    <div class="ctabPage" data-page="preset" hidden>
     <div class="secTitle">名字</div>
     <label class="f">人偶名字</label><input type="text" id="dollName" maxlength="12">
@@ -362,7 +366,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
     <label class="f sliderLab">腰圍 <span id="vWaist"></span></label><input type="range" id="sWaist" min="75" max="135">
     <label class="f sliderLab">臀圍 <span id="vHip"></span></label><input type="range" id="sHip" min="80" max="135">
     <label class="f sliderLab">腿長比例 <span id="vLeg"></span></label><input type="range" id="sLeg" min="88" max="112">
-    <p class="note">調整體型時，衣服會依脖子、肩膀、手臂、腰臀與腿部自動重新貼合，不需要拖曳。</p>
+    <p class="note">GLB 靜態模型只支援身高與身形（整體縮放）；衣服會依模型地標自動貼合，不需要拖曳。肩寬／腰圍／臀圍／腿長不支援調整。</p>
    </div>
   </div>
  </div>
@@ -385,7 +389,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:28px}
 </div></div>
 
 <div class="sheet" id="menuSheet"><div class="sheetCard">
- <h3 style="margin:2px 0">電子衣帽間 V3.0</h3>
+ <h3 style="margin:2px 0">電子衣帽間 V3.1</h3>
  <p class="note">衣櫃與穿搭資料存在這台裝置的瀏覽器裡（IndexedDB），不會上傳。換手機或清瀏覽器前，請先匯出備份。</p>
  <button class="btn ghost" id="exportBtn">匯出備份 JSON</button>
  <label class="btn ghost" style="cursor:pointer">匯入備份<input type="file" id="importInput" accept="application/json" hidden></label>
@@ -1007,7 +1011,7 @@ async function seedIfNeeded(){
   const it={id:uid(),name:s.name,cat:s.cat,color:s.color,season:s.season,img:seedImg(s.kind),kind:s.kind,hue:0,tint:0,tintColor:colorHex(s.color),added:today()};
   await put("items",it);items.push(it)}
  localStorage.setItem("wardrobeSeededV2","1");
- if(!worn.length){const d=items.find(i=>i.name==="粉色碎花洋裝");if(d){worn=[d.id];saveWorn()}}
+ /* GLB 模型自帶服裝即預設穿搭，不再預設穿種子洋裝 */
 }
 /* ---------- worn: auto-fit, no dragging ---------- */
 function saveWorn(){localStorage.setItem("wardrobeWorn",JSON.stringify(worn))}
@@ -1075,7 +1079,7 @@ document.querySelectorAll("[data-panel]").forEach(b=>b.onclick=()=>{
 });
 $("personBtn").onclick=()=>openCustom();
 $("randomBtn").onclick=randomOutfit;
-$("undressBtn").onclick=()=>{worn=[];saveWorn();renderWorn();renderDrawerGrid();renderWardrobe();toast("已脫下全部衣物")};
+$("undressBtn").onclick=()=>{worn=[];saveWorn();renderWorn();renderDrawerGrid();renderWardrobe();toast("已回到模型原本的衣服")};
 $("panBtn").onclick=()=>{panMode=!panMode;$("panBtn").classList.toggle("on",panMode);toast(panMode?"左右滑動看衣帽間":"已固定背景");if(!panMode){panX=0;$("bg").style.transform=""}};
 let panStart=null;
 $("stage").addEventListener("pointerdown",e=>{if(panMode)panStart={x:e.clientX,pan:panX}});
@@ -1317,6 +1321,22 @@ function syncDollControls(){
  swGroup("irisChips",["#7a5c3e","#4a3220","#2e2e2e","#5b8dd9","#6fbf8a","#9b7ed9","#c95d86","#d9a45b"],"iris");
  swGroup("lipChips",["#d98a9e","#e58aa0","#c95d6d","#b23a48","#e8a9a0","#d97757","#a34a5e","#f0c0c8"],"lip");
  swGroup("skinChips",["#fbeadd","#f6ddcb","#f0cdb2","#e3b48f","#c98d64","#9c6a45"],"skin");
+ applyModelCustomLimits();
+}
+/* V3.1 GLB 靜態模型：停用不支援的客製化控制項（保留名字/身高/身形） */
+function applyModelCustomLimits(){
+ const off=el=>{if(!el)return;el.disabled=true;el.classList.add("limitOff")};
+ ["face","hair","style"].forEach(pg=>{
+  const page=document.querySelector(`.ctabPage[data-page="${pg}"]`);
+  if(page){page.classList.add("limitOff");page.querySelectorAll("button,input,select").forEach(el=>{el.disabled=true})}
+ });
+ document.querySelectorAll("#presetGrid button").forEach(off);
+ off($("customRandom"));
+ ["sShoulder","sWaist","sHip","sLeg"].forEach(id=>{
+  off($(id));
+  const lab=$(id)&&$(id).previousElementSibling;
+  if(lab)lab.classList.add("limitOff");
+ });
 }
 $("dollName").addEventListener("input",e=>{doll.name=e.target.value;renderDoll()});
 function updateDollLabels(){
@@ -1469,7 +1489,13 @@ renderDrawerCats();
  outfits.forEach(o=>{if(o.date&&!calendar[o.date])calendar[o.date]=o.id});
  await seedIfNeeded();
  items.forEach(it=>{if(!it.season)it.season="四季";if(it.cat==="連身裙")it.cat="連衣裙"});
- worn=worn.filter(id=>items.some(i=>i.id===id));saveWorn();
+ worn=worn.filter(id=>items.some(i=>i.id===id));
+ /* V3.1 GLB 遷移（只做一次）：若穿著的只有舊版預設種子洋裝，清空回到模型原本的衣服 */
+ if(!localStorage.getItem("wardrobeGlbDefaultV31")){
+  localStorage.setItem("wardrobeGlbDefaultV31","1");
+  if(worn.length===1){const only=items.find(i=>i.id===worn[0]);if(only&&only.name==="粉色碎花洋裝")worn=[]}
+ }
+ saveWorn();
  syncDollControls();renderDoll();renderWorn();renderDrawerGrid();renderWardrobe();renderOutfits();renderCal();
  fitDoll();setTimeout(fitDoll,300);
 })();
