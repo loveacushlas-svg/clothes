@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>電子衣帽間 V3.3</title>
+<title>電子衣帽間 V3.4</title>
 <meta name="theme-color" content="#e86a92">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -224,7 +224,7 @@ button:disabled,input:disabled{cursor:not-allowed}
  <header>
   <div class="hrow">
    <button class="iconBtn" id="menuBtn" aria-label="選單">☰</button>
-   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.3</span></div></div>
+   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.4</span></div></div>
    <button class="iconBtn" id="dotsBtn" aria-label="更多">⋯</button>
   </div>
   <nav id="tabs"><div class="capsule">
@@ -317,7 +317,7 @@ button:disabled,input:disabled{cursor:not-allowed}
    <div id="customZoomHint">臉部特寫</div>
   </div>
   <div id="customPanel">
-   <div id="modelNotice">GLB 模型是模板：表情、五官、髮型、髮色、膚色、耳朵、體型都可以在這裡自由調整，即時套用到模型身上（App 端覆蓋／變形／換色）。模型原本的姿勢與烘焙衣服是模板底層，換裝衣服會疊穿在外面。</div>
+   <div id="modelNotice">V3.4 人偶美化：頭、頸、肩、軀幹與雙腿中心對齊，雙臂自然垂放但與身體分開，側面有胸腰臀曲線與自然厚度，肩部與頭髮更圓潤。表情、五官、髮型、髮色、膚色、耳朵、體型都可以在這裡自由調整，即時套用；脫下所有衣服會回到粉色內衣褲。</div>
    <div class="ctabPage" data-page="preset" hidden>
     <div class="secTitle">名字</div>
     <label class="f">人偶名字</label><input type="text" id="dollName" maxlength="12">
@@ -355,7 +355,7 @@ button:disabled,input:disabled{cursor:not-allowed}
     <label class="f sliderLab">耳朵旋轉 <span id="vEarRot"></span></label><input type="range" id="sEarRot" min="0" max="100">
    </div>
    <div class="ctabPage" data-page="hair" hidden>
-    <div class="secTitle">頭髮（模型原髮＋16 種髮型）</div>
+    <div class="secTitle">頭髮（原型直髮＋16 種髮型）</div>
     <div class="chips" id="hairChips"></div>
     <label class="f">髮色</label><div class="chips" id="hairColorChips"></div>
     <p class="note">髮型與髮色會即時顯示在上方特寫畫面；按右邊「全顯示」可看整體造型。</p>
@@ -398,7 +398,7 @@ button:disabled,input:disabled{cursor:not-allowed}
 </div></div>
 
 <div class="sheet" id="menuSheet"><div class="sheetCard">
- <h3 style="margin:2px 0">電子衣帽間 V3.3</h3>
+ <h3 style="margin:2px 0">電子衣帽間 V3.4</h3>
  <p class="note">衣櫃與穿搭資料存在這台裝置的瀏覽器裡（IndexedDB），不會上傳。換手機或清瀏覽器前，請先匯出備份。</p>
  <button class="btn ghost" id="exportBtn">匯出備份 JSON</button>
  <label class="btn ghost" style="cursor:pointer">匯入備份<input type="file" id="importInput" accept="application/json" hidden></label>
@@ -1343,7 +1343,7 @@ function swGroup(elId,colors,key){
  el.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{doll[key]=b.dataset.c;swGroup(elId,colors,key);renderDoll()});
 }
 /* 晶片/色票 active 狀態永遠跟 doll 實際狀態同步（renderDoll 每次呼叫；
-   髮型覆蓋顯示時亮該髮型、模型原髮只在 hair=-1 時亮） */
+   原型直髮只在 hair=-1 時亮） */
 function syncChipStates(){
  [["hairChips","hair"],["exprChips","expr"],["eyeChips","eye"],["browChips","brow"],["noseChips","nose"],["blushChips","blush"]]
  .forEach(([elId,key])=>{const el=document.getElementById(elId);if(!el)return;
@@ -1366,7 +1366,7 @@ function syncDollControls(){
  $("sWaist").value=doll.waist;$("sHip").value=doll.hip;$("sLeg").value=doll.leg;
  $("sEarSize").value=doll.earSize;$("sEarPos").value=doll.earPos;$("sEarRot").value=doll.earRot;$("sGloss").value=doll.skinGloss;
  updateDollLabels();syncEarToggle();
- faceShapeGroup();chipGroup("hairChips",["模型原髮",...HAIRS],"hair",-1);chipGroup("exprChips",EXPRS,"expr");chipGroup("eyeChips",EYES,"eye");
+ faceShapeGroup();chipGroup("hairChips",["原型直髮",...HAIRS],"hair",-1);chipGroup("exprChips",EXPRS,"expr");chipGroup("eyeChips",EYES,"eye");
  chipGroup("browChips",BROWS,"brow");chipGroup("noseChips",NOSES,"nose");chipGroup("blushChips",BLUSH,"blush");
  swGroup("hairColorChips",["#e8e2d4","#f5efe0","#c9c9d4","#f2d38a","#d9a45b","#a9744f","#6b4632","#3a2a26","#1e1a1a","#e88cae","#9b7ed9","#5b8dd9"],"hairColor");
  swGroup("irisChips",["#7a5c3e","#4a3220","#2e2e2e","#5b8dd9","#6fbf8a","#9b7ed9","#c95d86","#d9a45b"],"iris");
@@ -1374,8 +1374,8 @@ function syncDollControls(){
  swGroup("skinChips",["#fbeadd","#f3d3b8","#f0cdb2","#e3b48f","#c98d64","#9c6a45"],"skin");
  applyModelCustomLimits();
 }
-/* V3.2 模板客製化全開 */
-function applyModelCustomLimits(){/* V3.2：模板客製化全開，不再停用任何控制項 */}
+/* 客製化全開，不停用任何控制項 */
+function applyModelCustomLimits(){}
 $("dollName").addEventListener("input",e=>{doll.name=e.target.value;renderDoll()});
 function updateDollLabels(){
  $("vHeight").textContent=Math.round(150+(doll.height-85)*1.3)+" cm";
@@ -1554,6 +1554,12 @@ renderDrawerCats();
   if(proto.length===3)worn=proto.map(i=>i.id);
   localStorage.setItem("wardrobeDoll",JSON.stringify(doll));
  }
+ /* V3.4 遷移（只做一次）：人偶改為對齊的程序化 3D，不再載入 model.glb；
+    舊版「模型原髮」hair=-1 對應原型及肩直髮；名字/衣櫃/穿搭/日曆/封面全部保留，不重置 */
+ if(!localStorage.getItem("wardrobeV34")){
+  localStorage.setItem("wardrobeV34","1");
+  if(doll.hair===-1){doll.hair=5;localStorage.setItem("wardrobeDoll",JSON.stringify(doll))}
+ }
  saveWorn();
  syncDollControls();renderDoll();renderWorn();renderDrawerGrid();renderWardrobe();renderOutfits();renderCal();
  fitDoll();setTimeout(fitDoll,300);
@@ -1581,21 +1587,9 @@ window.__doll3dReady=false;
 const __doll3dWatchdog=setTimeout(()=>{
  if(window.__doll3dReady)return;
  showDollBanner("doll3dWatchdog",
-  "<b>3D 人偶載入失敗</b><br>可能是 <b>doll3d.js</b>、<b>three.module.js</b> 或 <b>model.glb</b> 沒有上傳到 GitHub，請確認三個檔案都在 repo 根目錄（和 index.html 同一層），然後重新載入。",
+  "<b>3D 人偶載入失敗</b><br>可能是 <b>doll3d.js</b> 或 <b>three.module.js</b> 沒有上傳到 GitHub，請確認兩個檔案都在 repo 根目錄（和 index.html 同一層），然後重新載入。",
   [{label:"重新載入",onClick:()=>location.reload()},{label:"先用 2D 人偶",ghost:true,onClick:()=>hideDollBanner("doll3dWatchdog")}]);
 },8000);
-/* 模型（model.glb）載入失敗：持續顯示原因 + 重試，不靜默 */
-window.onDollModelLoading=function(){hideDollBanner("dollModelError")};
-window.onDollModelLoaded=function(){hideDollBanner("dollModelError")};
-window.onDollModelError=function(category){
- const msgs={
-  notfound:"<b>找不到 model.glb（404）</b><br>模板模型沒有上傳到 GitHub repo 根目錄，或檔名不正確（必須剛好叫 <b>model.glb</b>，和 index.html 同一層）。目前先顯示內建 3D 人偶。",
-  network:"<b>model.glb 下載失敗</b><br>網路連線中斷或檔案太大下載逾時。目前先顯示內建 3D 人偶，請在 Wi-Fi 下按重試。",
-  parse:"<b>model.glb 讀取失敗</b><br>模型檔案可能上傳不完整或損壞，請重新上傳 model.glb 到 repo 根目錄。目前先顯示內建 3D 人偶。"
- };
- showDollBanner("dollModelError",msgs[category]||msgs.parse,
-  [{label:"重試載入模型",onClick:()=>{hideDollBanner("dollModelError");if(window.Doll3D&&window.Doll3D.retryModel)window.Doll3D.retryModel()}},{label:"關閉",ghost:true,onClick:()=>hideDollBanner("dollModelError")}]);
-};
 /* called by doll3d.js once WebGL init succeeds/fails */
 window.onDoll3DReady=function(ok){
  window.__doll3dReady=true;clearTimeout(__doll3dWatchdog);hideDollBanner("doll3dWatchdog");
@@ -1608,6 +1602,6 @@ window.onDoll3DReady=function(ok){
  }
 };
 </script>
-<script type="module" src="doll3d.js?v=3.2.3"></script>
+<script type="module" src="doll3d.js?v=3.4"></script>
 </body>
 </html>
