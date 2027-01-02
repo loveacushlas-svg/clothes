@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>電子衣帽間 V3.9.1</title>
+<title>電子衣帽間 V4.0</title>
 <meta name="theme-color" content="#e86a92">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -224,7 +224,7 @@ button:disabled,input:disabled{cursor:not-allowed}
  <header>
   <div class="hrow">
    <button class="iconBtn" id="menuBtn" aria-label="選單">☰</button>
-   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V3.9.1</span></div></div>
+   <div class="hcenter"><div id="avatar">👧</div><div><span id="dollNameLabel">小雪</span><span class="ver">V4.0</span></div></div>
    <button class="iconBtn" id="dotsBtn" aria-label="更多">⋯</button>
   </div>
   <nav id="tabs"><div class="capsule">
@@ -317,7 +317,7 @@ button:disabled,input:disabled{cursor:not-allowed}
    <div id="customZoomHint">臉部特寫</div>
   </div>
   <div id="customPanel">
-    <div id="modelNotice">V3.9.1 圖層冒出修復：背面肩頭與下襬交界不再冒出皮膚、斜方肌與肩根柔化、手腳比例收短加粗、高跟鞋跟杯成立。V3.9 身體解剖重塑：全身同一膚色材質、斜方肌與頸長重做、臀部改為雙瓣臀丘與臀溝、預設 C 罩杯胸型（體型頁可調胸圍）、手掌腳掌比例重做、衣服肩部連續曲面不再拼接、圖層交界全面稽核不再冒出色塊。上傳衣物仍會萃取布料卡通化，表情、五官、髮型、髮色、膚色、耳朵、體型都可即時調整；脫下所有衣服會回到粉色內衣褲。</div>
+    <div id="modelNotice">V4.0 身體比例重塑：依參考圖拉長腿部與軀幹地標（頭部外觀不變），肩寬略窄於髖寬、腰收細、C 罩杯胸型、臀部雙瓣曲線、大腿漸細到膝蓋、小腿肚與腳踝、手臂垂放指尖到大腿、內衣褲版型貼合；所有衣物跟隨新身體重新貼合，圖層交界稽核。上傳衣物仍會萃取布料卡通化，表情、五官、髮型、髮色、膚色、耳朵、體型都可即時調整；脫下所有衣服會回到粉色內衣褲。</div>
    <div class="ctabPage" data-page="preset" hidden>
     <div class="secTitle">名字</div>
     <label class="f">人偶名字</label><input type="text" id="dollName" maxlength="12">
@@ -399,7 +399,7 @@ button:disabled,input:disabled{cursor:not-allowed}
 </div></div>
 
 <div class="sheet" id="menuSheet"><div class="sheetCard">
- <h3 style="margin:2px 0">電子衣帽間 V3.9.1</h3>
+ <h3 style="margin:2px 0">電子衣帽間 V4.0</h3>
  <p class="note">衣櫃與穿搭資料存在這台裝置的瀏覽器裡（IndexedDB），不會上傳。換手機或清瀏覽器前，請先匯出備份。</p>
  <button class="btn ghost" id="exportBtn">匯出備份 JSON</button>
  <label class="btn ghost" style="cursor:pointer">匯入備份<input type="file" id="importInput" accept="application/json" hidden></label>
@@ -1576,9 +1576,9 @@ renderDrawerCats();
   localStorage.setItem("wardrobeDoll",JSON.stringify(doll));
   localStorage.setItem("wardrobeV39","1");
  }
- /* V3.9.1 遷移（只做一次）：圖層冒出/肩根/手腳/高跟鞋修復；資料全部保留 */
- if(!localStorage.getItem("wardrobeV391")){
-  localStorage.setItem("wardrobeV391","1");
+ /* V4.0 遷移（只做一次）：身體比例重塑（頭部不變）；資料全部保留 */
+ if(!localStorage.getItem("wardrobeV40")){
+  localStorage.setItem("wardrobeV40","1");
  }
  saveWorn();
  syncDollControls();renderDoll();renderWorn();renderDrawerGrid();renderWardrobe();renderOutfits();renderCal();
@@ -1622,6 +1622,6 @@ window.onDoll3DReady=function(ok){
  }
 };
 </script>
-<script type="module" src="doll3d.js?v=3.9.1"></script>
+<script type="module" src="doll3d.js?v=4.0"></script>
 </body>
 </html>
